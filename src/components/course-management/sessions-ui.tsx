@@ -1,0 +1,303 @@
+"use client";
+
+import * as React from "react";
+import { useRouter } from "next/navigation";
+import { useActionState, useTransition } from "react";
+import { PlusCircle, ArrowUp, ArrowDown, Pencil, Trash2, FolderOpen } from "lucide-react";
+import Link from "next/link";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input, Textarea, Label, FieldError } from "@/components/ui/inputs";
+import { ConfirmActionButton } from "@/components/shared/confirm-action";
+import type { ActionState } from "@/actions/students";
+import {
+  createSessionAction,
+  updateSessionAction,
+  moveSessionAction,
+  deleteSessionAction,
+} from "@/actions/sessions";
+import { faNumber, formatJalaliDate } from "@/lib/utils";
+
+export interface SessionItem {
+  id: number;
+  title: string;
+  description: string;
+  materialsCount: number;
+  createdAt: string;
+}
+
+// ---------- ایجاد جلسه ----------
+
+export function CreateSessionDialog({ courseId }: { courseId: number }) {
+  const router = useRouter();
+  const [open, setOpen] = React.useState(false);
+  const [formKey, setFormKey] = React.useState(0);
+  const [state, formAction, pending] = useActionState<ActionState | null, FormData>(
+    createSessionAction,
+    null
+  );
+
+  React.useEffect(() => {
+    if (state?.success) {
+      setOpen(false);
+      setFormKey((k) => k + 1);
+      router.refresh();
+    }
+  }, [state, router]);
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <Button variant="gradient" onClick={() => setOpen(true)}>
+        <PlusCircle />
+        جلسه جدید
+      </Button>
+      <DialogContent>
+        <SessionForm
+          key={formKey}
+          formAction={formAction}
+          pending={pending}
+          error={state?.error}
+          courseId={courseId}
+        />
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function SessionForm({
+  formAction,
+  pending,
+  error,
+  courseId,
+}: {
+  formAction: (formData: FormData) => void;
+  pending: boolean;
+  error?: string;
+  courseId: number;
+}) {
+  return (
+    <form action={formAction} className="space-y-5">
+      <input type="hidden" name="courseId" value={courseId} />
+      <DialogHeader>
+        <DialogTitle>جلسه جدید</DialogTitle>
+        <DialogDescription>
+          عنوان و توضیحات جلسه را وارد کنید؛ ترتیب نمایش را می‌توانید بعداً تغییر دهید.
+        </DialogDescription>
+      </DialogHeader>
+      <div className="space-y-2">
+        <Label htmlFor="session-title">عنوان جلسه</Label>
+        <Input id="session-title" name="title" required placeholder="مثلاً: جلسه ۱ — آشنایی با پایتون" />
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="session-desc">توضیحات جلسه</Label>
+        <Textarea
+          id="session-desc"
+          name="description"
+          rows={4}
+          placeholder="سرفصل‌ها و نکات این جلسه…"
+        />
+      </div>
+      {error ? <FieldError message={error} /> : null}
+      <DialogFooter>
+        <Button type="submit" variant="gradient" loading={pending}>
+          افزودن جلسه
+        </Button>
+      </DialogFooter>
+    </form>
+  );
+}
+
+// ---------- ویرایش جلسه ----------
+
+export function EditSessionDialog({
+  session,
+  courseId,
+  trigger,
+}: {
+  session: SessionItem;
+  courseId: number;
+  trigger: React.ReactNode;
+}) {
+  const router = useRouter();
+  const [open, setOpen] = React.useState(false);
+  const [state, formAction, pending] = useActionState<ActionState | null, FormData>(
+    updateSessionAction,
+    null
+  );
+
+  React.useEffect(() => {
+    if (state?.success) {
+      setOpen(false);
+      router.refresh();
+    }
+  }, [state, router]);
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>{trigger}</DialogTrigger>
+      <DialogContent>
+        <form action={formAction} className="space-y-5">
+          <input type="hidden" name="id" value={session.id} />
+          <DialogHeader>
+            <DialogTitle>ویرایش جلسه</DialogTitle>
+            <DialogDescription>{session.title}</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2">
+            <Label htmlFor={`edit-session-title-${session.id}`}>عنوان جلسه</Label>
+            <Input
+              id={`edit-session-title-${session.id}`}
+              name="title"
+              defaultValue={session.title}
+              required
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor={`edit-session-desc-${session.id}`}>توضیحات</Label>
+            <Textarea
+              id={`edit-session-desc-${session.id}`}
+              name="description"
+              defaultValue={session.description}
+              rows={4}
+            />
+          </div>
+          {state?.error ? <FieldError message={state.error} /> : null}
+          <DialogFooter>
+            <Button type="submit" loading={pending}>
+              ذخیره تغییرات
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// ---------- دکمه‌های جابه‌جایی ترتیب ----------
+
+function MoveButton({
+  action,
+  direction,
+  disabled,
+}: {
+  action: () => Promise<{ error?: string } | void>;
+  direction: "up" | "down";
+  disabled?: boolean;
+}) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+
+  const Icon = direction === "up" ? ArrowUp : ArrowDown;
+  const title = direction === "up" ? "انتقال به بالا" : "انتقال به پایین";
+
+  return (
+    <Button
+      variant="ghost"
+      size="iconSm"
+      title={title}
+      aria-label={title}
+      disabled={disabled || pending}
+      onClick={() =>
+        startTransition(async () => {
+          await action();
+          router.refresh();
+        })
+      }
+    >
+      <Icon />
+    </Button>
+  );
+}
+
+// ---------- ردیف جلسه ----------
+
+export function SessionRow({
+  session,
+  index,
+  total,
+  courseId,
+  basePath,
+}: {
+  session: SessionItem;
+  index: number;
+  total: number;
+  courseId: number;
+  /** مسیر پایه صفحات جلسات پنل فعال — مثل /admin/courses/1/sessions یا /teacher/courses/1/sessions */
+  basePath: string;
+}) {
+  return (
+    <div className="group flex items-center gap-4 rounded-xl border border-border bg-card p-4 shadow-soft transition-all hover:border-violet-200">
+      {/* شماره جلسه */}
+      <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-violet-50 text-base font-extrabold text-violet-600">
+        {faNumber(index + 1)}
+      </span>
+
+      <div className="min-w-0 flex-1">
+        <h3 className="truncate font-bold text-slate-800">{session.title}</h3>
+        <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-slate-400">
+          <span>{formatJalaliDate(session.createdAt)}</span>
+          <span className="flex items-center gap-1">
+            <FolderOpen className="size-3.5" />
+            {faNumber(session.materialsCount)} محتوا
+          </span>
+        </div>
+      </div>
+
+      <div className="flex items-center gap-1">
+        <div className="flex flex-col">
+          <MoveButton
+            action={moveSessionAction.bind(null, session.id, "up")}
+            direction="up"
+            disabled={index === 0}
+          />
+          <MoveButton
+            action={moveSessionAction.bind(null, session.id, "down")}
+            direction="down"
+            disabled={index === total - 1}
+          />
+        </div>
+
+        <Button asChild variant="outline" size="sm">
+          <Link href={`${basePath}/${session.id}`}>محتواها</Link>
+        </Button>
+
+        <EditSessionDialog
+          session={session}
+          courseId={courseId}
+          trigger={
+            <Button variant="ghost" size="iconSm" title="ویرایش جلسه">
+              <Pencil />
+            </Button>
+          }
+        />
+
+        <ConfirmActionButton
+          action={deleteSessionAction.bind(null, session.id)}
+          title="حذف جلسه"
+          description={
+            <>
+              جلسه «<b>{session.title}</b>» به همراه تمام فایل‌ها و لینک‌هایش حذف
+              می‌شود. این عمل بازگشت‌پذیر نیست.
+            </>
+          }
+        >
+          <Button
+            variant="ghost"
+            size="iconSm"
+            title="حذف جلسه"
+            className="text-red-500 hover:bg-red-50 hover:text-red-600"
+          >
+            <Trash2 />
+          </Button>
+        </ConfirmActionButton>
+      </div>
+    </div>
+  );
+}

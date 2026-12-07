@@ -1,0 +1,209 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import {
+  CheckCircle2,
+  ClipboardList,
+  Clock,
+  PlusCircle,
+  RotateCcw,
+  Search,
+  Users,
+} from "lucide-react";
+import { db } from "@/lib/db";
+import { requireTeacher } from "@/lib/guards";
+import { getManagedCourseIds } from "@/lib/assignments";
+import {
+  buildManagedAssignmentWhere,
+  getAssignmentSummary,
+  listManagedAssignments,
+  parseAssignmentPage,
+} from "@/lib/assignment-admin";
+import {
+  ASSIGNMENT_PAGE_SIZE,
+  parseManagedAssignmentStatus,
+} from "@/lib/assignment-admin-shared";
+import { AssignmentManager } from "@/components/assignments/assignment-manager";
+import { StatCard } from "@/components/shared/stat-card";
+import { EmptyState } from "@/components/shared/empty-state";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input, NativeSelect } from "@/components/ui/inputs";
+import { faNumber, formatJalaliDateTime, excerpt } from "@/lib/utils";
+
+export const dynamic = "force-dynamic";
+export const metadata: Metadata = { title: "تکالیف و ارزیابی" };
+
+export default async function TeacherAssignmentsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string; courseId?: string; status?: string; page?: string }>;
+}) {
+  const teacher = await requireTeacher();
+  const params = await searchParams;
+  const courseIds = await getManagedCourseIds(teacher);
+
+  const courses = await db.course.findMany({
+    where: { id: { in: courseIds } },
+    orderBy: { title: "asc" },
+    select: { id: true, title: true },
+  });
+
+  const q = (params.q ?? "").trim();
+  const courseIdRaw = Number(params.courseId);
+  const courseId =
+    Number.isInteger(courseIdRaw) && courseIds.includes(courseIdRaw) ? courseIdRaw : null;
+  const status = parseManagedAssignmentStatus(params.status);
+
+  // محدوده دوره‌ها در سرور اعمال می‌شود؛ درخواست دستکاری‌شده به دوره دیگر دسترسی ندارد.
+  const where = buildManagedAssignmentWhere({ courseIds, q, courseId, status });
+
+  const [list, summary, average] = await Promise.all([
+    listManagedAssignments({ where: where.list, page: parseAssignmentPage(params.page) }),
+    getAssignmentSummary({ base: where.base }),
+    db.studentScore.aggregate({
+      where: { courseId: { in: courseIds }, isActive: true },
+      _avg: { score: true },
+    }),
+  ]);
+
+  const buildQuery = (overrides: Record<string, string>) => {
+    const search = new URLSearchParams();
+    const merged = {
+      q,
+      courseId: courseId ? String(courseId) : "",
+      status: status === "all" ? "" : status,
+      ...overrides,
+    };
+    for (const [key, value] of Object.entries(merged)) {
+      if (value) search.set(key, value);
+    }
+    const query = search.toString();
+    return query ? `?${query}` : "";
+  };
+
+  return (
+    <div className="space-y-6">
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div className="space-y-1">
+          <h1 className="text-2xl font-extrabold text-slate-900">تکالیف و تمرین‌ها</h1>
+          <p className="text-sm text-slate-500">
+            ایجاد و مدیریت تکالیف دوره‌های شما، بررسی پاسخ‌ها و ثبت ارزیابی
+          </p>
+        </div>
+        <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+          <Button asChild variant="gradient" className="flex-1 sm:flex-none">
+            <Link href="/teacher/assignments/new">
+              <PlusCircle />
+              تکلیف جدید
+            </Link>
+          </Button>
+        </div>
+      </header>
+
+      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
+        <StatCard icon={ClipboardList} value={faNumber(summary.activeCount)} label="تکلیف فعال" tone="violet" />
+        <StatCard icon={Clock} value={faNumber(summary.pending)} label="در انتظار ارزیابی" tone="amber" />
+        <StatCard icon={RotateCcw} value={faNumber(summary.revision)} label="نیازمند اصلاح" tone="blue" />
+        <StatCard icon={CheckCircle2} value={faNumber(summary.evaluated)} label="ارزیابی‌شده" tone="emerald" />
+        <StatCard
+          icon={Users}
+          value={faNumber(Math.round(average._avg.score ?? 0))}
+          label="میانگین امتیاز"
+          tone="blue"
+        />
+      </section>
+
+      <Card className="p-4">
+        <form className="grid gap-3 sm:grid-cols-[1fr_200px_170px_auto]" action="/teacher/assignments">
+          <div className="relative">
+            <Search className="absolute start-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
+            <Input
+              name="q"
+              defaultValue={q}
+              placeholder="جست‌وجوی عنوان تکلیف…"
+              className="ps-9"
+            />
+          </div>
+          <NativeSelect name="courseId" defaultValue={courseId ? String(courseId) : ""}>
+            <option value="">همه دوره‌ها</option>
+            {courses.map((course) => (
+              <option key={course.id} value={course.id}>
+                {course.title}
+              </option>
+            ))}
+          </NativeSelect>
+          <NativeSelect name="status" defaultValue={status}>
+            <option value="all">همه وضعیت‌ها</option>
+            <option value="open">فعال</option>
+            <option value="upcoming">در انتظار انتشار</option>
+            <option value="closed">پایان مهلت</option>
+            <option value="archived">آرشیوشده</option>
+          </NativeSelect>
+          <Button type="submit" variant="outline">
+            اعمال فیلتر
+          </Button>
+        </form>
+      </Card>
+
+      {courses.length === 0 ? (
+        <EmptyState
+          icon={ClipboardList}
+          title="هنوز دوره‌ای به شما تخصیص نیافته است"
+          description="پس از تخصیص دوره توسط مدیریت، امکان ساخت تکلیف فراهم می‌شود."
+        />
+      ) : list.total === 0 ? (
+        <EmptyState
+          icon={ClipboardList}
+          title="تکلیفی مطابق فیلتر پیدا نشد"
+          description="می‌توانید فیلترها را تغییر دهید یا تکلیف تازه‌ای ایجاد کنید."
+          action={
+            <Button asChild variant="gradient" size="sm">
+              <Link href="/teacher/assignments/new">ایجاد تکلیف</Link>
+            </Button>
+          }
+        />
+      ) : (
+        <AssignmentManager
+          variant="teacher"
+          items={list.items.map((row) => ({
+            id: row.id,
+            title: row.title,
+            description: row.description ? excerpt(row.description, 110) : "",
+            courseTitle: row.courseTitle,
+            creatorName: row.creatorName,
+            state: row.state,
+            isActive: row.isActive,
+            isArchived: row.isArchived,
+            dueAtLabel: formatJalaliDateTime(row.dueAt),
+            maxScoreLabel: faNumber(row.maxScore),
+            submissionsLabel: faNumber(row.submissionsCount),
+            pendingLabel: faNumber(row.pendingCount),
+            revisionLabel: faNumber(row.revisionCount),
+            hasLate: row.hasLate,
+          }))}
+          page={list.page}
+          totalPages={list.totalPages}
+          total={list.total}
+          pageSize={ASSIGNMENT_PAGE_SIZE}
+          basePath="/teacher/assignments"
+          filters={{ q, courseId: courseId ? String(courseId) : "", status }}
+        />
+      )}
+
+      <div className="flex flex-wrap gap-2 text-xs">
+        <Link
+          href={`/teacher/assignments${buildQuery({ status: "open" })}`}
+          className="rounded-full bg-violet-50 px-3 py-1 font-semibold text-violet-600 hover:bg-violet-100"
+        >
+          تکالیف فعال
+        </Link>
+        <Link
+          href={`/teacher/assignments${buildQuery({ status: "archived" })}`}
+          className="rounded-full bg-slate-100 px-3 py-1 font-semibold text-slate-600 hover:bg-slate-200"
+        >
+          آرشیو
+        </Link>
+      </div>
+    </div>
+  );
+}

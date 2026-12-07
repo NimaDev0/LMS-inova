@@ -1,0 +1,1006 @@
+// اسکیمای دیتابیس سامانه آموزشی اینوا
+// SQLite + Prisma — آماده انتقال به PostgreSQL در آینده
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ---------- کاربران (مدیر، مدرس و دانشجو) ----------
+
+model User {
+  id             Int         @id @default(autoincrement())
+  fullName       String
+  username       String      @unique
+  passwordHash   String
+  role           String      @default("STUDENT") // ADMIN | TEACHER | STUDENT
+  isActive       Boolean     @default(true)
+  phone          String? // شماره تماس دانشجو — فقط در پنل ادمین قابل مشاهده است
+  nationalId     String?     @unique // کد ملی دانشجو یا مدرس — یکتا در کل سامانه؛ فقط در پنل ادمین قابل مشاهده است
+  parentPhone    String? // شماره تماس والدین دانشجو — فقط در پنل ادمین قابل مشاهده است
+  avatarKey      String? // آپدیت ۰۵: کلید تصویر پروفایل در فضای ذخیره‌سازی امن (خارج از public)
+  // ---------- آپدیت ۱۰: اطلاعیه غیرفعال‌سازی حساب هنرجو ----------
+  // همه فیلدها اختیاری‌اند؛ کاربران قدیمی بدون مقدار امن (null) کار می‌کنند.
+  deactivationReason   String? // علت غیرفعال‌سازی (متن آماده یا اختصاصی) — اختیاری
+  deactivationAmount   Int? // مانده بدهی به تومان؛ عدد صحیح بدون جداکننده — اختیاری
+  deactivationPayUrl   String? // لینک پرداخت اختصاصی همین هنرجو (فقط https) — اختیاری
+  deactivationPayTitle String? // عنوان دکمه پرداخت — اختیاری
+  deactivatedAt        DateTime? // زمان غیرفعال‌سازی
+  deactivatedById      Int? // شناسه ادمین انجام‌دهنده عملیات (بدون FK تا migration کاملاً افزایشی بماند)
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+  enrollments    CourseEnrollment[]
+  messages       Message[]
+  authSessions   AuthSession[]
+  teacherCourses      TeacherCourse[]
+  tickets             Ticket[]        @relation("TicketStudent")
+  ticketsAsTeacher    Ticket[]        @relation("TicketTeacher")
+  ticketMessages      TicketMessage[] @relation("TicketMessageSender")
+  // ---------- آپدیت ۱۴: حذف پیام از صندوق شخصی (افزایشی) ----------
+  ticketInboxDeletions TicketInboxDeletion[]
+  createdSessions     Session[]
+  createdMaterials    Material[]
+  // ---------- آپدیت ۰۳: تکالیف، ارزیابی و گیمیفیکیشن ----------
+  createdAssignments  Assignment[]            @relation("AssignmentCreator")
+  archivedAssignments Assignment[]            @relation("AssignmentArchiver")
+  assignmentRecipients AssignmentRecipient[]  @relation("AssignmentRecipientStudent")
+  uploadedAssignmentFiles AssignmentAttachment[] @relation("AssignmentAttachmentUploader")
+  submissions         Submission[]
+  submissionVersions  SubmissionVersion[]
+  evaluations         SubmissionEvaluation[]  @relation("EvaluationEvaluator")
+  studentScores       StudentScore[]
+  scoreHistories      ScoreHistory[]          @relation("ScoreHistoryStudent")
+  scoreHistoryChanges ScoreHistory[]          @relation("ScoreHistoryEvaluator")
+  badges              StudentBadge[]
+  notifications       Notification[]
+  auditLogs           AuditLog[]
+  // ---------- آپدیت ۰۴: حضور و غیاب ----------
+  attendanceRecords   AttendanceRecord[]  @relation("AttendanceRecordStudent")
+  attendanceRecorded  AttendanceRecord[]  @relation("AttendanceRecordRecorder")
+  attendanceStarted   AttendanceSession[] @relation("AttendanceSessionStarter")
+  attendanceEnded     AttendanceSession[] @relation("AttendanceSessionEnder")
+  attendanceQrTokens  AttendanceQrToken[]  @relation("AttendanceQrIssuer")
+  attendanceAuditLogs AttendanceAuditLog[] @relation("AttendanceAuditActor")
+  // ---------- آپدیت ۰۷: برنامه هفتگی کلاس‌ها ----------
+  scheduleSlots          ScheduleSlot[] @relation("ScheduleSlotTeacher")
+  createdScheduleSlots   ScheduleSlot[] @relation("ScheduleSlotCreator")
+  // ---------- آپدیت ۰۸: مسابقات ----------
+  organizedCompetitions  Competition[] @relation("CompetitionOrganizer")
+  createdCompetitions    Competition[] @relation("CompetitionCreator")
+  archivedCompetitions   Competition[] @relation("CompetitionArchiver")
+  uploadedCompetitionFiles CompetitionFile[] @relation("CompetitionFileUploader")
+  competitionParticipations CompetitionParticipant[] @relation("CompetitionParticipantStudent")
+  competitionSubmissions CompetitionSubmission[] @relation("CompetitionSubmissionStudent")
+  competitionJudgments   CompetitionJudgment[] @relation("CompetitionJudge")
+  competitionScores      CompetitionScore[] @relation("CompetitionScoreStudent")
+  competitionAuditLogs   CompetitionAuditLog[] @relation("CompetitionAuditActor")
+
+  @@index([role])
+  @@index([isActive])
+}
+
+// ---------- دوره‌های آموزشی ----------
+
+model Course {
+  id          Int                @id @default(autoincrement())
+  title       String
+  description String             @default("")
+  coverImage  String? // کلید ذخیره‌سازی تصویر کاور
+  isActive    Boolean            @default(true)
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+  sessions    Session[]
+  enrollments CourseEnrollment[]
+  messages    Message[]
+  teacherCourses TeacherCourse[]
+  tickets        Ticket[]
+  // ---------- آپدیت ۰۳: تکالیف و امتیازات ----------
+  assignments  Assignment[]
+  studentScores StudentScore[]
+  scoreHistories ScoreHistory[]
+  // ---------- آپدیت ۰۴: حضور و غیاب ----------
+  attendanceSessions AttendanceSession[]
+  attendanceRecords  AttendanceRecord[]
+  // ---------- آپدیت ۰۷: برنامه هفتگی کلاس‌ها ----------
+  scheduleSlots      ScheduleSlot[]
+  // ---------- آپدیت ۰۸: مسابقات ----------
+  competitions       Competition[]
+
+  @@index([isActive])
+}
+
+// ---------- اختصاص دوره به دانشجو (چند به چند) ----------
+
+model CourseEnrollment {
+  id        Int      @id @default(autoincrement())
+  studentId Int
+  courseId  Int
+  createdAt DateTime @default(now())
+  student   User     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, courseId])
+  @@index([courseId])
+  @@index([studentId])
+}
+
+// ---------- جلسات دوره ----------
+
+model Session {
+  id           Int      @id @default(autoincrement())
+  courseId     Int
+  title        String
+  description  String   @default("")
+  sortOrder    Int      @default(0)
+  createdById  Int? // ثبت ایجادکننده محتوا (ادمین یا مدرس) — در صورت حذف کاربر، تهی می‌شود
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  course       Course    @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  createdBy    User?     @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  materials    Material[]
+  messages     Message[]
+  // ---------- آپدیت ۰۴: حضور و غیاب ----------
+  attendance   AttendanceSession?
+
+  @@index([courseId, sortOrder])
+  @@index([createdById])
+}
+
+// ---------- محتوای آموزشی (فایل یا لینک ویدیو) ----------
+
+model Material {
+  id               Int      @id @default(autoincrement())
+  sessionId        Int
+  title            String
+  description      String   @default("")
+  type             String // FILE | VIDEO_LINK
+  filePath         String? // کلید ذخیره‌سازی فایل (نام تصادفی)
+  originalFileName String? // نام اصلی فایل برای دانلود
+  fileSize         Int?
+  mimeType         String?
+  externalUrl      String?
+  createdById      Int? // ثبت ایجادکننده محتوا (ادمین یا مدرس)
+  createdAt        DateTime @default(now())
+  session          Session  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  createdBy        User?    @relation(fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([sessionId])
+  @@index([type])
+  @@index([createdById])
+}
+
+// ---------- پیام‌های قدیمی (Legacy نسخه ۱) ----------
+// سیستم پیام‌رسانی قبلی؛ با آپدیت ۰۱ به سیستم تیکت ارتقا یافت.
+// این جدول برای حفظ اطلاعات تاریخی نگه داشته می‌شود و ردیف‌های قبلی حذف نمی‌شوند.
+
+model Message {
+  id          Int       @id @default(autoincrement())
+  studentId   Int
+  courseId    Int?
+  sessionId   Int?
+  subject     String
+  messageBody String
+  adminReply  String?
+  status      String    @default("PENDING") // PENDING | ANSWERED
+  createdAt   DateTime  @default(now())
+  repliedAt   DateTime?
+  student     User      @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  course      Course?   @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  session     Session?  @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+
+  @@index([studentId, createdAt])
+  @@index([status, createdAt])
+}
+
+// ---------- اختصاص دوره به مدرس (چند به چند) ----------
+
+model TeacherCourse {
+  id        Int      @id @default(autoincrement())
+  teacherId Int
+  courseId  Int
+  createdAt DateTime @default(now())
+  teacher   User     @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([teacherId, courseId])
+  @@index([courseId])
+  @@index([teacherId])
+}
+
+// ---------- تیکت‌های پشتیبانی ----------
+
+model Ticket {
+  id         Int       @id @default(autoincrement())
+  studentId  Int
+  courseId   Int?
+  teacherId  Int? // با حذف مدرس تهی می‌شود؛ سوابق تیکت حفظ می‌گردد
+  subject    String
+  status     String    @default("OPEN") // OPEN | ANSWERED | CLOSED
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @default(now()) @updatedAt
+  closedAt   DateTime?
+  student    User      @relation("TicketStudent", fields: [studentId], references: [id], onDelete: Cascade)
+  course     Course?   @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  teacher    User?     @relation("TicketTeacher", fields: [teacherId], references: [id], onDelete: SetNull)
+  messages   TicketMessage[]
+  // آپدیت ۱۴: ردیف‌های «حذف از صندوق» — فقط نمایش هر کاربر را تغییر می‌دهد
+  inboxDeletions TicketInboxDeletion[]
+
+  @@index([studentId, updatedAt])
+  @@index([teacherId, status])
+  @@index([courseId])
+  @@index([status, updatedAt])
+}
+
+// ---------- پیام‌های داخل تیکت ----------
+
+model TicketMessage {
+  id          Int       @id @default(autoincrement())
+  ticketId    Int
+  senderId    Int? // با حذف فرستنده تهی می‌شود؛ نام و نقش در snapshot ذخیره شده است
+  senderName  String // نام فرستنده در لحظه ارسال (حفظ سوابق در صورت حذف حساب)
+  senderRole  String // ADMIN | TEACHER | STUDENT
+  messageBody String
+  createdAt   DateTime  @default(now())
+  ticket      Ticket    @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  sender      User?     @relation("TicketMessageSender", fields: [senderId], references: [id], onDelete: SetNull)
+  attachments TicketAttachment[]
+
+  @@index([ticketId, createdAt])
+}
+
+// ---------- آپدیت ۱۴: حذف پیام از صندوق شخصی ----------
+// هر ردیف یعنی «این کاربر این تیکت را از صندوق خود حذف کرده است».
+// هیچ پیام یا تیکتی حذف نمی‌شود؛ صندوق سایر طرف‌ها دست‌نخورده می‌ماند.
+model TicketInboxDeletion {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  ticketId  Int
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  ticket    Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, ticketId])
+  @@index([userId])
+  @@index([ticketId])
+}
+
+// ---------- پیوست‌های پیام تیکت ----------
+
+model TicketAttachment {
+  id              Int      @id @default(autoincrement())
+  ticketMessageId Int
+  originalName    String // نام اصلی فایل برای دانلود
+  storedName      String // نام تصادفی ذخیره‌شده در فضای ذخیره‌سازی
+  filePath        String // کلید ذخیره‌سازی (نام تصادفی)
+  mimeType        String
+  fileSize        Int
+  createdAt       DateTime @default(now())
+  ticketMessage   TicketMessage @relation(fields: [ticketMessageId], references: [id], onDelete: Cascade)
+
+  @@index([ticketMessageId])
+}
+
+// ---------- نشست‌های احراز هویت ----------
+
+model AuthSession {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  tokenHash String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+// ===============================================================
+// آپدیت ۰۳ — تکالیف، ارزیابی، امتیازدهی و گیمیفیکیشن
+// تمام مدل‌ها افزایشی هستند و مدل‌های قبلی دست‌نخورده می‌مانند.
+// ===============================================================
+
+// ---------- تکلیف ----------
+
+model Assignment {
+  id           Int       @id @default(autoincrement())
+  courseId     Int
+  title        String
+  description  String    @default("")
+  maxScore     Float
+  publishedAt  DateTime  @default(now())
+  dueAt        DateTime
+  allowLate    Boolean   @default(false)
+  audienceAll  Boolean   @default(true) // انتشار برای همه دانشجویان دوره
+  isActive     Boolean   @default(true)
+  isArchived   Boolean   @default(false) // حذف نرم (Archive) — داده‌های آموزشی حفظ می‌شود
+  archivedAt   DateTime?
+  archivedById Int?
+  scoresExcluded Boolean @default(false) // امتیازهای این تکلیف از محاسبات خارج شده‌اند
+  createdById  Int?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  course       Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  createdBy    User?    @relation("AssignmentCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  archivedBy   User?    @relation("AssignmentArchiver", fields: [archivedById], references: [id], onDelete: SetNull)
+  recipients   AssignmentRecipient[]
+  attachments  AssignmentAttachment[]
+  submissions  Submission[]
+  scores       StudentScore[]
+
+  @@index([courseId, isArchived, isActive])
+  @@index([courseId, publishedAt])
+  @@index([dueAt])
+}
+
+// ---------- مخاطبان اختصاصی تکلیف ----------
+
+model AssignmentRecipient {
+  id           Int        @id @default(autoincrement())
+  assignmentId Int
+  studentId    Int
+  createdAt    DateTime   @default(now())
+  assignment   Assignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  student      User       @relation("AssignmentRecipientStudent", fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([assignmentId, studentId])
+  @@index([studentId])
+}
+
+// ---------- فایل‌های راهنمای تکلیف ----------
+
+model AssignmentAttachment {
+  id           Int        @id @default(autoincrement())
+  assignmentId Int
+  originalName String
+  storedName   String
+  filePath     String
+  mimeType     String
+  fileSize     Int
+  uploadedById Int?
+  createdAt    DateTime   @default(now())
+  assignment   Assignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  uploadedBy   User?      @relation("AssignmentAttachmentUploader", fields: [uploadedById], references: [id], onDelete: SetNull)
+
+  @@index([assignmentId])
+}
+
+// ---------- پاسخ دانشجو (یک رکورد برای هر دانشجو/تکلیف) ----------
+
+model Submission {
+  id               Int       @id @default(autoincrement())
+  assignmentId     Int
+  studentId        Int
+  status           String    @default("SUBMITTED") // SUBMITTED | NEEDS_REVISION | EVALUATED
+  firstSubmittedAt DateTime  @default(now()) // مبنای تعلق امتیاز به ماه (حتی اگر بعداً ارزیابی شود)
+  lastSubmittedAt  DateTime  @default(now())
+  firstVersionAt   DateTime  @default(now())
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  assignment  Assignment             @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  student     User                   @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  versions    SubmissionVersion[]
+  evaluations SubmissionEvaluation[]
+  score       StudentScore?
+
+  @@unique([assignmentId, studentId])
+  @@index([studentId, status])
+  @@index([assignmentId, status])
+}
+
+// ---------- نسخه‌های پاسخ (هیچ نسخه‌ای حذف نمی‌شود) ----------
+
+model SubmissionVersion {
+  id           Int      @id @default(autoincrement())
+  submissionId Int
+  versionNo    Int
+  note         String   @default("")
+  submittedAt  DateTime @default(now())
+  isLate       Boolean  @default(false)
+  submittedById Int?
+  createdAt    DateTime @default(now())
+
+  submission  Submission             @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  submittedBy User?                  @relation(fields: [submittedById], references: [id], onDelete: SetNull)
+  attachments SubmissionAttachment[]
+  evaluations SubmissionEvaluation[]
+
+  @@unique([submissionId, versionNo])
+  @@index([submissionId, submittedAt])
+}
+
+// ---------- فایل‌های هر نسخه پاسخ ----------
+
+model SubmissionAttachment {
+  id           Int      @id @default(autoincrement())
+  versionId    Int
+  originalName String
+  storedName   String
+  filePath     String
+  mimeType     String
+  fileSize     Int
+  createdAt    DateTime @default(now())
+  version      SubmissionVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+
+  @@index([versionId])
+}
+
+// ---------- ارزیابی (تاریخچه کامل حفظ می‌شود) ----------
+
+model SubmissionEvaluation {
+  id            Int      @id @default(autoincrement())
+  submissionId  Int
+  versionId     Int
+  score         Float
+  maxScore      Float
+  feedback      String   @default("")
+  decision      String   @default("APPROVED") // APPROVED | RETURNED
+  reason        String   @default("") // علت اصلاح نمره (در صورت تغییر)
+  evaluatorId   Int?
+  evaluatorName String // snapshot برای حفظ سابقه
+  evaluatedAt   DateTime @default(now())
+
+  submission Submission        @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  version    SubmissionVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  evaluator  User?             @relation("EvaluationEvaluator", fields: [evaluatorId], references: [id], onDelete: SetNull)
+  attachments EvaluationAttachment[]
+
+  @@index([submissionId, evaluatedAt])
+}
+
+// ---------- فایل بازخورد/راهنمای مدرس ----------
+
+model EvaluationAttachment {
+  id           Int      @id @default(autoincrement())
+  evaluationId Int
+  originalName String
+  storedName   String
+  filePath     String
+  mimeType     String
+  fileSize     Int
+  createdAt    DateTime @default(now())
+  evaluation   SubmissionEvaluation @relation(fields: [evaluationId], references: [id], onDelete: Cascade)
+
+  @@index([evaluationId])
+}
+
+// ---------- امتیاز قطعی هر دانشجو در هر تکلیف (جلوگیری از امتیاز تکراری) ----------
+
+model StudentScore {
+  id           Int      @id @default(autoincrement())
+  studentId    Int
+  courseId     Int
+  assignmentId Int
+  submissionId Int?     @unique
+  evaluationId Int?     @unique
+  score        Float    @default(0)
+  maxScore     Float    @default(0)
+  monthKey     String // YYYY-MM بر اساس زمان ارسال دانشجو
+  submittedAt  DateTime
+  evaluatedAt  DateTime @default(now())
+  isActive     Boolean  @default(true) // خروج از محاسبات در صورت حذف تکلیف با گزینه خارج‌کردن امتیاز
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  student    User        @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  course     Course      @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  assignment Assignment  @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  submission Submission? @relation(fields: [submissionId], references: [id], onDelete: SetNull)
+
+  @@unique([studentId, assignmentId])
+  @@index([courseId, isActive])
+  @@index([monthKey, isActive])
+  @@index([studentId, monthKey])
+}
+
+// ---------- تاریخچه تغییرات امتیاز ----------
+
+model ScoreHistory {
+  id              Int      @id @default(autoincrement())
+  studentId       Int
+  courseId        Int
+  assignmentId    Int
+  previousScore   Float?
+  newScore        Float?
+  previousFeedback String?
+  newFeedback     String?
+  action          String // EVALUATE | ADJUST | EXCLUDE | RESTORE | RECALCULATE
+  reason          String   @default("")
+  evaluatorId     Int?
+  evaluatorName   String
+  createdAt       DateTime @default(now())
+
+  student   User   @relation("ScoreHistoryStudent", fields: [studentId], references: [id], onDelete: Cascade)
+  course    Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  evaluator User?  @relation("ScoreHistoryEvaluator", fields: [evaluatorId], references: [id], onDelete: SetNull)
+
+  @@index([studentId, createdAt])
+  @@index([assignmentId])
+}
+
+// ---------- پیکربندی مقام‌ها (قابل تنظیم توسط ادمین) ----------
+
+model GamificationRank {
+  id        Int      @id @default(autoincrement())
+  title     String
+  minScore  Float
+  color     String   @default("violet")
+  sortOrder Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([minScore])
+}
+
+// ---------- تعریف Badgeها (قابل مدیریت توسط ادمین) ----------
+
+model GamificationBadge {
+  id          Int      @id @default(autoincrement())
+  code        String   @unique
+  title       String
+  description String   @default("")
+  kind        String // SCORE_RANK | SUCCESS_COUNT | MONTHLY_TOP | COURSE_TOP
+  threshold   Float    @default(0)
+  repeatable  Boolean  @default(false)
+  isActive    Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  // ---------- آپدیت ۱۷: آیکون اختصاصی Badge (افزایشی و اختیاری) ----------
+  iconName    String? // کلید آیکون preset انتخابی ادمین از مجموعه آیکون‌های سیستم
+  iconKey     String? // کلید فایل آیکون آپلودی در فضای ذخیره‌سازی امن (خارج از public)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  awards StudentBadge[]
+
+  @@index([kind, isActive])
+}
+
+// ---------- Badgeهای کسب‌شده ----------
+
+model StudentBadge {
+  id        Int      @id @default(autoincrement())
+  studentId Int
+  badgeId   Int
+  awardedAt DateTime @default(now())
+  monthKey  String?
+  courseId  Int?
+  dedupeKey String   @unique // جلوگیری از دریافت تکراری Badgeهای یک‌باره
+  student   User              @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  badge     GamificationBadge @relation(fields: [badgeId], references: [id], onDelete: Cascade)
+
+  @@index([studentId, awardedAt])
+  @@index([badgeId])
+}
+
+// ---------- جدول‌های برترین‌های ماه (snapshot محاسبه‌شده) ----------
+
+model MonthlyLeaderboard {
+  id          Int      @id @default(autoincrement())
+  scope       String // GLOBAL | COURSE
+  courseId    Int      @default(0) // 0 برای جدول کلی
+  monthKey    String
+  studentId   Int
+  studentName String
+  score       Float
+  rank        Int
+  updatedAt   DateTime @updatedAt
+
+  @@unique([scope, courseId, monthKey, studentId])
+  @@index([scope, monthKey, rank])
+}
+
+// ---------- اعلان‌های داخلی ----------
+
+model Notification {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  type      String
+  title     String
+  body      String   @default("")
+  href      String?
+  isRead    Boolean  @default(false)
+  readAt    DateTime?
+  dedupeKey String?  @unique
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead, createdAt])
+}
+
+// ---------- Audit Log تغییرات مدیریتی ----------
+
+model AuditLog {
+  id         Int      @id @default(autoincrement())
+  actorId    Int?
+  actorName  String
+  action     String
+  entityType String
+  entityId   Int?
+  details    String   @default("")
+  createdAt  DateTime @default(now())
+  actor      User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([entityType, entityId])
+}
+
+// ---------- تنظیمات کلید/مقدار (قوانین گیمیفیکیشن) ----------
+
+model AppSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
+
+
+// ===============================================================
+// آپدیت ۰۴ — سیستم حضور و غیاب
+// تمام مدل‌ها افزایشی هستند و مدل‌های قبلی دست‌نخورده می‌مانند.
+// وضعیت‌ها: PRESENT | ABSENT | LATE | EXCUSED | UNRECORDED
+// هیچ درصد/امتیاز حضور و هیچ یادداشتی برای وضعیت ذخیره نمی‌شود.
+// ===============================================================
+
+// ---------- وضعیت حضور و غیاب هر جلسه (یک رکورد برای هر جلسه دوره) ----------
+
+model AttendanceSession {
+  id              Int       @id @default(autoincrement())
+  sessionId       Int       @unique
+  courseId        Int
+  status          String    @default("SCHEDULED") // SCHEDULED | ACTIVE | COMPLETED
+  startedAt       DateTime?
+  endedAt         DateTime?
+  endMode         String? // MANUAL | AUTOMATIC
+  durationMinutes Int? // مدت اختصاصی مدرس؛ در صورت خالی بودن، پیش‌فرض ادمین
+  expiresAt       DateTime? // زمان انقضای خودکار؛ مبنای بسته‌شدن سرورمحور
+  startedById     Int?
+  endedById       Int?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  session   Session              @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  course    Course               @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  startedBy User?                @relation("AttendanceSessionStarter", fields: [startedById], references: [id], onDelete: SetNull)
+  endedBy   User?                @relation("AttendanceSessionEnder", fields: [endedById], references: [id], onDelete: SetNull)
+  records   AttendanceRecord[]
+  qrTokens  AttendanceQrToken[]
+  auditLogs AttendanceAuditLog[]
+
+  @@index([courseId, status])
+  @@index([status, expiresAt])
+}
+
+// ---------- وضعیت حضور هر دانشجو در هر جلسه (یکتا برای هر دانشجو/جلسه) ----------
+
+model AttendanceRecord {
+  id                  Int       @id @default(autoincrement())
+  attendanceSessionId Int
+  studentId           Int
+  courseId            Int
+  status              String    @default("UNRECORDED") // PRESENT | ABSENT | LATE | EXCUSED | UNRECORDED
+  source              String? // MANUAL | QR | ADMIN
+  recordedAt          DateTime?
+  recordedById        Int?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  attendanceSession AttendanceSession @relation(fields: [attendanceSessionId], references: [id], onDelete: Cascade)
+  student           User              @relation("AttendanceRecordStudent", fields: [studentId], references: [id], onDelete: Cascade)
+  course            Course            @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  recordedBy        User?             @relation("AttendanceRecordRecorder", fields: [recordedById], references: [id], onDelete: SetNull)
+
+  @@unique([attendanceSessionId, studentId])
+  @@index([studentId, courseId])
+  @@index([courseId, status])
+}
+
+// ---------- توکن‌های QR هر جلسه (توکن خام ذخیره نمی‌شود) ----------
+// توکن نمایش‌داده‌شده از روی nonce + کلید محرمانه سرور بازسازی می‌شود؛
+// بنابراین داده دیتابیس به‌تنهایی برای ساخت یا جعل QR کافی نیست.
+
+model AttendanceQrToken {
+  id                  Int       @id @default(autoincrement())
+  attendanceSessionId Int
+  nonce               String    @unique
+  expiresAt           DateTime
+  revokedAt           DateTime?
+  issuedById          Int?
+  createdAt           DateTime  @default(now())
+
+  attendanceSession AttendanceSession @relation(fields: [attendanceSessionId], references: [id], onDelete: Cascade)
+  issuedBy          User?             @relation("AttendanceQrIssuer", fields: [issuedById], references: [id], onDelete: SetNull)
+
+  @@index([attendanceSessionId, revokedAt])
+}
+
+// ===============================================================
+// آپدیت ۰۷ — برنامه ثابت هفتگی کلاس‌ها
+// این مدل مستقل از جلسات و حضور و غیاب است؛ ایجاد/حذف برنامه هیچ
+// جلسه، Attendance یا امتیازی تولید یا حذف نمی‌کند.
+// weekday: 0=شنبه … 6=جمعه — زمان‌ها «دقیقه از نیمه‌شب به وقت تهران»
+// validFrom/validTo: تاریخ میلادی معادل ابتدای روز شمسی (UTC midnight)
+// ===============================================================
+
+model ScheduleSlot {
+  id           Int      @id @default(autoincrement())
+  courseId     Int
+  teacherId    Int
+  weekday      Int
+  startMinutes Int
+  endMinutes   Int
+  validFrom    DateTime
+  validTo      DateTime
+  location     String?
+  description  String   @default("")
+  isActive     Boolean  @default(true)
+  createdById  Int?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  course    Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  teacher   User   @relation("ScheduleSlotTeacher", fields: [teacherId], references: [id], onDelete: Cascade)
+  createdBy User?  @relation("ScheduleSlotCreator", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([courseId, weekday, isActive])
+  @@index([teacherId, weekday, isActive])
+  @@index([isActive, validFrom, validTo])
+}
+
+// ---------- تاریخچه تغییرات حساس حضور و غیاب ----------
+
+model AttendanceAuditLog {
+  id                  Int      @id @default(autoincrement())
+  attendanceSessionId Int?
+  courseId            Int?
+  actorId             Int?
+  actorName           String
+  actorRole           String   @default("")
+  action              String // SESSION_STARTED | SESSION_ENDED_MANUAL | SESSION_ENDED_AUTOMATIC | QR_ROTATED | RECORD_CHANGED | RECORD_CREATED_BY_QR | SETTINGS_CHANGED
+  studentId           Int?
+  studentName         String?
+  previousStatus      String?
+  newStatus           String?
+  details             String   @default("")
+  createdAt           DateTime @default(now())
+
+  attendanceSession AttendanceSession? @relation(fields: [attendanceSessionId], references: [id], onDelete: SetNull)
+  actor             User?             @relation("AttendanceAuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([attendanceSessionId])
+  @@index([studentId])
+}
+
+// ===============================================================
+// آپدیت ۰۸ — سیستم جامع مسابقات زمان‌بندی‌شده و پروژه‌محور
+// تمام مدل‌ها افزایشی هستند؛ هیچ مدل یا داده قبلی تغییر نمی‌کند.
+// وضعیت زمانی مسابقه (SCHEDULED/ACTIVE/COMPLETED) از ساعت سرور محاسبه
+// می‌شود و به Timer یا سرویس خارجی وابسته نیست.
+// ===============================================================
+
+// ---------- مسابقه ----------
+// audienceType: COURSE (اختصاصی یک دوره) | SELECTED (هنرجویان انتخابی) | GLOBAL (سراسری)
+// status ذخیره‌شده: DRAFT | SCHEDULED | COMPLETED | CANCELLED (ACTIVE مشتق از زمان است)
+
+model Competition {
+  id                 Int       @id @default(autoincrement())
+  title              String
+  description        String    @default("")
+  rules              String    @default("")
+  coverKey           String? // کلید تصویر کاور در فضای ذخیره‌سازی امن
+  organizerId        Int?
+  organizerName      String // snapshot نام برگزارکننده
+  organizerRole      String    @default("TEACHER") // ADMIN | TEACHER
+  audienceType       String    @default("COURSE")
+  courseId           Int?
+  startsAt           DateTime
+  endsAt             DateTime
+  status             String    @default("DRAFT")
+  isActive           Boolean   @default(true) // انتشار برای مخاطبان
+  isArchived         Boolean   @default(false) // آرشیو نرم؛ سوابق حفظ می‌شود
+  archivedAt         DateTime?
+  archivedById       Int?
+  cancelReason       String    @default("")
+  publishedAt        DateTime? // زمان اطلاع‌رسانی انتشار
+  maxFileSizeMb      Int       @default(20)
+  allowedExtensions  String    @default("zip,jpg,jpeg,png,webp,pdf") // فهرست جداشده با ویرگول
+  maxScore           Float     @default(100)
+  gamificationEnabled Boolean  @default(false)
+  resultsAt          DateTime? // زمان انتشار نتیجه؛ خالی یعنی بلافاصله پس از داوری
+  createdById        Int?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  organizer  User?  @relation("CompetitionOrganizer", fields: [organizerId], references: [id], onDelete: SetNull)
+  createdBy  User?  @relation("CompetitionCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  archivedBy User?  @relation("CompetitionArchiver", fields: [archivedById], references: [id], onDelete: SetNull)
+  course     Course? @relation(fields: [courseId], references: [id], onDelete: SetNull)
+
+  files        CompetitionFile[]
+  participants CompetitionParticipant[]
+  submissions  CompetitionSubmission[]
+  judgments    CompetitionJudgment[]
+  scores       CompetitionScore[]
+  auditLogs    CompetitionAuditLog[]
+
+  @@index([status, startsAt])
+  @@index([organizerId])
+  @@index([courseId])
+  @@index([isArchived, isActive])
+}
+
+// ---------- فایل‌های مسابقه (کاور، صورت‌مسئله، راهنما) ----------
+
+model CompetitionFile {
+  id           Int      @id @default(autoincrement())
+  competitionId Int
+  kind         String // COVER | PROBLEM | GUIDE
+  originalName String
+  storedName   String
+  filePath     String
+  mimeType     String
+  fileSize     Int
+  sortOrder    Int      @default(0)
+  uploadedById Int?
+  createdAt    DateTime @default(now())
+
+  competition Competition @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+  uploadedBy  User?       @relation("CompetitionFileUploader", fields: [uploadedById], references: [id], onDelete: SetNull)
+
+  @@index([competitionId, kind])
+}
+
+// ---------- مخاطبان انتخابی مسابقه (فقط برای audienceType = SELECTED) ----------
+
+model CompetitionParticipant {
+  id            Int      @id @default(autoincrement())
+  competitionId Int
+  studentId     Int
+  createdAt     DateTime @default(now())
+
+  competition Competition @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+  student     User        @relation("CompetitionParticipantStudent", fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([competitionId, studentId])
+  @@index([studentId])
+}
+
+// ---------- پاسخ هنرجو (یک رکورد برای هر هنرجو/مسابقه) ----------
+
+model CompetitionSubmission {
+  id               Int      @id @default(autoincrement())
+  competitionId    Int
+  studentId        Int
+  status           String   @default("PENDING") // PENDING | GRADED
+  firstSubmittedAt DateTime @default(now())
+  lastSubmittedAt  DateTime @default(now())
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  competition Competition @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+  student     User        @relation("CompetitionSubmissionStudent", fields: [studentId], references: [id], onDelete: Cascade)
+
+  versions  CompetitionSubmissionVersion[]
+  judgments CompetitionJudgment[]
+
+  @@unique([competitionId, studentId])
+  @@index([competitionId, status])
+  @@index([studentId])
+}
+
+// ---------- نسخه‌های پاسخ (هیچ نسخه‌ای حذف نمی‌شود) ----------
+
+model CompetitionSubmissionVersion {
+  id           Int      @id @default(autoincrement())
+  submissionId Int
+  versionNo    Int
+  note         String   @default("")
+  submittedAt  DateTime @default(now())
+  isFinal      Boolean  @default(false)
+  createdAt    DateTime @default(now())
+
+  submission CompetitionSubmission       @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  files      CompetitionSubmissionFile[]
+  judgments  CompetitionJudgment[]
+
+  @@unique([submissionId, versionNo])
+  @@index([submissionId, submittedAt])
+}
+
+// ---------- فایل‌های هر نسخه پاسخ ----------
+
+model CompetitionSubmissionFile {
+  id           Int      @id @default(autoincrement())
+  versionId    Int
+  originalName String
+  storedName   String
+  filePath     String
+  mimeType     String
+  fileSize     Int
+  createdAt    DateTime @default(now())
+
+  version CompetitionSubmissionVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+
+  @@index([versionId])
+}
+
+// ---------- داوری دستی (هر داوری یک رکورد تاریخی؛ آخرین رکورد جاری است) ----------
+
+model CompetitionJudgment {
+  id            Int      @id @default(autoincrement())
+  competitionId Int
+  submissionId  Int
+  versionId     Int
+  studentId     Int
+  score         Float
+  maxScore      Float
+  feedback      String   @default("")
+  judgeId       Int?
+  judgeName     String
+  judgedAt      DateTime @default(now())
+  isCurrent     Boolean  @default(true)
+  createdAt     DateTime @default(now())
+
+  competition Competition               @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+  submission  CompetitionSubmission     @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  version     CompetitionSubmissionVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  judge       User?                     @relation("CompetitionJudge", fields: [judgeId], references: [id], onDelete: SetNull)
+  scoreRow    CompetitionScore?
+
+  @@index([competitionId, judgedAt])
+  @@index([submissionId, judgedAt])
+  @@index([studentId])
+}
+
+// ---------- امتیاز قطعی مسابقه در گیمیفیکیشن (فقط اگر اتصال فعال باشد) ----------
+// هر (مسابقه، هنرجو) فقط یک رکورد دارد → امتیاز تکراری ممکن نیست.
+
+model CompetitionScore {
+  id            Int      @id @default(autoincrement())
+  competitionId Int
+  studentId     Int
+  judgmentId    Int?     @unique
+  courseId      Int?
+  score         Float    @default(0)
+  maxScore      Float    @default(0)
+  monthKey      String
+  submittedAt   DateTime
+  judgedAt      DateTime @default(now())
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  competition Competition          @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+  student     User                 @relation("CompetitionScoreStudent", fields: [studentId], references: [id], onDelete: Cascade)
+  judgment    CompetitionJudgment? @relation(fields: [judgmentId], references: [id], onDelete: SetNull)
+
+  @@unique([competitionId, studentId])
+  @@index([studentId, isActive])
+  @@index([monthKey, isActive])
+  @@index([courseId, isActive])
+}
+
+// ---------- تاریخچه تغییرات مسابقه ----------
+
+model CompetitionAuditLog {
+  id            Int      @id @default(autoincrement())
+  competitionId Int?
+  actorId       Int?
+  actorName     String
+  actorRole     String   @default("")
+  action        String
+  details       String   @default("")
+  createdAt     DateTime @default(now())
+
+  competition Competition? @relation(fields: [competitionId], references: [id], onDelete: SetNull)
+  actor       User?        @relation("CompetitionAuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([competitionId, createdAt])
+  @@index([createdAt])
+}

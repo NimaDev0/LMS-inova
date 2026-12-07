@@ -1,0 +1,64 @@
+import { revalidatePath } from "next/cache";
+import { db } from "@/lib/db";
+import { requireAdminApi } from "@/lib/guards";
+import { isSameOrigin, jsonError } from "@/lib/http";
+import { getStorage, buildCoverKey } from "@/lib/storage";
+import { validateUpload, sniffMatchesExtension } from "@/lib/files";
+import { ALLOWED_COVER_EXTENSIONS } from "@/lib/validation";
+
+export const runtime = "nodejs";
+
+/**
+ * بارگذاری تصویر کاور دوره (فقط مدیر)
+ * POST /api/admin/covers — multipart/form-data
+ */
+export async function POST(request: Request) {
+  const admin = await requireAdminApi();
+  if (!admin) return jsonError("دسترسی غیرمجاز است.", 403);
+  if (!isSameOrigin(request)) return jsonError("درخواست غیرمجاز است.", 403);
+
+  let form: FormData;
+  try {
+    form = await request.formData();
+  } catch {
+    return jsonError("محتوای درخواست معتبر نیست.", 400);
+  }
+
+  const courseId = Number(form.get("courseId"));
+  if (!Number.isInteger(courseId) || courseId <= 0) {
+    return jsonError("شناسه دوره نامعتبر است.", 400);
+  }
+
+  const course = await db.course.findUnique({ where: { id: courseId } });
+  if (!course) return jsonError("دوره موردنظر پیدا نشد.", 404);
+
+  const file = form.get("file");
+  if (!(file instanceof File)) {
+    return jsonError("تصویری انتخاب نشده است.", 400);
+  }
+
+  const check = validateUpload(file, ALLOWED_COVER_EXTENSIONS);
+  if (!check.ok) return jsonError(check.error, 400);
+
+  const data = Buffer.from(await file.arrayBuffer());
+  if (!sniffMatchesExtension(data, check.file.ext)) {
+    return jsonError("محتوای فایل تصویری نیست.", 400);
+  }
+
+  const key = buildCoverKey(courseId, check.file.ext);
+  await getStorage().put(key, data);
+
+  // کاور قبلی (در صورت وجود) از حافظه حذف می‌شود
+  if (course.coverImage) {
+    await getStorage().delete(course.coverImage);
+  }
+
+  await db.course.update({ where: { id: courseId }, data: { coverImage: key } });
+
+  revalidatePath(`/admin/courses/${courseId}`);
+  revalidatePath("/admin/courses");
+  revalidatePath("/dashboard");
+  revalidatePath("/dashboard/courses");
+
+  return Response.json({ ok: true, url: `/api/covers/${courseId}` }, { status: 201 });
+}
