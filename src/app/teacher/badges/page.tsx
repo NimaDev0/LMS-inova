@@ -5,60 +5,56 @@ import { requireTeacher } from "@/lib/guards";
 import { avatarSrc } from "@/lib/avatar-url";
 import { Badge } from "@/components/ui/badge";
 import { BadgeIcon } from "@/components/gamification/badge-icon";
+import {
+  TeacherBadgeAwards,
+  type TeacherBadgeAwardItem,
+} from "@/components/gamification/teacher-badge-awards";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ServerPagination } from "@/components/shared/server-pagination";
 import { StatCard } from "@/components/shared/stat-card";
+import { parseServerPage } from "@/lib/pagination";
+import { TEACHER_BADGE_PAGE_SIZE, loadTeacherBadgeAwards } from "@/lib/teacher-badges";
 import { faNumber, formatJalaliDateTime } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "نشان‌های هنرجویان" };
 
-/** نمای نشان‌های هنرجویان دوره‌های تخصیص‌یافته به مدرس (فقط خواندن) */
-export default async function TeacherBadgesPage() {
+/**
+ * نمای نشان‌های هنرجویان دوره‌های تخصیص‌یافته به مدرس
+ *
+ * صفحه‌بندی کاملاً سمت سرور است: تعداد کل با `count` و فقط همان ۱۰ رکورد صفحه
+ * با `skip/take` (همراه با اطلاعات هنرجو و نشان در همان کوئری) خوانده می‌شود.
+ */
+export default async function TeacherBadgesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string }>;
+}) {
   const teacher = await requireTeacher();
+  const params = await searchParams;
 
-  const courses = await db.course.findMany({
-    where: { teacherCourses: { some: { teacherId: teacher.id } } },
-    select: {
-      id: true,
-      title: true,
-      enrollments: {
-        select: { student: { select: { id: true, fullName: true, avatarKey: true } } },
-      },
-    },
-  });
-
-  const studentMap = new Map<number, { id: number; fullName: string; avatarKey: string | null }>();
-  for (const course of courses) {
-    for (const enrollment of course.enrollments) {
-      studentMap.set(enrollment.student.id, enrollment.student);
-    }
-  }
-  const studentIds = Array.from(studentMap.keys());
-
-  const [awards, catalog] = await Promise.all([
-    studentIds.length > 0
-      ? db.studentBadge.findMany({
-          where: { studentId: { in: studentIds } },
-          orderBy: { awardedAt: "desc" },
-          take: 60,
-          include: {
-            badge: {
-              select: {
-                title: true,
-                description: true,
-                kind: true,
-                iconName: true,
-                iconKey: true,
-              },
-            },
-          },
-        })
-      : Promise.resolve([]),
+  const [awardsPage, catalog] = await Promise.all([
+    loadTeacherBadgeAwards({ teacherId: teacher.id, page: parseServerPage(params.page) }),
     db.gamificationBadge.findMany({
       where: { isActive: true },
       orderBy: [{ sortOrder: "asc" }],
     }),
   ]);
+
+  const { total, studentCount, page, totalPages } = awardsPage;
+
+  const items: TeacherBadgeAwardItem[] = awardsPage.rows.map((award) => ({
+    id: award.id,
+    studentName: award.studentName,
+    avatar: avatarSrc(award.studentId, award.avatarKey),
+    initial: award.studentName.trim().charAt(0) || "؟",
+    badgeId: award.badgeId,
+    badgeTitle: award.badgeTitle,
+    badgeKind: award.badgeKind,
+    iconName: award.iconName,
+    iconKey: award.iconKey,
+    awardedLabel: formatJalaliDateTime(award.awardedAt),
+  }));
 
   return (
     <div className="space-y-6">
@@ -73,8 +69,8 @@ export default async function TeacherBadgesPage() {
       </header>
 
       <section className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <StatCard icon={Users} value={faNumber(studentIds.length)} label="هنرجوی دوره‌ها" tone="blue" />
-        <StatCard icon={Award} value={faNumber(awards.length)} label="نشان اعطاشده" tone="violet" />
+        <StatCard icon={Users} value={faNumber(studentCount)} label="هنرجوی دوره‌ها" tone="blue" />
+        <StatCard icon={Award} value={faNumber(total)} label="نشان اعطاشده" tone="violet" />
         <StatCard icon={Sparkles} value={faNumber(catalog.length)} label="نشان فعال سامانه" tone="emerald" />
       </section>
 
@@ -83,52 +79,32 @@ export default async function TeacherBadgesPage() {
           <CardTitle className="text-sm">آخرین نشان‌های کسب‌شده</CardTitle>
         </CardHeader>
         <CardContent>
-          {awards.length === 0 ? (
+          {total === 0 ? (
             <p className="rounded-xl bg-surface-inset px-3 py-6 text-center text-xs text-muted-foreground">
               هنوز نشانی برای هنرجویان دوره‌های شما ثبت نشده است.
             </p>
           ) : (
-            <ul className="divide-y divide-border/60">
-              {awards.map((award) => {
-                const student = studentMap.get(award.studentId);
-                const avatar = avatarSrc(award.studentId, student?.avatarKey ?? null);
-                return (
-                  <li key={award.id} className="flex flex-wrap items-center gap-3 py-2.5">
-                    <span
-                      className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand-gradient text-xs font-bold text-white"
-                      aria-hidden="true"
-                    >
-                      {avatar ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={avatar} alt="" className="size-full object-cover" width={32} height={32} />
-                      ) : (
-                        (student?.fullName ?? "؟").trim().charAt(0)
-                      )}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-bold text-foreground">
-                        {student?.fullName ?? "هنرجو"}
-                      </p>
-                      <p className="flex min-w-0 items-center gap-1.5 text-[11px] text-muted-foreground">
-                        <BadgeIcon
-                          badgeId={award.badgeId}
-                          iconKey={award.badge.iconKey}
-                          iconName={award.badge.iconName}
-                          kind={award.badge.kind}
-                          className="size-3.5 shrink-0"
-                        />
-                        <span className="truncate">{award.badge.title}</span>
-                      </p>
-                    </div>
-                    <span className="text-[11px] font-semibold text-muted-foreground">
-                      {formatJalaliDateTime(award.awardedAt)}
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
+            <TeacherBadgeAwards
+              items={items}
+              basePath="/teacher/badges"
+              page={page}
+              total={total}
+              pageSize={TEACHER_BADGE_PAGE_SIZE}
+            />
           )}
         </CardContent>
+        {total > 0 ? (
+          <ServerPagination
+            basePath="/teacher/badges"
+            params={{}}
+            page={page}
+            totalPages={totalPages}
+            total={total}
+            pageSize={TEACHER_BADGE_PAGE_SIZE}
+            itemLabel="نشان"
+            ariaLabel="صفحه‌بندی نشان‌های کسب‌شده"
+          />
+        ) : null}
       </Card>
 
       <Card>

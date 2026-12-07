@@ -25,6 +25,7 @@
     "test:update17-1": "tsx scripts/test-update17-1.ts",
     "bench:update17-1": "tsx scripts/update17-1-bench.ts",
     "test:update18": "tsx scripts/test-update18.ts",
+    "test:teacher-badges": "tsx scripts/test-teacher-badges.ts",
     "bench:update18": "tsx scripts/update18-bench.ts"
   },
   "prisma": {

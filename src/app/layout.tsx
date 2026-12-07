@@ -18,7 +18,7 @@ export const metadata: Metadata = {
   description:
     "سامانه آموزشی اختصاصی مرکز هوش مصنوعی اینوا — دسترسی هنرجویان به دوره‌ها، جلسات و جزوه‌های آموزشی",
   icons: {
-    icon: [{ url: "/icon.svg", type: "image/svg+xml" }],
+    icon: [{ url: "/icon.png", type: "image/png" }],
   },
 };
 
