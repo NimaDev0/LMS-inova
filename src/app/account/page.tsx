@@ -10,14 +10,6 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ActiveBadge } from "@/components/shared/status-badges";
 import { AvatarManager } from "@/components/account/avatar-manager";
-import {
-  SupportMessagesSection,
-  type SupportTicketItem,
-} from "@/components/account/support-messages";
-import {
-  MAX_TICKET_ATTACHMENTS,
-  getTicketMaxUploadMb,
-} from "@/lib/validation";
 import { formatJalaliDate } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -45,67 +37,6 @@ export default async function AccountPage() {
 
   const url = avatarSrc(user.id, user.avatarKey);
   const coursesCount = user.role === "TEACHER" ? user._count.teacherCourses : user._count.enrollments;
-
-  // ---------- پیام و پشتیبانی: استفاده از سیستم تیکت فعلی (بدون سیستم موازی) ----------
-  const ticketWhere =
-    user.role === "STUDENT"
-      ? { studentId: user.id }
-      : user.role === "TEACHER"
-        ? { teacherId: user.id }
-        : { OR: [{ status: "OPEN" }, { messages: { some: { senderId: user.id } } }] };
-
-  const tickets = await db.ticket.findMany({
-    where: ticketWhere,
-    orderBy: { updatedAt: "desc" },
-    take: 20,
-    include: {
-      course: { select: { title: true } },
-      student: { select: { fullName: true } },
-      teacher: { select: { fullName: true } },
-      messages: {
-        orderBy: { createdAt: "asc" },
-        take: 50,
-        include: { attachments: { orderBy: { id: "asc" } } },
-      },
-    },
-  });
-
-  const ticketBasePath =
-    user.role === "ADMIN"
-      ? "/admin/tickets"
-      : user.role === "TEACHER"
-        ? "/teacher/tickets"
-        : "/dashboard/tickets";
-
-  const supportTickets: SupportTicketItem[] = tickets.map((ticket) => ({
-    id: ticket.id,
-    subject: ticket.subject,
-    status: ticket.status,
-    updatedAt: ticket.updatedAt.toISOString(),
-    courseTitle: ticket.course?.title ?? null,
-    counterpartName:
-      user.role === "STUDENT"
-        ? ticket.teacher?.fullName ?? "مدیریت سامانه"
-        : ticket.student.fullName,
-    counterpartLabel: user.role === "STUDENT" ? "مدرس" : "هنرجو",
-    href: `${ticketBasePath}/${ticket.id}`,
-    canReply: ticket.status !== "CLOSED",
-    replyHint: "این مکالمه بسته شده است؛ برای ادامه، از بخش پیام‌ها گفت‌وگوی جدیدی آغاز کنید.",
-    messages: ticket.messages.map((message) => ({
-      id: message.id,
-      senderName: message.senderName,
-      senderRole: message.senderRole,
-      messageBody: message.messageBody,
-      createdAt: message.createdAt.toISOString(),
-      attachments: message.attachments.map((attachment) => ({
-        id: attachment.id,
-        originalName: attachment.originalName,
-        mimeType: attachment.mimeType,
-        fileSize: attachment.fileSize,
-        createdAt: attachment.createdAt.toISOString(),
-      })),
-    })),
-  }));
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
@@ -199,14 +130,6 @@ export default async function AccountPage() {
           </div>
         </CardContent>
       </Card>
-
-      <SupportMessagesSection
-        tickets={supportTickets}
-        role={user.role}
-        maxFiles={MAX_TICKET_ATTACHMENTS}
-        maxMb={getTicketMaxUploadMb()}
-        startHref={ticketBasePath}
-      />
     </div>
   );
 }
