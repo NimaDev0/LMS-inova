@@ -16,6 +16,7 @@ import {
 import { requireStudent } from "@/lib/guards";
 import {
   competitionAllowedExtensions,
+  competitionEffectiveEnd,
   competitionPhase,
   isResultVisible,
   isSubmissionOpen,
@@ -169,7 +170,7 @@ export default async function StudentCompetitionDetailPage({
               />
             ) : phase === "ACTIVE" ? (
               <Countdown
-                targetIso={competition.endsAt.toISOString()}
+                targetIso={competitionEffectiveEnd(competition).toISOString()}
                 serverNowIso={now.toISOString()}
                 label="تا پایان مسابقه"
                 tone="danger"

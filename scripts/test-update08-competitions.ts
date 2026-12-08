@@ -601,8 +601,16 @@ async function main() {
     });
     const noGamJudge = await judge(tokens.admin, noGamificationId, noGamSubmission?.id ?? 0, 40);
     check("داوری مسابقه بدون گیمیفیکیشن ثبت می‌شود", noGamJudge.status === 200, noGamJudge.json);
-    const noGamScores = await db.competitionScore.count({ where: { competitionId: noGamificationId } });
-    check("مسابقه بدون اتصال، امتیاز گیمیفیکیشن ایجاد نمی‌کند", noGamScores === 0, noGamScores);
+    // قرارداد جدید: ردیف امتیاز همیشه ثبت می‌شود ولی با اتصال خاموش isActive=false است
+    // (نه حذف رکورد؛ تا اصلاح/لغو داوری و گزارش‌ها قابل ردیابی باشد)
+    const noGamScores = await db.competitionScore.findMany({
+      where: { competitionId: noGamificationId },
+    });
+    check(
+      "مسابقه بدون اتصال، امتیاز گیمیفیکیشن فعال ایجاد نمی‌کند",
+      noGamScores.length === 1 && noGamScores[0].isActive === false,
+      noGamScores.map((row) => ({ score: row.score, isActive: row.isActive }))
+    );
 
     // ---------- ۸) مجوزهای صفحات مدیریتی ----------
     const studentStaffPage = await http(tokens.studenta, "/teacher/competitions");

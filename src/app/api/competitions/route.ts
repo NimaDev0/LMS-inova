@@ -9,6 +9,7 @@ import {
   storeCompetitionFiles,
 } from "@/lib/competition-form-server";
 import { getStorage } from "@/lib/storage";
+import { storedCompetitionStatus } from "@/lib/competition-time";
 import {
   notifyCompetitionPublished,
   writeCompetitionAudit,
@@ -97,7 +98,13 @@ export async function POST(request: Request) {
   const written: string[] = [];
 
   try {
-    const status = data.isActive ? "SCHEDULED" : "DRAFT";
+    // وضعیت ذخیره‌شده با وضعیت مؤثر هم‌گام است: مسابقه‌ای که همین حالا داخل بازه
+    // برگزاری‌اش است از همان لحظه ACTIVE ثبت می‌شود و پیش از شروع SCHEDULED می‌ماند.
+    const status = storedCompetitionStatus({
+      isActive: data.isActive,
+      startsAt: data.startsAt,
+      endsAt: data.endsAt,
+    });
 
     const competition = await db.$transaction(async (tx) => {
       const created = await tx.competition.create({
@@ -158,6 +165,7 @@ export async function POST(request: Request) {
         id: competition.id,
         title: competition.title,
         startsAt: competition.startsAt,
+        endsAt: competition.endsAt,
         audienceType: competition.audienceType,
         courseId: competition.courseId,
       });

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowRight, Trophy } from "lucide-react";
 import { requireTeacher } from "@/lib/guards";
 import { competitionFormCourses } from "@/lib/competitions";
+import { defaultCompetitionWindow } from "@/lib/competition-time";
 import { CompetitionForm } from "@/components/competitions/competition-form";
 
 export const dynamic = "force-dynamic";
@@ -11,6 +12,8 @@ export const metadata: Metadata = { title: "ایجاد مسابقه" };
 export default async function TeacherNewCompetitionPage() {
   const teacher = await requireTeacher();
   const courses = await competitionFormCourses(teacher);
+  // پیش‌فرض در آینده (ساعت کامل بعدی تهران + ۲ ساعت)
+  const window = defaultCompetitionWindow();
 
   return (
     <div className="space-y-5">
@@ -49,6 +52,10 @@ export default async function TeacherNewCompetitionPage() {
           title: course.title,
           students: course.enrollments.map((enrollment) => enrollment.student),
         }))}
+        initial={{
+          startsAt: window.startsAt.toISOString(),
+          endsAt: window.endsAt.toISOString(),
+        }}
       />
     </div>
   );

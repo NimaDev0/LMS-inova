@@ -15,81 +15,68 @@ import type { CurrentUser } from "@/lib/session";
 import { notify, NOTIFICATION_TYPES } from "@/lib/notifications";
 import { writeAudit } from "@/lib/audit";
 import { monthKeyOf, parseExtensionsField } from "@/lib/validation";
+import { formatTehranJalaliDateTime } from "@/lib/jalali";
 import {
   awardEligibleBadges,
   invalidateGamificationCaches,
   rebuildMonthlyLeaderboards,
 } from "@/lib/gamification";
 import { invalidateCompetitionLeaderboardCache } from "@/lib/competition-leaderboard";
+import {
+  canManageCompetition,
+  competitionEffectiveEnd,
+  competitionPhase,
+} from "@/lib/competition-time";
 
-export type CompetitionPhase =
-  | "DRAFT"
-  | "SCHEDULED"
-  | "ACTIVE"
-  | "COMPLETED"
-  | "CANCELLED";
+export {
+  canManageCompetition,
+  competitionEffectiveEnd,
+  competitionPhase,
+  isManuallyEnded,
+  isResultVisible,
+  isSubmissionOpen,
+  submissionLockReason,
+} from "@/lib/competition-time";
+export type { CompetitionPhase, CompetitionTimeFields } from "@/lib/competition-time";
 
-export interface CompetitionTimeFields {
-  status: string;
-  isActive: boolean;
-  isArchived: boolean;
-  startsAt: Date;
-  endsAt: Date;
+/** اندازه صفحه در فهرست‌های مسابقات (ادمین، مدرس، هنرجو) */
+export const COMPETITION_PAGE_SIZE = 10;
+
+export interface CompetitionPageResult<T> {
+  items: T[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+  hasPrev: boolean;
+  hasNext: boolean;
 }
 
-/** وضعیت مؤثر مسابقه بر پایه ساعت سرور */
-export function competitionPhase(
-  competition: CompetitionTimeFields,
-  now: Date = new Date()
-): CompetitionPhase {
-  if (competition.status === "CANCELLED") return "CANCELLED";
-  if (!competition.isActive || competition.status === "DRAFT") return "DRAFT";
-  if (now.getTime() < competition.startsAt.getTime()) return "SCHEDULED";
-  if (now.getTime() > competition.endsAt.getTime()) return "COMPLETED";
-  return "ACTIVE";
+/** ساخت نتیجه صفحه‌بندی با صفحه معتبر (بازگشت خودکار به آخرین صفحه موجود) */
+export function competitionPageResult<T>(
+  items: T[],
+  total: number,
+  page: number,
+  pageSize: number
+): CompetitionPageResult<T> {
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const current = Math.min(Math.max(1, page), totalPages);
+  return {
+    items,
+    total,
+    page: current,
+    pageSize,
+    totalPages,
+    hasPrev: current > 1,
+    hasNext: current < totalPages,
+  };
 }
 
-/** آیا در این لحظه امکان ارسال/جایگزینی پاسخ وجود دارد؟ */
-export function isSubmissionOpen(
-  competition: CompetitionTimeFields,
-  now: Date = new Date()
-): boolean {
-  return competitionPhase(competition, now) === "ACTIVE";
-}
-
-/** دلیل قفل ارسال — برای پیام فارسی به هنرجو */
-export function submissionLockReason(
-  competition: CompetitionTimeFields,
-  now: Date = new Date()
-): string | null {
-  const phase = competitionPhase(competition, now);
-  if (phase === "ACTIVE") return null;
-  if (phase === "DRAFT") return "این مسابقه هنوز منتشر نشده است.";
-  if (phase === "SCHEDULED") return "زمان شروع مسابقه فرا نرسیده است.";
-  if (phase === "COMPLETED") return "زمان مسابقه به پایان رسیده است؛ ارسال پاسخ بسته است.";
-  return "این مسابقه لغو شده است.";
-}
-
-/** آیا نتیجه داوری برای هنرجو قابل مشاهده است؟ */
-export function isResultVisible(
-  competition: { resultsAt: Date | null },
-  now: Date = new Date()
-): boolean {
-  if (!competition.resultsAt) return true;
-  return now.getTime() >= competition.resultsAt.getTime();
-}
-
-/** دسترسی مدیریت: ادمین همه، مدرس فقط مسابقات خودش */
-export function canManageCompetition(
-  user: CurrentUser,
-  competition: { organizerId: number | null; createdById?: number | null }
-): boolean {
-  if (user.role === "ADMIN") return true;
-  if (user.role !== "TEACHER") return false;
-  return (
-    competition.organizerId === user.id ||
-    (competition.createdById ?? null) === user.id
-  );
+/** خواندن شماره صفحه از query با مقدار پیش‌فرض امن */
+export function competitionPageFromParam(value: string | string[] | undefined): number {
+  const raw = Array.isArray(value) ? value[0] : value;
+  const parsed = Number(raw);
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : 1;
 }
 
 /** همه مسابقاتی که هنرجو مجاز به دیدن آن‌هاست (فیلتر سرور، نه UI) */
@@ -97,7 +84,8 @@ export function studentCompetitionWhere(studentId: number): Prisma.CompetitionWh
   return {
     isActive: true,
     isArchived: false,
-    status: { in: ["SCHEDULED", "COMPLETED", "CANCELLED"] },
+    // مسابقه‌ای که زمان آغازش رسیده و وضعیت ذخیره‌شده آن ACTIVE شده نیز مجاز است
+    status: { in: ["SCHEDULED", "ACTIVE", "COMPLETED", "CANCELLED"] },
     OR: [
       { audienceType: "GLOBAL" },
       {
@@ -109,31 +97,70 @@ export function studentCompetitionWhere(studentId: number): Prisma.CompetitionWh
   };
 }
 
-/** فهرست مسابقات مجاز هنرجو به‌همراه پاسخ و آخرین داوری خودش */
-export async function listStudentCompetitions(studentId: number) {
-  return db.competition.findMany({
-    where: studentCompetitionWhere(studentId),
-    orderBy: [{ startsAt: "asc" }],
-    include: {
-      files: { where: { kind: "COVER" }, orderBy: { id: "asc" }, take: 1 },
-      course: { select: { id: true, title: true } },
-      submissions: {
-        where: { studentId },
-        select: {
-          id: true,
-          status: true,
-          lastSubmittedAt: true,
-          versions: { orderBy: { versionNo: "desc" }, take: 1, select: { versionNo: true } },
-          judgments: {
-            where: { isCurrent: true },
-            orderBy: { judgedAt: "desc" },
-            take: 1,
-            select: { score: true, maxScore: true, judgedAt: true },
-          },
+/** رابطه‌های لازم کارت مسابقه هنرجو (پاسخ و آخرین داوری جاری خودش) */
+function studentCompetitionInclude(studentId: number) {
+  return {
+    files: { where: { kind: "COVER" }, orderBy: { id: "asc" }, take: 1 },
+    course: { select: { id: true, title: true } },
+    submissions: {
+      where: { studentId },
+      select: {
+        id: true,
+        status: true,
+        lastSubmittedAt: true,
+        versions: { orderBy: { versionNo: "desc" }, take: 1, select: { versionNo: true } },
+        judgments: {
+          where: { isCurrent: true },
+          orderBy: { judgedAt: "desc" },
+          take: 1,
+          select: { score: true, maxScore: true, judgedAt: true },
         },
       },
     },
+  } satisfies Prisma.CompetitionInclude;
+}
+
+type StudentCompetitionRow = Prisma.CompetitionGetPayload<{
+  include: ReturnType<typeof studentCompetitionInclude>;
+}>;
+
+// ترتیب پایدار فهرست هنرجو: زودترین شروع، و در تساوی شناسه کوچک‌تر
+const STUDENT_COMPETITION_ORDER = [{ startsAt: "asc" as const }, { id: "asc" as const }];
+
+/** فهرست کامل مسابقات مجاز هنرجو (برای لیدربورد) */
+export async function listStudentCompetitions(studentId: number) {
+  return db.competition.findMany({
+    where: studentCompetitionWhere(studentId),
+    orderBy: STUDENT_COMPETITION_ORDER,
+    include: studentCompetitionInclude(studentId),
   });
+}
+
+/** یک صفحه (۱۰تایی) از فهرست مسابقات هنرجو — شمارش و واکشی هر دو در دیتابیس */
+export async function listStudentCompetitionsPage(
+  studentId: number,
+  options: { page?: number; pageSize?: number } = {}
+) {
+  const where = studentCompetitionWhere(studentId);
+  const pageSize = options.pageSize ?? COMPETITION_PAGE_SIZE;
+  const requested = Math.max(1, Math.floor(options.page ?? 1));
+
+  const total = await db.competition.count({ where });
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const page = Math.min(requested, totalPages);
+
+  const items: StudentCompetitionRow[] =
+    total === 0
+      ? []
+      : await db.competition.findMany({
+          where,
+          orderBy: STUDENT_COMPETITION_ORDER,
+          skip: (page - 1) * pageSize,
+          take: pageSize,
+          include: studentCompetitionInclude(studentId),
+        });
+
+  return competitionPageResult<StudentCompetitionRow>(items, total, page, pageSize);
 }
 
 /** بارگذاری یک مسابقه برای هنرجو — در صورت عدم مجوز، null (پاسخ 404) */
@@ -197,43 +224,79 @@ export async function loadCompetitionForStaff(user: CurrentUser, competitionId: 
   return competition;
 }
 
-/** مسابقات قابل مدیریت برای ادمین یا مدرس */
-export async function listStaffCompetitions(user: CurrentUser, filters: {
+export interface StaffCompetitionFilters {
   status?: string;
   organizerId?: number;
   courseId?: number;
   from?: Date;
   to?: Date;
   includeArchived?: boolean;
-} = {}) {
-  const now = new Date();
+}
+
+/** رابطه‌های لازم کارت مسابقه در پنل مدیریت (بدون N+1) */
+const STAFF_COMPETITION_INCLUDE = {
+  course: {
+    select: {
+      id: true,
+      title: true,
+      _count: { select: { enrollments: true } },
+    },
+  },
+  organizer: { select: { id: true, fullName: true } },
+  files: { where: { kind: "COVER" }, take: 1, orderBy: { id: "asc" } },
+  _count: { select: { submissions: true, participants: true } },
+} satisfies Prisma.CompetitionInclude;
+
+type StaffCompetitionRow = Prisma.CompetitionGetPayload<{
+  include: typeof STAFF_COMPETITION_INCLUDE;
+}>;
+
+// ترتیب پایدار فهرست مدیریتی: دیرترین شروع، و در تساوی شناسه بزرگ‌تر
+const STAFF_COMPETITION_ORDER = [{ startsAt: "desc" as const }, { id: "desc" as const }];
+
+/**
+ * شرط فهرست مسابقات مدیریتی.
+ * همه شرط‌های ترکیبی در AND قرار می‌گیرند تا شرط دسترسی مدرس (OR) بازنویسی نشود.
+ */
+function staffCompetitionWhere(
+  user: CurrentUser,
+  filters: StaffCompetitionFilters,
+  now: Date
+): Prisma.CompetitionWhereInput {
   const where: Prisma.CompetitionWhereInput = {};
+  const and: Prisma.CompetitionWhereInput[] = [];
+
   if (user.role === "TEACHER") {
     where.OR = [{ organizerId: user.id }, { createdById: user.id }];
   }
   if (!filters.includeArchived) where.isArchived = false;
   if (filters.organizerId) where.organizerId = filters.organizerId;
   if (filters.courseId) where.courseId = filters.courseId;
-  if (filters.from) where.startsAt = { gte: filters.from };
-  if (filters.to) where.endsAt = { lte: filters.to };
+  if (filters.from) and.push({ startsAt: { gte: filters.from } });
+  if (filters.to) and.push({ endsAt: { lte: filters.to } });
 
-  if (filters.status && filters.status !== "ALL") {
-    switch (filters.status) {
+  const status = filters.status && filters.status !== "ALL" ? filters.status : null;
+  if (status) {
+    switch (status) {
       case "DRAFT":
         where.status = "DRAFT";
         break;
       case "SCHEDULED":
         where.status = "SCHEDULED";
-        where.startsAt = { gt: now, ...(filters.from ? { gte: filters.from } : {}) };
+        where.endedAt = null;
+        and.push({ startsAt: { gt: now } });
         break;
       case "ACTIVE":
-        where.status = "SCHEDULED";
-        where.startsAt = { lte: now };
-        where.endsAt = { gte: now };
+        // وضعیت ذخیره‌شده ممکن است SCHEDULED (پیش از برش فعال‌سازی) یا ACTIVE باشد
+        where.status = { in: ["SCHEDULED", "ACTIVE"] };
+        where.endedAt = null;
+        and.push({ startsAt: { lte: now } });
+        and.push({ endsAt: { gte: now } });
         break;
       case "COMPLETED":
-        where.status = { in: ["SCHEDULED", "COMPLETED"] };
-        where.endsAt = { lt: now, ...(filters.to ? { lte: filters.to } : {}) };
+        where.status = { in: ["SCHEDULED", "ACTIVE", "COMPLETED"] };
+        // پایان خودکار (endsAt گذشته) یا پایان دستی (endedAt ثبت شده)
+        and.push({ OR: [{ endedAt: { not: null } }, { endsAt: { lt: now } }] });
         break;
       case "CANCELLED":
         where.status = "CANCELLED";
@@ -243,22 +306,48 @@ export async function listStaffCompetitions(user: CurrentUser, filters: {
     }
   }
 
+  if (and.length > 0) where.AND = and;
+  return where;
+}
+
+/** مسابقات قابل مدیریت برای ادمین یا مدرس */
+export async function listStaffCompetitions(
+  user: CurrentUser,
+  filters: StaffCompetitionFilters = {}
+) {
   return db.competition.findMany({
-    where,
-    orderBy: [{ startsAt: "desc" }],
-    include: {
-      course: {
-        select: {
-          id: true,
-          title: true,
-          _count: { select: { enrollments: true } },
-        },
-      },
-      organizer: { select: { id: true, fullName: true } },
-      files: { where: { kind: "COVER" }, take: 1, orderBy: { id: "asc" } },
-      _count: { select: { submissions: true, participants: true } },
-    },
+    where: staffCompetitionWhere(user, filters, new Date()),
+    orderBy: STAFF_COMPETITION_ORDER,
+    include: STAFF_COMPETITION_INCLUDE,
   });
+}
+
+/** یک صفحه (۱۰تایی) از مسابقات مدیریتی — شمارش و واکشی هر دو در دیتابیس */
+export async function listStaffCompetitionsPage(
+  user: CurrentUser,
+  filters: StaffCompetitionFilters = {},
+  options: { page?: number; pageSize?: number } = {}
+) {
+  const where = staffCompetitionWhere(user, filters, new Date());
+  const pageSize = options.pageSize ?? COMPETITION_PAGE_SIZE;
+  const requested = Math.max(1, Math.floor(options.page ?? 1));
+
+  const total = await db.competition.count({ where });
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const page = Math.min(requested, totalPages);
+
+  const items: StaffCompetitionRow[] =
+    total === 0
+      ? []
+      : await db.competition.findMany({
+          where,
+          orderBy: STAFF_COMPETITION_ORDER,
+          skip: (page - 1) * pageSize,
+          take: pageSize,
+          include: STAFF_COMPETITION_INCLUDE,
+        });
+
+  return competitionPageResult<StaffCompetitionRow>(items, total, page, pageSize);
 }
 
 /** دوره‌ها و هنرجویان قابل انتخاب در فرم مسابقه (بر پایه نقش برگزارکننده) */
@@ -326,6 +415,7 @@ export async function notifyCompetitionPublished(competition: {
   id: number;
   title: string;
   startsAt: Date;
+  endsAt: Date;
   audienceType: string;
   courseId: number | null;
 }): Promise<number> {
@@ -335,7 +425,10 @@ export async function notifyCompetitionPublished(competition: {
       userId,
       type: NOTIFICATION_TYPES.COMPETITION_PUBLISHED,
       title: `مسابقه جدید: ${competition.title}`,
-      body: `زمان شروع: ${competition.startsAt.toISOString()}`,
+      // زمان‌ها به وقت تهران و با قالب نمایشی سامانه (نه ISO خام UTC)
+      body: `زمان شروع: ${formatTehranJalaliDateTime(
+        competition.startsAt
+      )} — زمان پایان برنامه‌ریزی‌شده: ${formatTehranJalaliDateTime(competition.endsAt)}`,
       href: `/dashboard/competitions/${competition.id}`,
       dedupeKey: `notif:comp-publish:${competition.id}:u${userId}`,
     });
@@ -357,6 +450,7 @@ export async function syncCompetitionNotifications(
     status: string;
     isActive: boolean;
     isArchived: boolean;
+    endedAt?: Date | null;
     audienceType: string;
     courseId: number | null;
   }>,
@@ -366,21 +460,41 @@ export async function syncCompetitionNotifications(
   for (const competition of competitions) {
     if (!competition.isActive || competition.isArchived) continue;
     const phase = competitionPhase(competition, now);
-    if (phase !== "SCHEDULED" && phase !== "ACTIVE") continue;
+    if (phase !== "SCHEDULED" && phase !== "ACTIVE" && phase !== "COMPLETED") continue;
 
     const ids = options.onlyStudentId
       ? [options.onlyStudentId]
       : await competitionAudienceIds(competition);
     if (ids.length === 0) continue;
 
+    // مسابقه پایان‌یافته: اعلان پایان با «زمان واقعی پایان» (خودکار یا دستی)
+    if (phase === "COMPLETED") {
+      const actualEndLabel = formatTehranJalaliDateTime(competitionEffectiveEnd(competition));
+      for (const userId of ids) {
+        await notify({
+          userId,
+          type: NOTIFICATION_TYPES.COMPETITION_ENDED,
+          title: `مسابقه پایان یافت: ${competition.title}`,
+          body: `زمان ارسال پاسخ به پایان رسید — پایان واقعی: ${actualEndLabel}`,
+          href: `/dashboard/competitions/${competition.id}`,
+          dedupeKey: `notif:comp-ended:${competition.id}:u${userId}`,
+        });
+      }
+      continue;
+    }
+
     const events: Array<{ type: string; title: string; body: string; key: string }> = [];
+
+    // در اعلان‌های زمان‌بندی، "پایان برنامه‌ریزی‌شده" (endsAt) نمایش داده می‌شود
+    const startLabel = formatTehranJalaliDateTime(competition.startsAt);
+    const plannedEndLabel = formatTehranJalaliDateTime(competition.endsAt);
 
     const hoursToStart = (competition.startsAt.getTime() - now.getTime()) / 3600000;
     if (hoursToStart > 0 && hoursToStart <= 24) {
       events.push({
         type: NOTIFICATION_TYPES.COMPETITION_STARTING_SOON,
         title: `شروع نزدیک است: ${competition.title}`,
-        body: "کمتر از ۲۴ ساعت تا شروع مسابقه باقی مانده است.",
+        body: `کمتر از ۲۴ ساعت تا شروع باقی مانده است — شروع: ${startLabel} — پایان برنامه‌ریزی‌شده: ${plannedEndLabel}`,
         key: "start-soon",
       });
     }
@@ -389,7 +503,7 @@ export async function syncCompetitionNotifications(
       events.push({
         type: NOTIFICATION_TYPES.COMPETITION_ENDING_SOON,
         title: `پایان نزدیک است: ${competition.title}`,
-        body: "کمتر از ۶ ساعت تا پایان مسابقه باقی مانده است.",
+        body: `کمتر از ۶ ساعت تا پایان برنامه‌ریزی‌شده باقی مانده است — پایان: ${plannedEndLabel}`,
         key: "end-soon",
       });
     }
@@ -397,16 +511,8 @@ export async function syncCompetitionNotifications(
       events.push({
         type: NOTIFICATION_TYPES.COMPETITION_STARTED,
         title: `مسابقه شروع شد: ${competition.title}`,
-        body: "اکنون می‌توانید پاسخ خود را ارسال کنید.",
+        body: `اکنون می‌توانید پاسخ خود را ارسال کنید — پایان برنامه‌ریزی‌شده: ${plannedEndLabel}`,
         key: "started",
-      });
-    }
-    if (now.getTime() > competition.endsAt.getTime()) {
-      events.push({
-        type: NOTIFICATION_TYPES.COMPETITION_ENDED,
-        title: `مسابقه پایان یافت: ${competition.title}`,
-        body: "زمان ارسال پاسخ به پایان رسید.",
-        key: "ended",
       });
     }
 
@@ -551,39 +657,41 @@ export async function applyCompetitionJudgment(input: {
         select: { score: true },
       });
 
-      if (competition.gamificationEnabled) {
-        const monthKey = monthKeyOf(latestVersion.submittedAt);
-        await tx.competitionScore.upsert({
-          where: {
-            competitionId_studentId: {
-              competitionId: competition.id,
-              studentId: submission.studentId,
-            },
-          },
-          create: {
+      // امتیاز مسابقه همیشه بلافاصله ثبت/به‌روزرسانی می‌شود (یک ردیف برای هر
+      // مسابقه/هنرجو). اتصال آن به «امتیاز کل» با تنظیم گیمیفیکیشن کنترل می‌شود:
+      // isActive همان تنظیم است، بنابراین وقتی اتصال خاموش است امتیاز کل تغییر نمی‌کند
+      // ولی امتیاز داوری از بین نمی‌رود و با فعال‌شدن اتصال همان ردیف استفاده می‌شود.
+      const monthKey = monthKeyOf(latestVersion.submittedAt);
+      await tx.competitionScore.upsert({
+        where: {
+          competitionId_studentId: {
             competitionId: competition.id,
             studentId: submission.studentId,
-            judgmentId: judgment.id,
-            courseId: competition.courseId,
-            score: input.score,
-            maxScore: competition.maxScore,
-            monthKey,
-            submittedAt: latestVersion.submittedAt,
-            judgedAt: new Date(),
-            isActive: true,
           },
-          update: {
-            judgmentId: judgment.id,
-            courseId: competition.courseId,
-            score: input.score,
-            maxScore: competition.maxScore,
-            monthKey,
-            submittedAt: latestVersion.submittedAt,
-            judgedAt: new Date(),
-            isActive: true,
-          },
-        });
-      }
+        },
+        create: {
+          competitionId: competition.id,
+          studentId: submission.studentId,
+          judgmentId: judgment.id,
+          courseId: competition.courseId,
+          score: input.score,
+          maxScore: competition.maxScore,
+          monthKey,
+          submittedAt: latestVersion.submittedAt,
+          judgedAt: new Date(),
+          isActive: competition.gamificationEnabled,
+        },
+        update: {
+          judgmentId: judgment.id,
+          courseId: competition.courseId,
+          score: input.score,
+          maxScore: competition.maxScore,
+          monthKey,
+          submittedAt: latestVersion.submittedAt,
+          judgedAt: new Date(),
+          isActive: competition.gamificationEnabled,
+        },
+      });
 
       return {
         ok: true as const,

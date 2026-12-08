@@ -4,23 +4,37 @@ import { CalendarClock, CheckCircle2, Crown, Trophy, Zap } from "lucide-react";
 import { requireStudent } from "@/lib/guards";
 import {
   competitionPhase,
-  listStudentCompetitions,
+  competitionPageFromParam,
+  listStudentCompetitionsPage,
   syncCompetitionNotifications,
 } from "@/lib/competitions";
+import { refreshCompetitionStatuses } from "@/lib/competition-schedule";
 import {
   CompetitionCard,
   type CompetitionCardData,
 } from "@/components/competitions/competition-card";
 import { Card, CardContent } from "@/components/ui/card";
+import { CompetitionPagination } from "@/components/competitions/pagination";
 import { Button } from "@/components/ui/button";
 import { faNumber } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "مسابقات" };
 
-export default async function StudentCompetitionsPage() {
+export default async function StudentCompetitionsPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const student = await requireStudent();
-  const competitions = await listStudentCompetitions(student.id);
+  const params = await searchParams;
+  const requestedPage = competitionPageFromParam(params.page);
+  // وضعیت مسابقات منقضی‌شده پیش از رندر اصلاح می‌شود (مستقل از ساعت مرورگر)
+  await refreshCompetitionStatuses();
+  const competitionPage = await listStudentCompetitionsPage(student.id, {
+    page: requestedPage,
+  });
+  const competitions = competitionPage.items;
 
   const now = new Date();
   const serverNow = now.toISOString();
@@ -35,6 +49,7 @@ export default async function StudentCompetitionsPage() {
       status: competition.status,
       isActive: competition.isActive,
       isArchived: competition.isArchived,
+      endedAt: competition.endedAt,
       audienceType: competition.audienceType,
       courseId: competition.courseId,
     })),
@@ -139,7 +154,16 @@ export default async function StudentCompetitionsPage() {
         <Section title="مسابقات پایان‌یافته" cards={finished.map((c) => c.data)} />
       ) : null}
 
-      {cards.length === 0 ? (
+      <CompetitionPagination
+        basePath="/dashboard/competitions"
+        page={competitionPage.page}
+        totalPages={competitionPage.totalPages}
+        total={competitionPage.total}
+        pageSize={competitionPage.pageSize}
+        query={{}}
+      />
+
+      {competitionPage.total === 0 ? (
         <Card variant="inset">
           <CardContent className="flex flex-col items-center gap-2 p-10 text-center">
             <Trophy className="size-10 text-muted-foreground/50" aria-hidden="true" />

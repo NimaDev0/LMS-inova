@@ -817,6 +817,12 @@ model Competition {
   maxScore           Float     @default(100)
   gamificationEnabled Boolean  @default(false)
   resultsAt          DateTime? // زمان انتشار نتیجه؛ خالی یعنی بلافاصله پس از داوری
+  // پایان واقعی مسابقه: خودکار (endsAt) یا دستی توسط ادمین/مدرس مجاز
+  endedAt            DateTime?
+  endedById          Int?
+  endedByName        String    @default("")
+  endSource          String    @default("") // AUTO | MANUAL
+  endReason          String    @default("")
   createdById        Int?
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
@@ -834,6 +840,7 @@ model Competition {
   auditLogs    CompetitionAuditLog[]
 
   @@index([status, startsAt])
+  @@index([status, endedAt, endsAt])
   @@index([organizerId])
   @@index([courseId])
   @@index([isArchived, isActive])

@@ -8,6 +8,7 @@ import {
   competitionPhase,
   loadCompetitionForStaff,
 } from "@/lib/competitions";
+import { ensureCompetitionScoresCurrent } from "@/lib/competition-schedule";
 import { CompetitionManageView } from "@/components/competitions/competition-manage-view";
 
 export const dynamic = "force-dynamic";
@@ -26,6 +27,9 @@ export default async function TeacherCompetitionDetailPage({
   // فقط مسابقات خود مدرس؛ مسابقه دیگران → 404
   const competition = await loadCompetitionForStaff(teacher, competitionId);
   if (!competition) notFound();
+
+  // ترمیم امتیاز مسابقه‌ای که داوری جاری دارد ولی ردیف امتیاز ندارد (فقط با اتصال فعال)
+  await ensureCompetitionScoresCurrent(competition, teacher);
 
   const now = new Date();
   const phase = competitionPhase(competition, now);

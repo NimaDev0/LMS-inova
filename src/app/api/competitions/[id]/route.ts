@@ -9,6 +9,7 @@ import {
   storeCompetitionFiles,
 } from "@/lib/competition-form-server";
 import { getStorage } from "@/lib/storage";
+import { storedCompetitionStatus } from "@/lib/competition-time";
 import {
   canManageCompetition,
   notifyCompetitionPublished,
@@ -18,6 +19,8 @@ import {
 import { notifyMany, NOTIFICATION_TYPES } from "@/lib/notifications";
 import { competitionPhase } from "@/lib/competitions";
 import { invalidateCompetitionLeaderboardCache } from "@/lib/competition-leaderboard";
+import { endCompetitionManually } from "@/lib/competition-schedule";
+import { formatTehranJalaliDateTime } from "@/lib/jalali";
 
 export const runtime = "nodejs";
 
@@ -116,11 +119,16 @@ export async function PUT(
   const written: string[] = [];
 
   try {
-    const status = data.isActive
-      ? competition.status === "CANCELLED"
-        ? "CANCELLED"
-        : "SCHEDULED"
-      : "DRAFT";
+    // پایان (خودکار یا دستی) با ویرایش مسابقه بازنویسی نمی‌شود
+    // وضعیت ذخیره‌شده بر پایه وضعیت مؤثر: لغو و پایان حفظ می‌شود و مسابقه
+    // فعال‌شده پس از ویرایش زمان، به SCHEDULED برنمی‌گردد.
+    const status = storedCompetitionStatus({
+      isActive: data.isActive,
+      cancelled: competition.status === "CANCELLED",
+      endedAt: competition.endedAt,
+      startsAt: data.startsAt,
+      endsAt: data.endsAt,
+    });
 
     await db.$transaction(async (tx) => {
       await tx.competition.update({
@@ -224,9 +232,13 @@ export async function PUT(
         await notifyMany(ids, {
           type: NOTIFICATION_TYPES.COMPETITION_SCHEDULE_CHANGED,
           title: `زمان مسابقه «${audience.title}» تغییر کرد`,
-          body: "زمان جدید را در صفحه مسابقه ببینید.",
+          // زمان‌های جدید به وقت تهران؛ پایان همان پایان برنامه‌ریزی‌شده است
+          body: `زمان جدید — شروع: ${formatTehranJalaliDateTime(
+            data.startsAt
+          )} — پایان برنامه‌ریزی‌شده: ${formatTehranJalaliDateTime(data.endsAt)}`,
           href: `/dashboard/competitions/${competitionId}`,
-          dedupeBase: `notif:comp-schedule:${competitionId}:${audience.startsAt.getTime()}`,
+          // تغییر شروع یا پایان، اعلان تازه می‌سازد
+          dedupeBase: `notif:comp-schedule:${competitionId}:${data.startsAt.getTime()}:${data.endsAt.getTime()}`,
         });
       }
     }
@@ -236,6 +248,7 @@ export async function PUT(
         id: competitionId,
         title: data.title,
         startsAt: data.startsAt,
+        endsAt: data.endsAt,
         audienceType: data.audienceType,
         courseId: data.courseId ?? null,
       });
@@ -278,6 +291,7 @@ export async function PUT(
 
 /**
  * عملیات مدیریتی سبک (JSON):
+ *  - end (پایان دستی مسابقه)
  *  - cancel / reactivate
  *  - archive / unarchive
  */
@@ -307,7 +321,18 @@ export async function PATCH(
   const reason = String(body.reason ?? "").trim().slice(0, 500);
 
   try {
-    if (action === "cancel") {
+    if (action === "end") {
+      // پایان دستی: کنترل دسترسی، جلوگیری از پایان دوباره و ثبت سابقه همه سمت سرور
+      const outcome = await endCompetitionManually({
+        competitionId,
+        actor: user,
+        reason,
+        knownCompetition: competition,
+      });
+      if (!outcome.ok) {
+        return jsonError(outcome.error ?? "پایان مسابقه انجام نشد.", outcome.status);
+      }
+    } else if (action === "cancel") {
       if (competition.isArchived) {
         return jsonError("مسابقه آرشیو شده است و قابل لغو نیست.", 400);
       }
@@ -352,7 +377,15 @@ export async function PATCH(
     } else if (action === "reactivate") {
       await db.competition.update({
         where: { id: competitionId },
-        data: { status: competition.isActive ? "SCHEDULED" : "DRAFT", cancelReason: "" },
+        data: {
+          status: storedCompetitionStatus({
+            isActive: competition.isActive,
+            endedAt: competition.endedAt,
+            startsAt: competition.startsAt,
+            endsAt: competition.endsAt,
+          }),
+          cancelReason: "",
+        },
       });
       await writeCompetitionAudit({
         competitionId,

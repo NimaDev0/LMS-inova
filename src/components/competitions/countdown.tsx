@@ -1,7 +1,9 @@
 "use client";
 
 import * as React from "react";
+import { useRouter } from "next/navigation";
 import { cn, faNumber } from "@/lib/utils";
+import { countdownRemainingMs, serverClockOffsetMs } from "@/lib/competition-time";
 
 function parts(ms: number) {
   const total = Math.max(0, Math.floor(ms / 1000));
@@ -18,6 +20,7 @@ function parts(ms: number) {
  * اختلاف ساعت دستگاه کاربر با زمان ارسال‌شده از سرور محاسبه و جبران می‌شود؛
  * بنابراین تغییر ساعت دستگاه، شمارش را دستکاری نمی‌کند.
  * اعتبار واقعی ارسال همچنان فقط در سرور بررسی می‌شود.
+ * در پایان شمارش، صفحه از سرور بازخوانی می‌شود تا وضعیت تازه اعمال شود.
  */
 export function Countdown({
   targetIso,
@@ -34,18 +37,29 @@ export function Countdown({
   tone?: "default" | "danger";
   className?: string;
 }) {
-  const target = React.useMemo(() => new Date(targetIso).getTime(), [targetIso]);
-  const [remaining, setRemaining] = React.useState(
-    () => target - new Date(serverNowIso).getTime()
+  const router = useRouter();
+  const [remaining, setRemaining] = React.useState(() =>
+    countdownRemainingMs(targetIso, 0, new Date(serverNowIso).getTime())
   );
+  // پس از رسیدن شمارش به صفر، صفحه یک‌بار از سرور تازه می‌شود تا وضعیت
+  // واقعی (شروع/پایان) و قفل فرم ارسال بدون Refresh دستی اعمال شود.
+  const refreshedOnFinish = React.useRef(false);
 
   React.useEffect(() => {
-    const offset = new Date(serverNowIso).getTime() - Date.now();
-    const tick = () => setRemaining(target - (Date.now() + offset));
+    refreshedOnFinish.current = false;
+    const offset = serverClockOffsetMs(serverNowIso, Date.now());
+    const tick = () => {
+      const next = countdownRemainingMs(targetIso, offset, Date.now());
+      setRemaining(next);
+      if (next <= 0 && !refreshedOnFinish.current) {
+        refreshedOnFinish.current = true;
+        router.refresh();
+      }
+    };
     tick();
     const id = window.setInterval(tick, 1000);
     return () => window.clearInterval(id);
-  }, [target, serverNowIso]);
+  }, [targetIso, serverNowIso, router]);
 
   const value = parts(remaining);
   const finished = remaining <= 0;

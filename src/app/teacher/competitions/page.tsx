@@ -5,14 +5,17 @@ import { db } from "@/lib/db";
 import { requireTeacher } from "@/lib/guards";
 import {
   competitionPhase,
-  listStaffCompetitions,
+  competitionPageFromParam,
+  listStaffCompetitionsPage,
   syncCompetitionNotifications,
 } from "@/lib/competitions";
+import { refreshCompetitionStatuses } from "@/lib/competition-schedule";
 import { CompetitionFilterBar } from "@/components/competitions/filter-bar";
 import {
   CompetitionStaffList,
   type StaffCompetitionRow,
 } from "@/components/competitions/staff-list";
+import { CompetitionPagination } from "@/components/competitions/pagination";
 import { Button } from "@/components/ui/button";
 import {
   endOfTehranDay,
@@ -40,6 +43,7 @@ export default async function TeacherCompetitionsPage({
   const fromRaw = single(params.from);
   const toRaw = single(params.to);
   const archived = single(params.archived) === "1";
+  const requestedPage = competitionPageFromParam(params.page);
 
   const courseId = Number(courseIdRaw) || undefined;
   const fromDate = fromRaw ? parseDateFilterValue(fromRaw) : null;
@@ -47,14 +51,21 @@ export default async function TeacherCompetitionsPage({
   const from = fromDate ?? undefined;
   const to = toDate ? endOfTehranDay(toDate) : undefined;
 
-  const [competitions, courses, studentCount] = await Promise.all([
-    listStaffCompetitions(teacher, {
+  // اصلاح وضعیت مسابقات عقب‌مانده و مستقل از بازبودن صفحه کاربر
+  await refreshCompetitionStatuses();
+
+  const [competitionPageResult, courses, studentCount] = await Promise.all([
+    listStaffCompetitionsPage(
+      teacher,
+      {
       status,
       courseId,
       from,
       to,
-      includeArchived: archived,
-    }),
+        includeArchived: archived,
+      },
+      { page: requestedPage }
+    ),
     db.course.findMany({
       where: { teacherCourses: { some: { teacherId: teacher.id } } },
       orderBy: { title: "asc" },
@@ -62,6 +73,7 @@ export default async function TeacherCompetitionsPage({
     }),
     db.user.count({ where: { role: "STUDENT", isActive: true } }),
   ]);
+  const competitions = competitionPageResult.items;
 
   const now = new Date();
 
@@ -77,6 +89,7 @@ export default async function TeacherCompetitionsPage({
         status: competition.status,
         isActive: competition.isActive,
         isArchived: competition.isArchived,
+        endedAt: competition.endedAt,
         audienceType: competition.audienceType,
         courseId: competition.courseId,
       })),
@@ -138,6 +151,21 @@ export default async function TeacherCompetitionsPage({
       />
 
       <CompetitionStaffList rows={rows} basePath="/teacher/competitions" showOrganizer={false} />
+
+      <CompetitionPagination
+        basePath="/teacher/competitions"
+        page={competitionPageResult.page}
+        totalPages={competitionPageResult.totalPages}
+        total={competitionPageResult.total}
+        pageSize={competitionPageResult.pageSize}
+        query={{
+          status: status === "ALL" ? "" : status,
+          courseId: courseIdRaw,
+          from: fromDate ? storageDateToJalaliString(fromDate) : "",
+          to: toDate ? storageDateToJalaliString(toDate) : "",
+          archived: archived ? "1" : "",
+        }}
+      />
     </div>
   );
 }

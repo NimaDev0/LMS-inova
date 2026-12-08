@@ -17,6 +17,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Countdown } from "@/components/competitions/countdown";
 import { CompetitionJudgmentForm } from "@/components/competitions/judgment-form";
 import { CompetitionManageActions } from "@/components/competitions/manage-actions";
+import { ManualEndAction } from "@/components/competitions/manual-end-action";
+import { competitionEffectiveEnd } from "@/lib/competition-time";
 import {
   CompetitionJudgmentBadge,
   CompetitionPhaseBadge,
@@ -42,6 +44,11 @@ export interface ManageCompetition {
   status: string;
   isActive: boolean;
   isArchived: boolean;
+  /** زمان واقعی پایان (خودکار یا دستی) */
+  endedAt: Date | null;
+  endedByName: string;
+  endSource: string;
+  endReason: string;
   cancelReason: string;
   maxFileSizeMb: number;
   allowedExtensions: string;
@@ -119,6 +126,23 @@ export function CompetitionManageView({
     .filter((j): j is NonNullable<typeof j> => Boolean(j));
   const average =
     scores.length > 0 ? scores.reduce((sum, j) => sum + j.score, 0) / scores.length : 0;
+
+  // پایان دستی فقط برای مسابقه منتشرشده و پایان‌نیافته (SCHEDULED/ACTIVE)
+  const canEnd =
+    !competition.isArchived &&
+    competition.status !== "CANCELLED" &&
+    (phase === "ACTIVE" || phase === "SCHEDULED");
+  const endUnavailableReason = canEnd
+    ? null
+    : competition.isArchived
+      ? "این مسابقه در آرشیو است؛ برای پایان دستی ابتدا آن را بازیابی کنید."
+      : competition.status === "CANCELLED"
+        ? "این مسابقه لغو شده است و پایان دستی ندارد."
+        : phase === "COMPLETED"
+          ? "این مسابقه پایان یافته است؛ پایان دوباره انجام نمی‌شود."
+          : phase === "DRAFT"
+            ? "مسابقه پیش‌نویس است؛ پس از انتشار، پایان دستی فعال می‌شود."
+            : null;
 
   const problemFiles = competition.files.filter((f) => f.kind === "PROBLEM");
   const guideFiles = competition.files.filter((f) => f.kind === "GUIDE");
@@ -201,6 +225,21 @@ export function CompetitionManageView({
                     : "بلافاصله پس از داوری"}
                 </dd>
               </div>
+              {competition.endedAt ? (
+                <div className="rounded-xl bg-surface-inset px-2.5 py-2">
+                  <dt className="text-muted-foreground">
+                    پایان واقعی ({competition.endSource === "MANUAL" ? "دستی" : "خودکار"})
+                  </dt>
+                  <dd className="mt-0.5 font-bold text-foreground">
+                    {formatJalaliDateTime(competition.endedAt)}
+                    {competition.endSource === "MANUAL" && competition.endedByName ? (
+                      <span className="ms-1 font-normal text-muted-foreground">
+                        توسط {competition.endedByName}
+                      </span>
+                    ) : null}
+                  </dd>
+                </div>
+              ) : null}
             </dl>
 
             {competition.cancelReason ? (
@@ -209,13 +248,21 @@ export function CompetitionManageView({
               </p>
             ) : null}
 
-            <div className="flex flex-wrap gap-2 pt-1">
+            {competition.endReason ? (
+              <p className="rounded-xl bg-surface-inset px-3 py-2 text-[11px] font-semibold text-muted-foreground">
+                توضیح پایان دستی: {competition.endReason}
+              </p>
+            ) : null}
+
+            <div className="flex flex-wrap items-center gap-2 pt-1">
               <Button asChild size="sm" variant="outline">
                 <Link href={`${basePath}/${competition.id}/edit`}>
                   <Pencil />
                   ویرایش مسابقه
                 </Link>
               </Button>
+              {/* پایان دستی در بالای صفحه: بدون نیاز به اسکرول تا انتهای صفحه */}
+              {canEnd ? <ManualEndAction competitionId={competition.id} title={competition.title} /> : null}
             </div>
           </div>
 
@@ -240,7 +287,7 @@ export function CompetitionManageView({
               />
             ) : phase === "ACTIVE" ? (
               <Countdown
-                targetIso={competition.endsAt.toISOString()}
+                targetIso={competitionEffectiveEnd(competition).toISOString()}
                 serverNowIso={serverNow}
                 label="تا پایان مسابقه (ساعت سرور)"
                 tone="danger"
@@ -408,9 +455,16 @@ export function CompetitionManageView({
         <Card>
           <CardHeader>
             <CardTitle className="text-sm">مدیریت وضعیت مسابقه</CardTitle>
-            <CardDescription>لغو یا آرشیو با حفظ کامل سوابق.</CardDescription>
+            <CardDescription>
+              پایان دستی، لغو یا آرشیو — با حفظ کامل پاسخ‌ها و سوابق داوری.
+            </CardDescription>
           </CardHeader>
           <CardContent>
+            {endUnavailableReason ? (
+              <p className="mb-3 rounded-xl bg-surface-inset px-3 py-2 text-[11px] leading-relaxed text-muted-foreground">
+                {endUnavailableReason}
+              </p>
+            ) : null}
             <CompetitionManageActions
               competitionId={competition.id}
               isCancelled={competition.status === "CANCELLED"}

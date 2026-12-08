@@ -4,12 +4,12 @@
  */
 import { getStorage, buildCompetitionFileKey } from "@/lib/storage";
 import { validateUpload, sniffMatchesExtension } from "@/lib/files";
+import { parseCompetitionDateTime } from "@/lib/competition-time";
 import {
   ALLOWED_COVER_EXTENSIONS,
   ALLOWED_MATERIAL_EXTENSIONS,
   competitionFormSchema,
   firstZodError,
-  parseDateTime,
   EXTENSION_LABELS,
   MAX_COMPETITION_GUIDE_FILES,
   MAX_COMPETITION_PROBLEM_FILES,
@@ -42,10 +42,10 @@ export interface CompetitionFormData {
 export function parseCompetitionForm(
   form: FormData
 ): { ok: true; data: CompetitionFormData } | { ok: false; error: string } {
-  const startsAt = parseDateTime(String(form.get("startsAt") ?? ""));
-  const endsAt = parseDateTime(String(form.get("endsAt") ?? ""));
+  const startsAt = parseCompetitionDateTime(String(form.get("startsAt") ?? ""));
+  const endsAt = parseCompetitionDateTime(String(form.get("endsAt") ?? ""));
   const resultsRaw = String(form.get("resultsAt") ?? "").trim();
-  const resultsAt = resultsRaw ? parseDateTime(resultsRaw) : null;
+  const resultsAt = resultsRaw ? parseCompetitionDateTime(resultsRaw) : null;
   const courseRaw = String(form.get("courseId") ?? "").trim();
   const courseId = courseRaw ? Number(courseRaw) : null;
 

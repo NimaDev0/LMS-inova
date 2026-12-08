@@ -5,14 +5,17 @@ import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/guards";
 import {
   competitionPhase,
-  listStaffCompetitions,
+  competitionPageFromParam,
+  listStaffCompetitionsPage,
   syncCompetitionNotifications,
 } from "@/lib/competitions";
+import { refreshCompetitionStatuses } from "@/lib/competition-schedule";
 import { CompetitionFilterBar } from "@/components/competitions/filter-bar";
 import {
   CompetitionStaffList,
   type StaffCompetitionRow,
 } from "@/components/competitions/staff-list";
+import { CompetitionPagination } from "@/components/competitions/pagination";
 import { Button } from "@/components/ui/button";
 import {
   endOfTehranDay,
@@ -41,6 +44,7 @@ export default async function AdminCompetitionsPage({
   const fromRaw = single(params.from);
   const toRaw = single(params.to);
   const archived = single(params.archived) === "1";
+  const requestedPage = competitionPageFromParam(params.page);
 
   const courseId = Number(courseIdRaw) || undefined;
   const organizerId = Number(organizerIdRaw) || undefined;
@@ -50,15 +54,22 @@ export default async function AdminCompetitionsPage({
   const from = fromDate ?? undefined;
   const to = toDate ? endOfTehranDay(toDate) : undefined;
 
-  const [competitions, courses, teachers, studentCount] = await Promise.all([
-    listStaffCompetitions(user, {
+  // اصلاح وضعیت مسابقاتی که زمان پایانشان گذشته ولی هنوز نهایی نشده‌اند (حداکثر هر ۱۰ ثانیه)
+  await refreshCompetitionStatuses();
+
+  const [competitionPageResult, courses, teachers, studentCount] = await Promise.all([
+    listStaffCompetitionsPage(
+      user,
+      {
       status,
       courseId,
       organizerId,
       from,
       to,
-      includeArchived: archived,
-    }),
+        includeArchived: archived,
+      },
+      { page: requestedPage }
+    ),
     db.course.findMany({ orderBy: { title: "asc" }, select: { id: true, title: true } }),
     db.user.findMany({
       where: { role: { in: ["TEACHER", "ADMIN"] } },
@@ -67,6 +78,7 @@ export default async function AdminCompetitionsPage({
     }),
     db.user.count({ where: { role: "STUDENT", isActive: true } }),
   ]);
+  const competitions = competitionPageResult.items;
 
   const now = new Date();
 
@@ -83,6 +95,7 @@ export default async function AdminCompetitionsPage({
         status: competition.status,
         isActive: competition.isActive,
         isArchived: competition.isArchived,
+        endedAt: competition.endedAt,
         audienceType: competition.audienceType,
         courseId: competition.courseId,
       })),
@@ -154,6 +167,22 @@ export default async function AdminCompetitionsPage({
       />
 
       <CompetitionStaffList rows={rows} basePath="/admin/competitions" showOrganizer />
+
+      <CompetitionPagination
+        basePath="/admin/competitions"
+        page={competitionPageResult.page}
+        totalPages={competitionPageResult.totalPages}
+        total={competitionPageResult.total}
+        pageSize={competitionPageResult.pageSize}
+        query={{
+          status: status === "ALL" ? "" : status,
+          courseId: courseIdRaw,
+          organizerId: organizerIdRaw,
+          from: fromDate ? storageDateToJalaliString(fromDate) : "",
+          to: toDate ? storageDateToJalaliString(toDate) : "",
+          archived: archived ? "1" : "",
+        }}
+      />
     </div>
   );
 }

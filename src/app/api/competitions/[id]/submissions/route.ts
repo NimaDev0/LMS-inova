@@ -88,6 +88,7 @@ export async function POST(
       status: true,
       isActive: true,
       isArchived: true,
+      endedAt: true,
       maxFileSizeMb: true,
       allowedExtensions: true,
       organizerId: true,
@@ -200,6 +201,7 @@ export async function POST(
           status: true,
           isActive: true,
           isArchived: true,
+          endedAt: true,
         },
       });
       const finalNow = new Date();

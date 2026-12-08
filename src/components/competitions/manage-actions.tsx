@@ -6,7 +6,10 @@ import { Archive, ArchiveRestore, Ban, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FieldError, Input } from "@/components/ui/inputs";
 
-/** عملیات مدیریتی مسابقه: لغو، بازفعال‌سازی، آرشیو و بازیابی (بدون حذف داده) */
+/**
+ * عملیات مدیریتی مسابقه: لغو، بازفعال‌سازی، آرشیو و بازیابی (بدون حذف داده).
+ * پایان دستی مسابقه دکمه مستقل خود را در بالای صفحه دارد (ManualEndAction).
+ */
 export function CompetitionManageActions({
   competitionId,
   isCancelled,
