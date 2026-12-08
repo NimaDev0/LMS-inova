@@ -135,6 +135,7 @@ model Session {
   courseId     Int
   title        String
   description  String   @default("")
+  category     String? // آپدیت ۱۹ — دسته‌بندی جلسه برای مرتب‌سازی محتوا
   sortOrder    Int      @default(0)
   createdById  Int? // ثبت ایجادکننده محتوا (ادمین یا مدرس) — در صورت حذف کاربر، تهی می‌شود
   createdAt    DateTime @default(now())
@@ -148,6 +149,7 @@ model Session {
 
   @@index([courseId, sortOrder])
   @@index([createdById])
+  @@index([category])
 }
 
 // ---------- محتوای آموزشی (فایل یا لینک ویدیو) ----------
@@ -157,6 +159,7 @@ model Material {
   sessionId        Int
   title            String
   description      String   @default("")
+  category         String? // آپدیت ۱۹ — دسته‌بندی جزوه/ویدیو
   type             String // FILE | VIDEO_LINK
   filePath         String? // کلید ذخیره‌سازی فایل (نام تصادفی)
   originalFileName String? // نام اصلی فایل برای دانلود
@@ -171,6 +174,7 @@ model Material {
   @@index([sessionId])
   @@index([type])
   @@index([createdById])
+  @@index([category])
 }
 
 // ---------- پیام‌های قدیمی (Legacy نسخه ۱) ----------

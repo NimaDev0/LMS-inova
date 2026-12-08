@@ -33,6 +33,8 @@ export interface MaterialItem {
   id: number;
   title: string;
   description: string;
+  /** آپدیت ۱۹ — دسته‌بندی اختیاری جزوه/ویدیو */
+  category?: string | null;
   type: string;
   originalFileName: string | null;
   externalUrl: string | null;
@@ -53,6 +55,7 @@ export function MaterialUploadForm({
   const fileRef = React.useRef<HTMLInputElement>(null);
   const [title, setTitle] = React.useState("");
   const [description, setDescription] = React.useState("");
+  const [category, setCategory] = React.useState("");
   const [fileName, setFileName] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -77,6 +80,7 @@ export function MaterialUploadForm({
       body.append("sessionId", String(sessionId));
       body.append("title", title.trim());
       body.append("description", description.trim());
+      body.append("category", category.trim());
       body.append("file", file);
 
       const res = await fetch("/api/materials", { method: "POST", body });
@@ -86,6 +90,7 @@ export function MaterialUploadForm({
       }
       setTitle("");
       setDescription("");
+      setCategory("");
       setFileName(null);
       if (fileRef.current) fileRef.current.value = "";
       setDone(true);
@@ -119,6 +124,17 @@ export function MaterialUploadForm({
           onChange={(e) => setDescription(e.target.value)}
           rows={2}
           placeholder="توضیح کوتاه برای هنرجو…"
+        />
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor={`mat-category-${sessionId}`}>دسته‌بندی (اختیاری)</Label>
+        <Input
+          id={`mat-category-${sessionId}`}
+          value={category}
+          onChange={(e) => setCategory(e.target.value)}
+          maxLength={60}
+          placeholder="مثلاً: جزوه، حل تمرین، پروژه"
         />
       </div>
 
@@ -220,6 +236,15 @@ export function VideoLinkForm({ sessionId }: { sessionId: number }) {
         <Label htmlFor={`video-desc-${sessionId}`}>توضیحات (اختیاری)</Label>
         <Textarea id={`video-desc-${sessionId}`} name="description" rows={2} />
       </div>
+      <div className="space-y-2">
+        <Label htmlFor={`video-category-${sessionId}`}>دسته‌بندی (اختیاری)</Label>
+        <Input
+          id={`video-category-${sessionId}`}
+          name="category"
+          maxLength={60}
+          placeholder="مثلاً: ویدیوی آموزشی، حل تمرین"
+        />
+      </div>
       {state?.error ? <FieldError message={state.error} /> : null}
       <Button type="submit" className="w-full" loading={pending}>
         <Video />
@@ -280,6 +305,16 @@ export function EditMaterialDialog({
               rows={3}
             />
           </div>
+          <div className="space-y-2">
+            <Label htmlFor={`mat-edit-category-${material.id}`}>دسته‌بندی</Label>
+            <Input
+              id={`mat-edit-category-${material.id}`}
+              name="category"
+              maxLength={60}
+              defaultValue={material.category ?? ""}
+              placeholder="بدون دسته‌بندی"
+            />
+          </div>
           {material.type === "VIDEO_LINK" ? (
             <div className="space-y-2">
               <Label htmlFor={`mat-edit-url-${material.id}`}>نشانی ویدیو</Label>
@@ -322,6 +357,11 @@ export function MaterialCard({ material }: { material: MaterialItem }) {
         <div className="flex flex-wrap items-center gap-2">
           <h4 className="truncate font-bold text-slate-800">{material.title}</h4>
           <MaterialTypeBadge type={material.type} />
+          {material.category ? (
+            <span className="truncate rounded-full bg-violet-50 px-2 py-0.5 text-[11px] font-semibold text-violet-700">
+              {material.category}
+            </span>
+          ) : null}
         </div>
         {material.description ? (
           <p className="mt-0.5 truncate text-xs text-slate-500">{material.description}</p>

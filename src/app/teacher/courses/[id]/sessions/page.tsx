@@ -59,7 +59,16 @@ export default async function TeacherSessionsPage({
             ساخت جلسات، چینش ترتیب و مدیریت محتوای آموزشی هر جلسه
           </p>
         </div>
-        <CreateSessionDialog courseId={course.id} />
+        <CreateSessionDialog
+          courseId={course.id}
+          categories={[
+            ...new Set(
+              course.sessions
+                .map((session) => session.category)
+                .filter((value): value is string => Boolean(value))
+            ),
+          ]}
+        />
       </header>
 
       {course.sessions.length === 0 ? (
@@ -81,9 +90,17 @@ export default async function TeacherSessionsPage({
                 id: session.id,
                 title: session.title,
                 description: session.description,
+                category: session.category,
                 materialsCount: session._count.materials,
                 createdAt: session.createdAt.toISOString(),
               }}
+              categories={[
+                ...new Set(
+                  course.sessions
+                    .map((row) => row.category)
+                    .filter((value): value is string => Boolean(value))
+                ),
+              ]}
             />
           ))}
         </div>

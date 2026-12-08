@@ -1,27 +1,19 @@
 import type { Metadata } from "next";
-import { db } from "@/lib/db";
-import { StudentsTable } from "./students-table";
 import { UserPlus, Users } from "lucide-react";
+import { loadAdminStudentsPage, loadCourseOptions } from "@/lib/admin-people";
+import { StudentsTable } from "./students-table";
 
 export const metadata: Metadata = { title: "مدیریت هنرجویان" };
 export const dynamic = "force-dynamic";
 
+/**
+ * آپدیت ۱۹ — بارگذاری اولیه فقط ۱۰ هنرجو
+ *
+ * پیش‌تر همه هنرجویان همراه تمام ثبت‌نام‌ها یک‌جا خوانده می‌شد؛ اکنون صفحهٔ
+ * نخست با `skip/take` و فیلدهای محدود می‌آید و بقیه با دکمه «بارگذاری بیشتر».
+ */
 export default async function AdminStudentsPage() {
-  const [students, courses] = await Promise.all([
-    db.user.findMany({
-      where: { role: "STUDENT" },
-      orderBy: { createdAt: "desc" },
-      include: {
-        enrollments: {
-          include: { course: { select: { id: true, title: true, isActive: true } } },
-        },
-      },
-    }),
-    db.course.findMany({
-      orderBy: { createdAt: "desc" },
-      select: { id: true, title: true, isActive: true },
-    }),
-  ]);
+  const [studentsPage, courses] = await Promise.all([loadAdminStudentsPage(), loadCourseOptions()]);
 
   return (
     <div className="space-y-6">
@@ -35,28 +27,9 @@ export default async function AdminStudentsPage() {
       </header>
 
       <StudentsTable
-        students={students.map((s) => ({
-          id: s.id,
-          fullName: s.fullName,
-          username: s.username,
-          isActive: s.isActive,
-          // اطلاعات محرمانه — صرفاً در پنل ادمین نمایش داده می‌شود
-          phone: s.phone,
-          nationalId: s.nationalId,
-          parentPhone: s.parentPhone,
-          avatarKey: s.avatarKey,
-          deactivationReason: s.deactivationReason,
-          deactivationAmount: s.deactivationAmount,
-          deactivationPayUrl: s.deactivationPayUrl,
-          deactivationPayTitle: s.deactivationPayTitle,
-          deactivatedAt: s.deactivatedAt ? s.deactivatedAt.toISOString() : null,
-          createdAt: s.createdAt.toISOString(),
-          courses: s.enrollments.map((e) => ({
-            id: e.course.id,
-            title: e.course.title,
-            isActive: e.course.isActive,
-          })),
-        }))}
+        initialStudents={studentsPage.rows}
+        initialTotal={studentsPage.total}
+        initialNextOffset={studentsPage.nextOffset}
         courses={courses}
       />
 

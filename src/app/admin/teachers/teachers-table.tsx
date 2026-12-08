@@ -28,6 +28,8 @@ import { ActiveToggle } from "@/components/shared/active-toggle";
 import { ConfirmActionButton } from "@/components/shared/confirm-action";
 import { AssignedCoursesDialog } from "@/components/admin/assigned-courses-dialog";
 import { BulkUserActions } from "@/components/admin/bulk-user-actions";
+import { LoadMoreButton } from "@/components/shared/load-more-button";
+import { loadMoreAdminTeachersAction } from "@/actions/admin-people";
 import { deleteTeacherAction, toggleTeacherActiveAction } from "@/actions/teachers";
 import { avatarSrc } from "@/lib/avatar-url";
 import { formatJalaliDate, cn, faNumber } from "@/lib/utils";
@@ -41,14 +43,32 @@ import {
 } from "./teacher-dialogs";
 
 export function TeachersTable({
-  teachers,
+  initialTeachers,
+  initialTotal,
+  initialNextOffset,
   courses,
 }: {
-  teachers: TeacherRow[];
+  initialTeachers: TeacherRow[];
+  initialTotal: number;
+  initialNextOffset: number | null;
   courses: { id: number; title: string; isActive: boolean }[];
 }) {
   const [query, setQuery] = React.useState("");
   const [selected, setSelected] = React.useState<Set<number>>(new Set());
+  // آپدیت ۱۹ — فهرست به‌صورت تدریجی کامل می‌شود؛ حذف/فیلتر/انتخاب ردیف‌های قبلی حفظ می‌شود
+  const [teachers, setTeachers] = React.useState<TeacherRow[]>(initialTeachers);
+  const [total, setTotal] = React.useState(initialTotal);
+  const [nextOffset, setNextOffset] = React.useState<number | null>(initialNextOffset);
+  const [loadError, setLoadError] = React.useState<string | null>(null);
+  const [loadingMore, startLoadMore] = React.useTransition();
+
+  // پس از هر تغییر سمت سرور (ایجاد/ویرایش/حذف + router.refresh) فهرست با داده تازه هم‌گام می‌شود
+  React.useEffect(() => {
+    setTeachers(initialTeachers);
+    setTotal(initialTotal);
+    setNextOffset(initialNextOffset);
+    setLoadError(null);
+  }, [initialTeachers, initialTotal, initialNextOffset]);
 
   const normalizedQuery = query.trim().toLowerCase();
   const filtered = normalizedQuery
@@ -84,6 +104,26 @@ export function TeachersTable({
     });
   }
 
+  /** فقط ۱۰ رکورد بعدی خوانده و به فهرست اضافه می‌شود (رکوردهای قبلی دوباره دریافت نمی‌شوند) */
+  function loadMore() {
+    if (nextOffset === null || loadingMore) return;
+    setLoadError(null);
+    startLoadMore(async () => {
+      const chunk = await loadMoreAdminTeachersAction(nextOffset);
+      if (chunk.error) {
+        setLoadError(chunk.error);
+        return;
+      }
+      setTeachers((prev) => {
+        const seen = new Set(prev.map((row) => row.id));
+        const additions = chunk.rows.filter((row) => !seen.has(row.id));
+        return additions.length > 0 ? [...prev, ...additions] : prev;
+      });
+      setTotal(chunk.total);
+      setNextOffset(chunk.nextOffset);
+    });
+  }
+
   return (
     <div className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -106,7 +146,7 @@ export function TeachersTable({
         onClear={() => setSelected(new Set())}
       />
 
-      {teachers.length === 0 ? (
+      {total === 0 ? (
         <EmptyState
           icon={GraduationCap}
           title="هنوز مدرسی ثبت نشده است"
@@ -408,6 +448,17 @@ export function TeachersTable({
           </div>
         </>
       )}
+
+      {total > 0 && nextOffset !== null ? (
+        <LoadMoreButton
+          loaded={teachers.length}
+          total={total}
+          loading={loadingMore}
+          onClick={loadMore}
+          error={loadError}
+          label="بارگذاری مدرس‌های بیشتر"
+        />
+      ) : null}
     </div>
   );
 }

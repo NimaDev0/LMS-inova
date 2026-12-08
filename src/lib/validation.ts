@@ -248,6 +248,8 @@ export const sessionSchema = z.object({
     .min(2, "عنوان جلسه حداقل ۲ کاراکتر است")
     .max(150, "عنوان جلسه حداکثر ۱۵۰ کاراکتر است"),
   description: z.string().trim().max(4000, "توضیحات حداکثر ۴۰۰۰ کاراکتر است").optional().default(""),
+  // آپدیت ۱۹ — دسته‌بندی اختیاری جلسه
+  category: z.string().trim().max(60, "دسته‌بندی حداکثر ۶۰ کاراکتر است").optional().default(""),
 });
 
 export const materialMetaSchema = z.object({
@@ -257,6 +259,8 @@ export const materialMetaSchema = z.object({
     .min(2, "عنوان حداقل ۲ کاراکتر است")
     .max(200, "عنوان حداکثر ۲۰۰ کاراکتر است"),
   description: z.string().trim().max(2000, "توضیحات حداکثر ۲۰۰۰ کاراکتر است").optional().default(""),
+  // آپدیت ۱۹ — دسته‌بندی اختیاری جزوه/ویدیو
+  category: z.string().trim().max(60, "دسته‌بندی حداکثر ۶۰ کاراکتر است").optional().default(""),
 });
 
 export const videoLinkSchema = z.object({

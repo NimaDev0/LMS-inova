@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { getStorage } from "@/lib/storage";
 import { requireCourseManager } from "@/lib/access";
 import { sessionSchema, firstZodError, fdString } from "@/lib/validation";
+import { normalizeContentCategory } from "@/lib/content-categories";
 import type { ActionState } from "@/actions/students";
 
 /**
@@ -14,6 +15,7 @@ function refreshCourse(courseId: number) {
   revalidatePath(`/admin/courses/${courseId}`);
   revalidatePath(`/admin/courses/${courseId}/sessions`);
   revalidatePath(`/teacher/courses/${courseId}/sessions`);
+  revalidatePath("/teacher/sessions");
   revalidatePath("/admin/courses");
   revalidatePath("/admin");
   revalidatePath("/teacher");
@@ -44,6 +46,7 @@ export async function createSessionAction(
   const parsed = sessionSchema.safeParse({
     title: fdString(formData, "title"),
     description: fdString(formData, "description"),
+    category: fdString(formData, "category"),
   });
   if (!parsed.success) return { error: firstZodError(parsed.error) };
 
@@ -58,6 +61,7 @@ export async function createSessionAction(
       courseId,
       title: parsed.data.title,
       description: parsed.data.description ?? "",
+      category: normalizeContentCategory(parsed.data.category),
       sortOrder: (last?.sortOrder ?? -1) + 1,
       createdById: user.id,
     },
@@ -83,10 +87,18 @@ export async function updateSessionAction(
   const parsed = sessionSchema.safeParse({
     title: fdString(formData, "title"),
     description: fdString(formData, "description"),
+    category: fdString(formData, "category"),
   });
   if (!parsed.success) return { error: firstZodError(parsed.error) };
 
-  await db.session.update({ where: { id }, data: parsed.data });
+  await db.session.update({
+    where: { id },
+    data: {
+      title: parsed.data.title,
+      description: parsed.data.description ?? "",
+      category: normalizeContentCategory(parsed.data.category),
+    },
+  });
 
   refreshCourse(existing.courseId);
   revalidatePath(`/admin/courses/${existing.courseId}/sessions/${id}`);

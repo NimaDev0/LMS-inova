@@ -31,6 +31,8 @@ import { ConfirmActionButton } from "@/components/shared/confirm-action";
 import { AssignedCoursesDialog } from "@/components/admin/assigned-courses-dialog";
 import { BulkUserActions } from "@/components/admin/bulk-user-actions";
 import { DeactivateStudentDialog } from "@/components/admin/deactivate-student-dialog";
+import { LoadMoreButton } from "@/components/shared/load-more-button";
+import { loadMoreAdminStudentsAction } from "@/actions/admin-people";
 import {
   deleteStudentAction,
   reactivateStudentAction,
@@ -48,14 +50,32 @@ import {
 } from "./student-dialogs";
 
 export function StudentsTable({
-  students,
+  initialStudents,
+  initialTotal,
+  initialNextOffset,
   courses,
 }: {
-  students: StudentRow[];
+  initialStudents: StudentRow[];
+  initialTotal: number;
+  initialNextOffset: number | null;
   courses: CourseOption[];
 }) {
   const [query, setQuery] = React.useState("");
   const [selected, setSelected] = React.useState<Set<number>>(new Set());
+  // آپدیت ۱۹ — فهرست به‌صورت تدریجی کامل می‌شود؛ حذف/فیلتر/انتخاب ردیف‌های قبلی حفظ می‌شود
+  const [students, setStudents] = React.useState<StudentRow[]>(initialStudents);
+  const [total, setTotal] = React.useState(initialTotal);
+  const [nextOffset, setNextOffset] = React.useState<number | null>(initialNextOffset);
+  const [loadError, setLoadError] = React.useState<string | null>(null);
+  const [loadingMore, startLoadMore] = React.useTransition();
+
+  // پس از هر تغییر سمت سرور (ایجاد/ویرایش/حذف + router.refresh) فهرست با داده تازه هم‌گام می‌شود
+  React.useEffect(() => {
+    setStudents(initialStudents);
+    setTotal(initialTotal);
+    setNextOffset(initialNextOffset);
+    setLoadError(null);
+  }, [initialStudents, initialTotal, initialNextOffset]);
 
   const normalizedQuery = query.trim().toLowerCase();
   const filtered = normalizedQuery
@@ -91,6 +111,26 @@ export function StudentsTable({
     });
   }
 
+  /** فقط ۱۰ رکورد بعدی خوانده و به فهرست اضافه می‌شود (رکوردهای قبلی دوباره دریافت نمی‌شوند) */
+  function loadMore() {
+    if (nextOffset === null || loadingMore) return;
+    setLoadError(null);
+    startLoadMore(async () => {
+      const chunk = await loadMoreAdminStudentsAction(nextOffset);
+      if (chunk.error) {
+        setLoadError(chunk.error);
+        return;
+      }
+      setStudents((prev) => {
+        const seen = new Set(prev.map((row) => row.id));
+        const additions = chunk.rows.filter((row) => !seen.has(row.id));
+        return additions.length > 0 ? [...prev, ...additions] : prev;
+      });
+      setTotal(chunk.total);
+      setNextOffset(chunk.nextOffset);
+    });
+  }
+
   return (
     <div className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -113,7 +153,7 @@ export function StudentsTable({
         onClear={() => setSelected(new Set())}
       />
 
-      {students.length === 0 ? (
+      {total === 0 ? (
         <EmptyState
           icon={GraduationCap}
           title="هنوز هنرجویی ثبت نشده است"
@@ -505,6 +545,17 @@ export function StudentsTable({
           </div>
         </>
       )}
+
+      {total > 0 && nextOffset !== null ? (
+        <LoadMoreButton
+          loaded={students.length}
+          total={total}
+          loading={loadingMore}
+          onClick={loadMore}
+          error={loadError}
+          label="بارگذاری هنرجویان بیشتر"
+        />
+      ) : null}
     </div>
   );
 }

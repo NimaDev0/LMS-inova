@@ -52,6 +52,7 @@ export default async function TeacherSessionMaterialsPage({
     id: m.id,
     title: m.title,
     description: m.description,
+    category: m.category,
     type: m.type,
     originalFileName: m.originalFileName,
     externalUrl: m.externalUrl,

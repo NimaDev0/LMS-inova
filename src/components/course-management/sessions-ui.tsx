@@ -30,13 +30,22 @@ export interface SessionItem {
   id: number;
   title: string;
   description: string;
+  /** آپدیت ۱۹ — دسته‌بندی اختیاری جلسه */
+  category?: string | null;
   materialsCount: number;
   createdAt: string;
 }
 
 // ---------- ایجاد جلسه ----------
 
-export function CreateSessionDialog({ courseId }: { courseId: number }) {
+export function CreateSessionDialog({
+  courseId,
+  categories = [],
+}: {
+  courseId: number;
+  /** آپدیت ۱۹ — پیشنهاد دسته‌بندی‌های موجود همین دوره */
+  categories?: string[];
+}) {
   const router = useRouter();
   const [open, setOpen] = React.useState(false);
   const [formKey, setFormKey] = React.useState(0);
@@ -66,6 +75,7 @@ export function CreateSessionDialog({ courseId }: { courseId: number }) {
           pending={pending}
           error={state?.error}
           courseId={courseId}
+          categories={categories}
         />
       </DialogContent>
     </Dialog>
@@ -77,11 +87,13 @@ function SessionForm({
   pending,
   error,
   courseId,
+  categories = [],
 }: {
   formAction: (formData: FormData) => void;
   pending: boolean;
   error?: string;
   courseId: number;
+  categories?: string[];
 }) {
   return (
     <form action={formAction} className="space-y-5">
@@ -105,6 +117,26 @@ function SessionForm({
           placeholder="سرفصل‌ها و نکات این جلسه…"
         />
       </div>
+      <div className="space-y-2">
+        <Label htmlFor="session-category">دسته‌بندی (اختیاری)</Label>
+        <Input
+          id="session-category"
+          name="category"
+          list="session-category-options"
+          maxLength={60}
+          placeholder="مثلاً: مقدماتی، پروژه‌محور، جبرانی"
+        />
+        {categories.length > 0 ? (
+          <datalist id="session-category-options">
+            {categories.map((item) => (
+              <option key={item} value={item} />
+            ))}
+          </datalist>
+        ) : null}
+        <p className="text-xs text-slate-400">
+          دسته‌بندی در فهرست «جلسات و جزوه‌ها» قابل فیلتر است.
+        </p>
+      </div>
       {error ? <FieldError message={error} /> : null}
       <DialogFooter>
         <Button type="submit" variant="gradient" loading={pending}>
@@ -121,10 +153,12 @@ export function EditSessionDialog({
   session,
   courseId,
   trigger,
+  categories = [],
 }: {
   session: SessionItem;
   courseId: number;
   trigger: React.ReactNode;
+  categories?: string[];
 }) {
   const router = useRouter();
   const [open, setOpen] = React.useState(false);
@@ -167,6 +201,24 @@ export function EditSessionDialog({
               defaultValue={session.description}
               rows={4}
             />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor={`edit-session-category-${session.id}`}>دسته‌بندی</Label>
+            <Input
+              id={`edit-session-category-${session.id}`}
+              name="category"
+              list={`edit-session-category-options-${session.id}`}
+              maxLength={60}
+              defaultValue={session.category ?? ""}
+              placeholder="بدون دسته‌بندی"
+            />
+            {categories.length > 0 ? (
+              <datalist id={`edit-session-category-options-${session.id}`}>
+                {categories.map((item) => (
+                  <option key={item} value={item} />
+                ))}
+              </datalist>
+            ) : null}
           </div>
           {state?.error ? <FieldError message={state.error} /> : null}
           <DialogFooter>
@@ -224,6 +276,7 @@ export function SessionRow({
   total,
   courseId,
   basePath,
+  categories = [],
 }: {
   session: SessionItem;
   index: number;
@@ -231,6 +284,7 @@ export function SessionRow({
   courseId: number;
   /** مسیر پایه صفحات جلسات پنل فعال — مثل /admin/courses/1/sessions یا /teacher/courses/1/sessions */
   basePath: string;
+  categories?: string[];
 }) {
   return (
     <div className="group flex items-center gap-4 rounded-xl border border-border bg-card p-4 shadow-soft transition-all hover:border-violet-200">
@@ -240,7 +294,14 @@ export function SessionRow({
       </span>
 
       <div className="min-w-0 flex-1">
-        <h3 className="truncate font-bold text-slate-800">{session.title}</h3>
+        <div className="flex flex-wrap items-center gap-2">
+          <h3 className="truncate font-bold text-slate-800">{session.title}</h3>
+          {session.category ? (
+            <span className="truncate rounded-full bg-violet-50 px-2 py-0.5 text-[11px] font-semibold text-violet-700">
+              {session.category}
+            </span>
+          ) : null}
+        </div>
         <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-slate-400">
           <span>{formatJalaliDate(session.createdAt)}</span>
           <span className="flex items-center gap-1">
@@ -271,6 +332,7 @@ export function SessionRow({
         <EditSessionDialog
           session={session}
           courseId={courseId}
+          categories={categories}
           trigger={
             <Button variant="ghost" size="iconSm" title="ویرایش جلسه">
               <Pencil />

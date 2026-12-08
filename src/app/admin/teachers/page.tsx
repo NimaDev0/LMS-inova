@@ -1,27 +1,19 @@
 import type { Metadata } from "next";
 import { UserRoundCheck, Users } from "lucide-react";
-import { db } from "@/lib/db";
+import { loadAdminTeachersPage, loadCourseOptions } from "@/lib/admin-people";
 import { TeachersTable } from "./teachers-table";
 
 export const metadata: Metadata = { title: "مدیریت مدرس‌ها" };
 export const dynamic = "force-dynamic";
 
+/**
+ * آپدیت ۱۹ — بارگذاری اولیه فقط ۱۰ مدرس
+ *
+ * پیش‌تر همه مدرس‌ها همراه تمام تخصیص دوره‌ها یک‌جا خوانده می‌شد؛ اکنون صفحهٔ
+ * نخست با `skip/take` و فیلدهای محدود می‌آید و بقیه با دکمه «بارگذاری بیشتر».
+ */
 export default async function AdminTeachersPage() {
-  const [teachers, courses] = await Promise.all([
-    db.user.findMany({
-      where: { role: "TEACHER" },
-      orderBy: { createdAt: "desc" },
-      include: {
-        teacherCourses: {
-          include: { course: { select: { id: true, title: true, isActive: true } } },
-        },
-      },
-    }),
-    db.course.findMany({
-      orderBy: { createdAt: "desc" },
-      select: { id: true, title: true, isActive: true },
-    }),
-  ]);
+  const [teachersPage, courses] = await Promise.all([loadAdminTeachersPage(), loadCourseOptions()]);
 
   return (
     <div className="space-y-6">
@@ -35,21 +27,9 @@ export default async function AdminTeachersPage() {
       </header>
 
       <TeachersTable
-        teachers={teachers.map((t) => ({
-          id: t.id,
-          fullName: t.fullName,
-          username: t.username,
-          // کد ملی — صرفاً در پنل ادمین نمایش داده می‌شود
-          nationalId: t.nationalId,
-          avatarKey: t.avatarKey,
-          isActive: t.isActive,
-          createdAt: t.createdAt.toISOString(),
-          courses: t.teacherCourses.map((tc) => ({
-            id: tc.course.id,
-            title: tc.course.title,
-            isActive: tc.course.isActive,
-          })),
-        }))}
+        initialTeachers={teachersPage.rows}
+        initialTotal={teachersPage.total}
+        initialNextOffset={teachersPage.nextOffset}
         courses={courses}
       />
 

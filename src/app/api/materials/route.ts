@@ -4,6 +4,7 @@ import { requireCourseManager } from "@/lib/access";
 import { isSameOrigin, jsonError } from "@/lib/http";
 import { getStorage, buildMaterialKey } from "@/lib/storage";
 import { validateUpload, sniffMatchesExtension } from "@/lib/files";
+import { normalizeContentCategory } from "@/lib/content-categories";
 import {
   ALLOWED_MATERIAL_EXTENSIONS,
   materialMetaSchema,
@@ -44,6 +45,7 @@ export async function POST(request: Request) {
   const meta = materialMetaSchema.safeParse({
     title: String(form.get("title") ?? "").trim(),
     description: String(form.get("description") ?? "").trim(),
+    category: String(form.get("category") ?? "").trim(),
   });
   if (!meta.success) {
     return jsonError(meta.error.issues[0]?.message ?? "اطلاعات عنوان معتبر نیست.", 400);
@@ -75,6 +77,7 @@ export async function POST(request: Request) {
       sessionId: session.id,
       title: meta.data.title,
       description: meta.data.description ?? "",
+      category: normalizeContentCategory(meta.data.category),
       type: "FILE",
       filePath: key,
       originalFileName: check.file.originalName,
@@ -86,6 +89,7 @@ export async function POST(request: Request) {
 
   revalidatePath(`/admin/courses/${session.courseId}/sessions/${session.id}`);
   revalidatePath(`/teacher/courses/${session.courseId}/sessions/${session.id}`);
+  revalidatePath(`/teacher/sessions`);
   revalidatePath(`/dashboard/sessions/${session.id}`);
 
   return Response.json({ ok: true, id: material.id }, { status: 201 });

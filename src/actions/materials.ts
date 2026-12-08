@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { getStorage } from "@/lib/storage";
 import { requireCourseManager } from "@/lib/access";
 import { materialMetaSchema, videoLinkSchema, firstZodError, fdString } from "@/lib/validation";
+import { normalizeContentCategory } from "@/lib/content-categories";
 import type { ActionState } from "@/actions/students";
 
 /**
@@ -17,6 +18,7 @@ function refreshMaterialPages(sessionId: number, courseId: number) {
   revalidatePath(`/teacher/courses/${courseId}/sessions/${sessionId}`);
   revalidatePath(`/teacher/courses/${courseId}/sessions`);
   revalidatePath(`/teacher/courses/${courseId}`);
+  revalidatePath(`/teacher/sessions`);
   revalidatePath(`/teacher`);
   revalidatePath(`/dashboard/sessions/${sessionId}`);
   revalidatePath(`/dashboard/courses/${courseId}`);
@@ -51,6 +53,7 @@ export async function addVideoLinkAction(
       sessionId,
       title: parsed.data.title,
       description: parsed.data.description ?? "",
+      category: normalizeContentCategory(fdString(formData, "category")),
       type: "VIDEO_LINK",
       externalUrl: parsed.data.url,
       createdById: user.id,
@@ -81,12 +84,19 @@ export async function updateMaterialAction(
   const parsed = materialMetaSchema.safeParse({
     title: fdString(formData, "title"),
     description: fdString(formData, "description"),
+    category: fdString(formData, "category"),
   });
   if (!parsed.success) return { error: firstZodError(parsed.error) };
 
-  const data: { title: string; description: string; externalUrl?: string } = {
+  const data: {
+    title: string;
+    description: string;
+    category: string | null;
+    externalUrl?: string;
+  } = {
     title: parsed.data.title,
     description: parsed.data.description ?? "",
+    category: normalizeContentCategory(parsed.data.category),
   };
 
   // برای لینک ویدیو، امکان اصلاح نشانی هم هست
