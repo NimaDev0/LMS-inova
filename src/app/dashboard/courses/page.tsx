@@ -1,24 +1,20 @@
 import type { Metadata } from "next";
-import { BookOpen } from "lucide-react";
-import { db } from "@/lib/db";
 import { requireStudent } from "@/lib/guards";
-import { EmptyState } from "@/components/shared/empty-state";
-import { StudentCourseCard } from "@/components/student/course-card";
+import { loadStudentCoursesChunk } from "@/lib/course-listing";
+import { StudentCoursesGrid } from "./courses-grid";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "دوره‌های من" };
 
+/**
+ * آپدیت ۲۰ — بارگذاری تدریجی «دوره‌های من»
+ *
+ * بار اول فقط ۶ دوره و هر کلیک ۶ دوره بعدی. شرط «هنرجو در دوره ثبت‌نام شده و
+ * دوره فعال است» در لودر سمت سرور اعمال می‌شود؛ هنرجو دوره دیگران را نمی‌بیند.
+ */
 export default async function StudentCoursesPage() {
   const student = await requireStudent();
-
-  const courses = await db.course.findMany({
-    where: {
-      isActive: true,
-      enrollments: { some: { studentId: student.id } },
-    },
-    orderBy: { createdAt: "desc" },
-    include: { _count: { select: { sessions: true } } },
-  });
+  const initialCourses = await loadStudentCoursesChunk({ studentId: student.id });
 
   return (
     <div className="space-y-6">
@@ -29,28 +25,7 @@ export default async function StudentCoursesPage() {
         </p>
       </header>
 
-      {courses.length === 0 ? (
-        <EmptyState
-          icon={BookOpen}
-          title="هنوز دوره‌ای به شما تخصیص نیافته است"
-          description="به‌محض ثبت‌نام شما در دوره‌ها، این‌جا نمایش داده می‌شوند."
-        />
-      ) : (
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {courses.map((course) => (
-            <StudentCourseCard
-              key={course.id}
-              course={{
-                id: course.id,
-                title: course.title,
-                description: course.description,
-                coverImage: course.coverImage,
-                sessionsCount: course._count.sessions,
-              }}
-            />
-          ))}
-        </div>
-      )}
+      <StudentCoursesGrid initial={initialCourses} />
     </div>
   );
 }

@@ -28,6 +28,8 @@
     "test:teacher-badges": "tsx scripts/test-teacher-badges.ts",
     "test:update19": "tsx scripts/test-update19.ts",
     "bench:update19": "tsx scripts/update19-bench.ts",
+    "test:update20": "tsx scripts/test-update20.ts",
+    "bench:update20": "tsx scripts/update20-bench.ts",
     "bench:update18": "tsx scripts/update18-bench.ts"
   },
   "prisma": {
