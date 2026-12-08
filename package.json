@@ -20,6 +20,7 @@
     "test:competitions": "tsx scripts/test-update08-competitions.ts",
     "test:competitions-timing": "tsx scripts/test-competitions-timing.ts",
     "test:competitions-critical": "tsx scripts/test-competitions-critical.ts",
+    "test:competition-audit-log": "tsx scripts/test-competition-audit-log.ts",
     "test:update09": "tsx scripts/test-update09.ts",
     "test:update10": "tsx scripts/test-update10.ts",
     "test:update15": "tsx scripts/test-update15.ts",

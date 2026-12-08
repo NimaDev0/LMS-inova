@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, ClipboardList, Crown, History, ShieldAlert, Trophy } from "lucide-react";
-import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/guards";
 import {
   competitionHistoryDependencies,
@@ -20,6 +19,9 @@ import {
   DeleteResultsPanel,
   PurgeHistoryPanel,
 } from "@/components/competitions/leaderboard-admin-panels";
+import { CompetitionAuditLogPanel } from "@/components/competitions/audit-log-panel";
+import { listCompetitionAuditLogsPage } from "@/lib/competition-audit-log";
+import { COMPETITION_AUDIT_PAGE_SIZE } from "@/lib/competition-audit-log-shared";
 import { JalaliDateField } from "@/components/schedule/jalali-date-field";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -40,10 +42,20 @@ const AUDIT_ACTION_LABELS: Record<string, string> = {
   JUDGMENT_CORRECTED: "اصلاح داوری",
   RESULTS_DELETED: "حذف نتایج",
   HISTORY_PURGED: "حذف دائمی تاریخچه",
+  COMPETITION_CREATED: "ایجاد مسابقه",
+  COMPETITION_DRAFT_CREATED: "ایجاد پیش‌نویس مسابقه",
+  COMPETITION_UPDATED: "ویرایش مسابقه",
+  COMPETITION_STARTED: "شروع مسابقه",
+  COMPETITION_AUTO_ENDED: "پایان خودکار مسابقه",
+  COMPETITION_ENDED_MANUALLY: "پایان دستی مسابقه",
+  COMPETITION_JUDGED: "داوری مسابقه",
+  COMPETITION_SCORE_CORRECTED: "اصلاح امتیاز داوری",
   COMPETITION_ARCHIVED: "آرشیو مسابقه",
   COMPETITION_UNARCHIVED: "بازگردانی از آرشیو",
   COMPETITION_CANCELLED: "لغو مسابقه",
   COMPETITION_REACTIVATED: "بازفعال‌سازی",
+  SUBMISSION_CREATED: "ثبت پاسخ هنرجو",
+  SUBMISSION_REPLACED: "جایگزینی پاسخ هنرجو",
   SCORES_ATTACHED: "اتصال امتیازها",
   SCORES_DETACHED: "جداسازی امتیازها",
 };
@@ -96,7 +108,7 @@ export default async function AdminCompetitionLeaderboardPage({
 
   // آپدیت ۱۳ — اطلاعات پایه مسابقه از تاریخچهٔ همین صفحه پاس می‌شود (بدون کوئری تکراری)
   const selectedHistory = history.find((row) => row.competitionId === selectedId) ?? null;
-  const [selected, dependencies, logs] = await Promise.all([
+  const [selected, dependencies, audit] = await Promise.all([
     selectedId
       ? computeCompetitionResults(
           selectedId,
@@ -111,12 +123,16 @@ export default async function AdminCompetitionLeaderboardPage({
         )
       : Promise.resolve({ competition: null, rows: [] }),
     selectedId ? competitionHistoryDependencies(selectedId) : Promise.resolve(null),
-    db.competitionAuditLog.findMany({
-      orderBy: { createdAt: "desc" },
-      take: 20,
-      include: { competition: { select: { id: true, title: true } } },
-    }),
+    listCompetitionAuditLogsPage(params.auditPage),
   ]);
+
+  // فیلترهای فعلی صفحه در لینک‌های صفحه‌بندی تاریخچه حفظ می‌شوند
+  const auditQuery = {
+    q: single(params.q) || undefined,
+    from: single(params.from) || undefined,
+    to: single(params.to) || undefined,
+    competition: single(params.competition) || undefined,
+  };
 
   const validResultIds = requestedResultIds.filter((id) =>
     selected.rows.some((row) => row.judgmentId === id)
@@ -433,35 +449,32 @@ export default async function AdminCompetitionLeaderboardPage({
       </Card>
 
       <Card>
-        <CardHeader>
+        <CardHeader className="flex-row flex-wrap items-center justify-between gap-2">
           <CardTitle className="flex items-center gap-2 text-sm">
             <History className="size-4 text-primary" aria-hidden="true" />
             تاریخچه تغییرات نتایج (Audit Log)
           </CardTitle>
+          <span className="rounded-full bg-surface-inset px-2.5 py-1 text-[10px] font-bold tabular-nums text-muted-foreground">
+            {faNumber(audit.total)} رکورد
+          </span>
         </CardHeader>
         <CardContent>
-          {logs.length === 0 ? (
-            <p className="rounded-xl bg-surface-inset px-3 py-6 text-center text-xs text-muted-foreground">
-              هنوز رویدادی ثبت نشده است.
-            </p>
-          ) : (
-            <ul className="divide-y divide-border/60">
-              {logs.map((log) => (
-                <li key={log.id} className="flex flex-wrap items-center gap-2 py-2 text-[11px]">
-                  <Badge variant="outline">
-                    {AUDIT_ACTION_LABELS[log.action] ?? log.action}
-                  </Badge>
-                  <span className="font-semibold text-foreground">
-                    {log.competition?.title ?? "—"}
-                  </span>
-                  <span className="text-muted-foreground">{log.details}</span>
-                  <span className="ms-auto text-muted-foreground">
-                    {log.actorName} · {formatJalaliDateTime(log.createdAt)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
+          <CompetitionAuditLogPanel
+            items={audit.rows.map((log) => ({
+              id: log.id,
+              actionLabel: AUDIT_ACTION_LABELS[log.action] ?? log.action,
+              competitionTitle: log.competitionTitle ?? "بدون مسابقه",
+              details: log.details,
+              actorName: log.actorName,
+              createdAtLabel: formatJalaliDateTime(log.createdAt),
+            }))}
+            page={audit.page}
+            totalPages={audit.totalPages}
+            total={audit.total}
+            pageSize={COMPETITION_AUDIT_PAGE_SIZE}
+            basePath="/admin/competitions/leaderboard"
+            query={auditQuery}
+          />
         </CardContent>
       </Card>
     </div>
