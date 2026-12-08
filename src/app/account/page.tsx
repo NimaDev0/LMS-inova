@@ -39,7 +39,7 @@ export default async function AccountPage() {
   const coursesCount = user.role === "TEACHER" ? user._count.teacherCourses : user._count.enrollments;
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className="mx-auto max-w-3xl space-y-6 py-5 px-4">
       <header className="space-y-1">
         <h1 className="flex items-center gap-2 text-2xl font-extrabold text-foreground">
           <IdCard className="size-6 text-primary" aria-hidden="true" />

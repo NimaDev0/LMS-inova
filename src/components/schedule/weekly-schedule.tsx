@@ -220,7 +220,7 @@ function ClassDetails({
       <DialogContent className="max-w-md">
         {item ? (
           <>
-            <DialogHeader className="border-b-0">
+            <DialogHeader className="border-b-0 my-5">
               <DialogTitle className="flex items-start gap-2">
                 <span
                   className={cn("mt-1.5 size-2.5 shrink-0 rounded-full", toneFor(item.courseId).dot)}

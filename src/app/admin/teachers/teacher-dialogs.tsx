@@ -328,7 +328,7 @@ export function EditTeacherDialog({
             defaultValue={teacher.nationalId}
           />
 
-          <label className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-border bg-slate-50/70 px-4 py-3">
+          <label className="flex mb-8 cursor-pointer items-center gap-2.5 rounded-lg border border-border bg-slate-50/70 px-4 py-3">
             <Checkbox name="isActive" value="on" defaultChecked={teacher.isActive} />
             <span className="text-sm font-semibold text-slate-700">حساب فعال باشد</span>
           </label>
