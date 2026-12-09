@@ -14,6 +14,7 @@
  * در برنامه هم پاک‌سازی فرصت‌طلبانه (هنگام ورود و حداکثر هر ۶ ساعت) انجام می‌شود؛
  * این اسکریپت فقط برای پاک‌سازی سریع‌تر یا زمان‌بندی‌شده است.
  */
+import "./load-env.mjs"; // باید قبل از Prisma بارگذاری شود تا DATABASE_URL در دسترس باشد
 import { PrismaClient } from "@prisma/client";
 
 const apply = process.argv.includes("--apply");

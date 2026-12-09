@@ -9,6 +9,7 @@
  *   ۲) نشست‌های منقضی‌شده (AuthSession)
  *   ۳) رکوردهای حضور UNRECORDED در جلساتی که پایان یافته‌اند
  */
+import "./load-env.mjs"; // باید قبل از Prisma بارگذاری شود تا DATABASE_URL در دسترس باشد
 import { PrismaClient } from "@prisma/client";
 
 const db = new PrismaClient();
