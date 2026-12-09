@@ -60,9 +60,33 @@ export async function destroyCurrentSession(): Promise<void> {
   jar.delete(SESSION_COOKIE);
 }
 
-/** پاک‌سازی نشست‌های منقضی‌شده (فرصت‌طلبانه هنگام ورود) */
-export async function purgeExpiredSessions(): Promise<void> {
-  await db.authSession.deleteMany({ where: { expiresAt: { lt: new Date() } } }).catch(() => undefined);
+/**
+ * آپدیت ۲۱ — پاک‌سازی نشست‌های منقضی‌شده
+ *
+ * روش: «فرصت‌طلبانه و محدودشده». زمان‌بند بیرونی لازم نیست؛ پاک‌سازی هنگام
+ * ورود کاربر یا هنگام برخورد با یک نشست منقضی اجرا می‌شود، اما حداکثر یک بار
+ * در هر بازه (پیش‌فرض ۶ ساعت، قابل تغییر با SESSION_PURGE_INTERVAL_MS).
+ * ستون expiresAt نمایه دارد، پس حذف یک دستور ایندکس‌محور است و حتی با جدول
+ * خالی هزینه ناچیزی دارد. خطا هرگز ورود کاربر را نمی‌شکند.
+ */
+const PURGE_INTERVAL_MS = (() => {
+  const value = Number(process.env.SESSION_PURGE_INTERVAL_MS ?? 6 * 3600 * 1000);
+  return Number.isFinite(value) && value >= 0 ? value : 6 * 3600 * 1000;
+})();
+
+/** زمان آخرین پاک‌سازی در همین پروسه (هر پروسه مستقل) */
+let lastPurgeAt = 0;
+
+export async function purgeExpiredSessions(
+  options: { force?: boolean } = {}
+): Promise<number> {
+  const now = Date.now();
+  if (!options.force && now - lastPurgeAt < PURGE_INTERVAL_MS) return 0;
+  lastPurgeAt = now;
+  const result = await db.authSession
+    .deleteMany({ where: { expiresAt: { lt: new Date(now) } } })
+    .catch(() => null);
+  return result?.count ?? 0;
 }
 
 /** کاربر جاری از روی Cookie — کش‌شده در طول هر درخواست */
@@ -80,6 +104,8 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
 
   if (row.expiresAt.getTime() <= Date.now()) {
     await db.authSession.delete({ where: { id: row.id } }).catch(() => undefined);
+    // آپدیت ۲۱: برخورد با نشست منقضی، فرصتی برای پاک‌سازی دوره‌ای است (بدون انتظار و محدودشده)
+    void purgeExpiredSessions();
     return null;
   }
 
@@ -161,6 +187,8 @@ export const getDeactivationUser = cache(async (): Promise<DeactivationUser | nu
 
   if (row.expiresAt.getTime() <= Date.now()) {
     await db.authSession.delete({ where: { id: row.id } }).catch(() => undefined);
+    // آپدیت ۲۱: برخورد با نشست منقضی، فرصتی برای پاک‌سازی دوره‌ای است (بدون انتظار و محدودشده)
+    void purgeExpiredSessions();
     return null;
   }
 

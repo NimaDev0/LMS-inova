@@ -13,6 +13,8 @@
     "db:deploy": "prisma migrate deploy",
     "db:studio": "prisma studio",
     "db:backup": "node scripts/backup.mjs",
+    "db:purge-sessions": "node --env-file-if-exists=.env scripts/purge-expired-sessions.mjs",
+    "audit:data-quality": "node --env-file-if-exists=.env scripts/audit-data-quality.mjs",
     "seed": "prisma db seed",
     "postinstall": "prisma generate",
     "test:attendance": "tsx scripts/test-attendance.ts",
@@ -32,6 +34,7 @@
     "test:update19": "tsx scripts/test-update19.ts",
     "bench:update19": "tsx scripts/update19-bench.ts",
     "test:update20": "tsx scripts/test-update20.ts",
+    "test:update21": "tsx scripts/test-update21-competition-cycle.ts",
     "bench:update20": "tsx scripts/update20-bench.ts",
     "bench:update18": "tsx scripts/update18-bench.ts"
   },
