@@ -14,6 +14,7 @@ import {
   ChartLine,
   Trophy,
   GraduationCap,
+  IdCard,
 } from "lucide-react";
 import {
   DashboardShell,
@@ -100,6 +101,12 @@ const NAV_ITEMS: ShellNavItem[] = [
     label: "اعلان‌ها",
     icon: Bell,
     tone: "bg-[linear-gradient(140deg,#ff8fa2,#e0405c)] text-white",
+  },
+  {
+    href: "/admin/account",
+    label: "حساب کاربری",
+    icon: IdCard,
+    tone: "bg-[linear-gradient(140deg,#8f74ff,#6144ea)] text-white",
   },
 ];
 

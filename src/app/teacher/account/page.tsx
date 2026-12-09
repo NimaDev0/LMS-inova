@@ -8,7 +8,7 @@ import { formatJalaliDate } from "@/lib/utils";
 import { ROLE_LABELS } from "@/lib/validation";
 import { avatarSrc } from "@/lib/avatar";
 import { AvatarManager } from "@/components/account/avatar-manager";
-import { ChangePasswordForm } from "./change-password-form";
+import { ChangePasswordForm } from "@/components/account/change-password-form";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "حساب کاربری" };

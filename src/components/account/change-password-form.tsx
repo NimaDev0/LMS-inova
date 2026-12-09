@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input, Label, FieldError } from "@/components/ui/inputs";
 import { changeOwnPasswordAction, type AccountState } from "@/actions/account";
 
-/** فرم تغییر رمز عبور خودِ کاربر — نیازمند رمز فعلی */
+/** فرم تغییر رمز عبور خودِ کاربر (هر سه نقش) — نیازمند رمز فعلی */
 export function ChangePasswordForm() {
   const router = useRouter();
   const [state, formAction, pending] = useActionState<AccountState | null, FormData>(

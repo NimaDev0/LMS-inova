@@ -127,6 +127,14 @@ export default async function AccountPage() {
                 </Link>
               </Button>
             ) : null}
+            {user.role === "ADMIN" ? (
+              <Button asChild variant="ghost" size="sm">
+                <Link href="/admin/account">
+                  <ShieldCheck />
+                  ویرایش نام، نام کاربری و رمز عبور
+                </Link>
+              </Button>
+            ) : null}
           </div>
         </CardContent>
       </Card>

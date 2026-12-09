@@ -51,5 +51,6 @@ export async function changeOwnPasswordAction(
   await db.authSession.deleteMany({ where: { userId: user.id } });
 
   revalidatePath("/teacher/account");
+  revalidatePath("/admin/account");
   return { success: "رمز عبور با موفقیت تغییر کرد. لطفاً با رمز جدید دوباره وارد شوید." };
 }
