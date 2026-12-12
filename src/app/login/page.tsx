@@ -35,9 +35,7 @@ export default async function LoginPage() {
 
           <div className="relative space-y-4">
             <h1 className="text-3xl font-extrabold leading-snug">
-              سامانه آموزشی
-              <br />
-              مرکز هوش مصنوعی اینوا
+             سامانه آموزشی اینوا
             </h1>
             <p className="max-w-xs text-sm leading-7 text-violet-100/90">
               دسترسی اختصاصی هنرجویان دوره‌های حضوری به جلسات، جزوه‌ها، ویدیوها و
