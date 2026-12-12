@@ -15,6 +15,11 @@ export const metadata: Metadata = {
     default: "سامانه آموزشی اینوا | مرکز هوش مصنوعی",
     template: "%s | سامانه آموزشی اینوا",
   },
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "سامانه آموزشی اینوا",
+  },
   description:
     "سامانه آموزشی اختصاصی مرکز هوش مصنوعی اینوا — دسترسی هنرجویان به دوره‌ها، جلسات و جزوه‌های آموزشی",
   icons: {
@@ -25,6 +30,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  maximumScale: 1,
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#f2f3fa" },
     { media: "(prefers-color-scheme: dark)", color: "#10111b" },
