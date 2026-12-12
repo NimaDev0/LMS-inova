@@ -20,10 +20,7 @@ export default function manifest(): MetadataRoute.Manifest {
     orientation: 'any',
 
     background_color: '#FFFFFF',
-    theme_color: [
-      { media: "(prefers-color-scheme: light)", color: "#f2f3fa" },
-      { media: "(prefers-color-scheme: dark)", color: "#10111b" },
-    ],
+    theme_color: "#f2f3fa",
 
     categories: ['social', 'utilities'],
 
