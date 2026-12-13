@@ -69,7 +69,13 @@ function CopyablePassword({ password }: { password: string }) {
 }
 
 /** فیلد کد ملی — فقط ادمین؛ ذخیره به‌صورت String برای حفظ صفر ابتدایی */
-function NationalIdField({ id, defaultValue }: { id: string; defaultValue?: string | null }) {
+function NationalIdField({
+  id,
+  defaultValue,
+}: {
+  id: string;
+  defaultValue?: string | null;
+}) {
   return (
     <div className="space-y-2">
       <Label htmlFor={id}>کد ملی</Label>
@@ -86,8 +92,8 @@ function NationalIdField({ id, defaultValue }: { id: string; defaultValue?: stri
         autoComplete="off"
       />
       <p className="text-xs text-slate-400">
-        ۱۰ رقم؛ اعتبار آن با الگوریتم رسمی کد ملی بررسی می‌شود. فقط مدیریت سامانه آن را
-        می‌بیند.
+        ۱۰ رقم؛ اعتبار آن با الگوریتم رسمی کد ملی بررسی می‌شود. فقط مدیریت
+        سامانه آن را می‌بیند.
       </p>
     </div>
   );
@@ -140,7 +146,9 @@ function PasswordField({
           variant="outline"
           size="icon"
           title="کپی رمز"
-          onClick={() => navigator.clipboard?.writeText(value).catch(() => undefined)}
+          onClick={() =>
+            navigator.clipboard?.writeText(value).catch(() => undefined)
+          }
         >
           <Copy />
         </Button>
@@ -169,7 +177,14 @@ export function CreateTeacherDialog() {
         مدرس جدید
       </Button>
       <DialogContent>
-        <CreateTeacherForm key={formKey} onDone={() => setFormKey((k) => k + 1)} />
+        <CreateTeacherForm
+          key={formKey}
+          onDone={() => setFormKey((k) => k + 1)}
+          onClose={() => {
+            setOpen(false);
+            setFormKey((k) => k + 1);
+          }}
+        />
       </DialogContent>
     </Dialog>
   );
@@ -179,17 +194,17 @@ function CreateTeacherForm({
   onDone,
   onClose,
 }: {
-  onDone: () => void;     // «مدرس بعدی»: فرم برای مدرس بعدی ریست شود (رفتار فعلی)
-  onClose?: () => void;   // «تمام شد»: مودال بسته شود
+  onDone: () => void; // «مدرس بعدی»: فرم برای مدرس بعدی ریست شود (رفتار فعلی)
+  onClose?: () => void; // «تمام شد»: مودال بسته شود
 }) {
   const router = useRouter();
   const [password, setPassword] = React.useState("");
   const [fullName, setFullName] = React.useState("");
   const [username, setUsername] = React.useState("");
-  const [state, formAction, pending] = useActionState<ActionState | null, FormData>(
-    createTeacherAction,
-    null
-  );
+  const [state, formAction, pending] = useActionState<
+    ActionState | null,
+    FormData
+  >(createTeacherAction, null);
 
   React.useEffect(() => {
     if (state?.success) router.refresh();
@@ -201,7 +216,8 @@ function CreateTeacherForm({
         <DialogHeader>
           <DialogTitle>{state.success}</DialogTitle>
           <DialogDescription>
-            مشخصات ورود را در اختیار مدرس قرار دهید. این رمز فقط همین یک‌بار نمایش داده می‌شود.
+            مشخصات ورود را در اختیار مدرس قرار دهید. این رمز فقط همین یک‌بار
+            نمایش داده می‌شود.
           </DialogDescription>
         </DialogHeader>
         <CopyablePassword password={state.generatedPassword ?? ""} />
@@ -209,7 +225,7 @@ function CreateTeacherForm({
           <Button variant="outline" onClick={onDone}>
             مدرس بعدی
           </Button>
-          <Button variant="gradient" onClick={onDone}>
+          <Button variant="gradient" onClick={onClose ?? onDone}>
             تمام شد
           </Button>
         </DialogFooter>
@@ -259,7 +275,9 @@ function CreateTeacherForm({
 
       <label className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-border bg-slate-50/70 px-4 py-3 mb-8">
         <Checkbox name="isActive" value="on" defaultChecked />
-        <span className="text-sm font-semibold text-slate-700">حساب از همان ابتدا فعال باشد</span>
+        <span className="text-sm font-semibold text-slate-700">
+          حساب از همان ابتدا فعال باشد
+        </span>
       </label>
 
       {state?.error ? <FieldError message={state.error} /> : null}
@@ -284,10 +302,10 @@ export function EditTeacherDialog({
 }) {
   const router = useRouter();
   const [open, setOpen] = React.useState(false);
-  const [state, formAction, pending] = useActionState<ActionState | null, FormData>(
-    updateTeacherAction,
-    null
-  );
+  const [state, formAction, pending] = useActionState<
+    ActionState | null,
+    FormData
+  >(updateTeacherAction, null);
 
   React.useEffect(() => {
     if (state?.success) {
@@ -335,8 +353,14 @@ export function EditTeacherDialog({
           />
 
           <label className="flex mb-8 cursor-pointer items-center gap-2.5 rounded-lg border border-border bg-slate-50/70 px-4 py-3">
-            <Checkbox name="isActive" value="on" defaultChecked={teacher.isActive} />
-            <span className="text-sm font-semibold text-slate-700">حساب فعال باشد</span>
+            <Checkbox
+              name="isActive"
+              value="on"
+              defaultChecked={teacher.isActive}
+            />
+            <span className="text-sm font-semibold text-slate-700">
+              حساب فعال باشد
+            </span>
           </label>
 
           {state?.error ? <FieldError message={state.error} /> : null}
@@ -369,7 +393,7 @@ function DetailItem({
       <dd
         className={cn(
           "mt-1 break-words text-sm font-semibold text-slate-800",
-          mono && "font-mono"
+          mono && "font-mono",
         )}
         dir={mono ? "ltr" : undefined}
       >
@@ -420,14 +444,29 @@ export function TeacherDetailsDialog({
         <dl className="grid gap-3 sm:grid-cols-2">
           <DetailItem label="نام و نام خانوادگی" value={teacher.fullName} />
           <DetailItem label="نام کاربری" value={teacher.username} mono />
-          <DetailItem label="کد ملی" value={teacher.nationalId ?? "ثبت نشده"} mono />
-          <DetailItem label="تاریخ عضویت" value={formatJalaliDate(teacher.createdAt)} />
-          <DetailItem label="وضعیت حساب" value={teacher.isActive ? "فعال" : "غیرفعال"} />
-          <DetailItem label="تعداد دوره‌ها" value={faNumber(teacher.courses.length)} />
+          <DetailItem
+            label="کد ملی"
+            value={teacher.nationalId ?? "ثبت نشده"}
+            mono
+          />
+          <DetailItem
+            label="تاریخ عضویت"
+            value={formatJalaliDate(teacher.createdAt)}
+          />
+          <DetailItem
+            label="وضعیت حساب"
+            value={teacher.isActive ? "فعال" : "غیرفعال"}
+          />
+          <DetailItem
+            label="تعداد دوره‌ها"
+            value={faNumber(teacher.courses.length)}
+          />
         </dl>
 
         <div className="space-y-2 pt-6 pb-10">
-          <p className="text-xs font-bold text-slate-500">دوره‌های تخصیص‌یافته</p>
+          <p className="text-xs font-bold text-slate-500">
+            دوره‌های تخصیص‌یافته
+          </p>
           {teacher.courses.length === 0 ? (
             <p className="text-sm text-slate-400">بدون دوره</p>
           ) : (
@@ -466,17 +505,23 @@ export function ResetTeacherPasswordDialog({
   const router = useRouter();
   const [open, setOpen] = React.useState(false);
   const [password, setPassword] = React.useState("");
-  const [state, formAction, pending] = useActionState<ActionState | null, FormData>(
-    resetTeacherPasswordAction,
-    null
-  );
+  const [state, formAction, pending] = useActionState<
+    ActionState | null,
+    FormData
+  >(resetTeacherPasswordAction, null);
 
   React.useEffect(() => {
     if (state?.success) router.refresh();
   }, [state, router]);
 
   return (
-    <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) setPassword(""); }}>
+    <Dialog
+      open={open}
+      onOpenChange={(v) => {
+        setOpen(v);
+        if (!v) setPassword("");
+      }}
+    >
       <DialogTrigger asChild>{trigger}</DialogTrigger>
       <DialogContent>
         {state?.success ? (
@@ -484,8 +529,8 @@ export function ResetTeacherPasswordDialog({
             <DialogHeader>
               <DialogTitle>{state.success}</DialogTitle>
               <DialogDescription>
-                رمز جدید در ادامه آمده است؛ در اختیار مدرس قرار دهید. نشست‌های قبلی او باطل
-                شده‌اند.
+                رمز جدید در ادامه آمده است؛ در اختیار مدرس قرار دهید. نشست‌های
+                قبلی او باطل شده‌اند.
               </DialogDescription>
             </DialogHeader>
             <CopyablePassword password={state.generatedPassword ?? ""} />
@@ -501,7 +546,8 @@ export function ResetTeacherPasswordDialog({
             <DialogHeader>
               <DialogTitle>تغییر رمز عبور مدرس</DialogTitle>
               <DialogDescription>
-                {teacher.fullName} — با ثبت رمز جدید، همه دستگاه‌های واردشده او خارج می‌شوند.
+                {teacher.fullName} — با ثبت رمز جدید، همه دستگاه‌های واردشده او
+                خارج می‌شوند.
               </DialogDescription>
             </DialogHeader>
 
@@ -540,10 +586,10 @@ export function TeacherCoursesDialog({
 }) {
   const router = useRouter();
   const [open, setOpen] = React.useState(false);
-  const [state, formAction, pending] = useActionState<ActionState | null, FormData>(
-    setTeacherCoursesAction,
-    null
-  );
+  const [state, formAction, pending] = useActionState<
+    ActionState | null,
+    FormData
+  >(setTeacherCoursesAction, null);
 
   const assignedIds = new Set(teacher.courses.map((c) => c.id));
 
@@ -563,8 +609,8 @@ export function TeacherCoursesDialog({
           <DialogHeader>
             <DialogTitle>دوره‌های مدرس</DialogTitle>
             <DialogDescription>
-              دوره‌هایی که «{teacher.fullName}» باید ببیند و مدیریت جلسات‌شان را بر عهده بگیرد را
-              انتخاب کنید.
+              دوره‌هایی که «{teacher.fullName}» باید ببیند و مدیریت جلسات‌شان را
+              بر عهده بگیرد را انتخاب کنید.
             </DialogDescription>
           </DialogHeader>
 
@@ -587,7 +633,7 @@ export function TeacherCoursesDialog({
                   <span
                     className={cn(
                       "text-sm font-semibold",
-                      course.isActive ? "text-slate-700" : "text-slate-400"
+                      course.isActive ? "text-slate-700" : "text-slate-400",
                     )}
                   >
                     {course.title}
@@ -605,7 +651,11 @@ export function TeacherCoursesDialog({
           {state?.error ? <FieldError message={state.error} /> : null}
 
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setOpen(false)}
+            >
               انصراف
             </Button>
             <Button type="submit" loading={pending}>
