@@ -9,6 +9,7 @@ import {
   markNotificationReadFormAction,
 } from "@/actions/notifications";
 import { cn, faNumber, formatJalaliDateTime } from "@/lib/utils";
+import { notificationTypeLabel } from "@/lib/validation";
 
 export interface InboxItem {
   id: number;
@@ -110,7 +111,7 @@ export function NotificationInbox({
                         {item.contextLabel}
                       </span>
                     ) : null}
-                    {formatJalaliDateTime(item.createdAtISO)} — {item.type}
+                    {formatJalaliDateTime(item.createdAtISO)} — {notificationTypeLabel(item.type)}
                   </p>
                 </div>
                 <div className="flex items-center gap-1">

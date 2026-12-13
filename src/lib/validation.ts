@@ -1127,6 +1127,49 @@ export type DeactivationInput = z.infer<typeof deactivationInputSchema>;
 
 // ---------- آپدیت ۲۶: اعلان به گروه ----------
 export const GROUP_NOTIFICATION_TYPE = "GROUP_ANNOUNCEMENT";
+
+/**
+ * برچسب فارسی کوتاه برای نوع اعلان — برای نمایش در صندوق اعلان‌ها.
+ * نوع ناشناخته با «اعلان» نمایش داده می‌شود.
+ */
+export const NOTIFICATION_TYPE_LABELS: Record<string, string> = {
+  ASSIGNMENT_PUBLISHED: "تکلیف جدید",
+  SUBMISSION_RECEIVED: "پاسخ جدید",
+  REVISION_REQUESTED: "درخواست اصلاح",
+  SUBMISSION_RESUBMITTED: "پاسخ اصلاح‌شده",
+  ASSIGNMENT_EVALUATED: "ارزیابی تکلیف",
+  SCORE_RECORDED: "ثبت نمره",
+  BADGE_EARNED: "نشان جدید",
+  RANK_PROMOTED: "ارتقای رتبه",
+  MONTHLY_TOP: "برتر ماه",
+  ATTENDANCE_SESSION_STARTED: "شروع حضور",
+  ATTENDANCE_SESSION_ENDED: "پایان حضور",
+  ATTENDANCE_RECORDED: "ثبت حضور",
+  ATTENDANCE_NOT_RECORDED: "عدم ثبت حضور",
+  SCHEDULE_CREATED: "برنامه جدید",
+  SCHEDULE_UPDATED: "برنامه به‌روز",
+  SCHEDULE_CANCELLED: "لغو برنامه",
+  SCHEDULE_REACTIVATED: "برنامه فعال",
+  COMPETITION_PUBLISHED: "مسابقه جدید",
+  COMPETITION_STARTING_SOON: "شروع نزدیک",
+  COMPETITION_STARTED: "شروع مسابقه",
+  COMPETITION_ENDING_SOON: "پایان نزدیک",
+  COMPETITION_SUBMISSION_RECEIVED: "پاسخ مسابقه",
+  COMPETITION_SUBMISSION_REPLACED: "جایگزینی پاسخ",
+  COMPETITION_ENDED: "پایان مسابقه",
+  COMPETITION_JUDGED: "داوری مسابقه",
+  COMPETITION_SCORE_RECORDED: "نمره مسابقه",
+  COMPETITION_CANCELLED: "لغو مسابقه",
+  COMPETITION_SCHEDULE_CHANGED: "تغییر زمان",
+  TICKET_MESSAGE: "پیام تیکت",
+  GROUP_ANNOUNCEMENT: "اعلان گروهی",
+  GENERAL: "اعلان عمومی",
+  INFO: "اطلاعیه",
+};
+
+export function notificationTypeLabel(type: string): string {
+  return NOTIFICATION_TYPE_LABELS[type] ?? "اعلان";
+}
 export const GROUP_NOTIFICATION_TITLE_MAX = 120;
 export const GROUP_NOTIFICATION_BODY_MAX = 1000;
 

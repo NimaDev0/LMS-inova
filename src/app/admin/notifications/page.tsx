@@ -13,7 +13,7 @@ import {
 } from "@/components/notifications/group-notification-form";
 import { listGroupBroadcasts, GROUP_NOTIFICATION_PAGE_SIZE } from "@/lib/group-notifications";
 import { randomUUID } from "node:crypto";
-import { ROLE_LABELS } from "@/lib/validation";
+import { ROLE_LABELS, notificationTypeLabel } from "@/lib/validation";
 import { AdminNotificationManager } from "@/components/notifications/admin-notification-manager";
 import {
   AdminGlobalNotifications,
@@ -303,7 +303,7 @@ export default async function AdminNotificationsPage({
                 <option value="">همه نوع‌ها</option>
                 {typeGroups.map((group) => (
                   <option key={group.type} value={group.type}>
-                    {group.type} ({faNumber(group._count._all)})
+                    {notificationTypeLabel(group.type)} ({faNumber(group._count._all)})
                   </option>
                 ))}
               </NativeSelect>
