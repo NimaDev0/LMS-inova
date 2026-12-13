@@ -218,7 +218,7 @@ export default async function AdminReportsPage({
                       </span>
                     </div>
                     <p className="mt-0.5 break-words text-[11px] text-slate-500">
-                      {row.courseTitle}
+                      {row.groupCode ? `${row.courseTitle} - ${row.groupCode}` : row.courseTitle}
                     </p>
                     <dl className="mt-2 grid grid-cols-2 gap-1.5 text-[11px]">
                       {[
@@ -268,7 +268,7 @@ export default async function AdminReportsPage({
                   <TableHeader>
                     <TableRow>
                       <TableHead>هنرجو</TableHead>
-                      <TableHead>دوره</TableHead>
+                      <TableHead>دوره - گروه</TableHead>
                       <TableHead>ارسال</TableHead>
                       <TableHead>موفق</TableHead>
                       <TableHead>در انتظار</TableHead>
@@ -284,7 +284,11 @@ export default async function AdminReportsPage({
                         <TableCell className="font-semibold text-slate-800">
                           {row.studentName}
                         </TableCell>
-                        <TableCell className="text-xs text-slate-500">{row.courseTitle}</TableCell>
+                        <TableCell className="text-xs text-slate-500">
+                          {row.groupCode
+                            ? `${row.courseTitle} - ${row.groupCode}`
+                            : row.courseTitle}
+                        </TableCell>
                         <TableCell className="text-xs">{faNumber(row.submitted)}</TableCell>
                         <TableCell className="text-xs text-emerald-600">
                           {faNumber(row.successful)}

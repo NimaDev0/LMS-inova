@@ -191,7 +191,7 @@ export default async function TeacherReportsPage({
                   <TableHeader>
                     <TableRow>
                       <TableHead>هنرجو</TableHead>
-                      <TableHead>دوره</TableHead>
+                      <TableHead>دوره - گروه</TableHead>
                       <TableHead>ارسال</TableHead>
                       <TableHead>موفق</TableHead>
                       <TableHead>در انتظار</TableHead>
@@ -206,7 +206,11 @@ export default async function TeacherReportsPage({
                         <TableCell className="font-semibold text-slate-800">
                           {row.studentName}
                         </TableCell>
-                        <TableCell className="text-xs text-slate-500">{row.courseTitle}</TableCell>
+                        <TableCell className="text-xs text-slate-500">
+                          {row.groupCode
+                            ? `${row.courseTitle} - ${row.groupCode}`
+                            : row.courseTitle}
+                        </TableCell>
                         <TableCell className="text-xs">{faNumber(row.submitted)}</TableCell>
                         <TableCell className="text-xs text-emerald-600">
                           {faNumber(row.successful)}

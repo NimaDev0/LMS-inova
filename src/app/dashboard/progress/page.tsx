@@ -244,7 +244,9 @@ export default async function StudentProgressPage() {
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="truncate text-sm font-bold text-slate-900">
-                      {course.courseTitle}
+                      {course.groupCode
+                        ? `${course.courseTitle} - ${course.groupCode}`
+                        : course.courseTitle}
                     </p>
                     <p className="mt-0.5 text-[11px] text-slate-400">
                       رتبه {course.rank ? faNumber(course.rank) : "—"} از{" "}

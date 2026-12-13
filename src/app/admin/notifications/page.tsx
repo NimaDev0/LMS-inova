@@ -7,6 +7,12 @@ import { StatCard } from "@/components/shared/stat-card";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, NativeSelect } from "@/components/ui/inputs";
+import {
+  GroupBroadcastList,
+  GroupNotificationForm,
+} from "@/components/notifications/group-notification-form";
+import { listGroupBroadcasts, GROUP_NOTIFICATION_PAGE_SIZE } from "@/lib/group-notifications";
+import { randomUUID } from "node:crypto";
 import { ROLE_LABELS } from "@/lib/validation";
 import { AdminNotificationManager } from "@/components/notifications/admin-notification-manager";
 import {
@@ -15,7 +21,7 @@ import {
 } from "@/components/notifications/admin-global-notifications";
 import { buildGlobalNotificationWhere } from "@/lib/notification-inbox";
 import { jalaliStringToStorageDate } from "@/lib/jalali";
-import { faNumber } from "@/lib/utils";
+import { faNumber, formatJalaliDateTime } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "اعلان‌های سامانه" };
@@ -37,6 +43,7 @@ interface PageParams {
   from?: string;
   to?: string;
   page?: string;
+  broadcastPage?: string;
 }
 
 export default async function AdminNotificationsPage({
@@ -74,7 +81,9 @@ export default async function AdminNotificationsPage({
     ? Math.min(requestedPage, pageCount)
     : 1;
 
-  const [items, typeGroups, globalTotal, globalUnread, personalItems] =
+  const broadcastPage = Number(params.broadcastPage) || 1;
+
+  const [items, typeGroups, globalTotal, globalUnread, personalItems, broadcastCourses, broadcastGroups, broadcasts] =
     await Promise.all([
       db.notification.findMany({
         where,
@@ -100,6 +109,18 @@ export default async function AdminNotificationsPage({
           createdAt: true,
         },
       }),
+      // آپدیت ۲۶ — گزینه‌های فرم اعلان گروهی
+      db.course.findMany({ orderBy: { title: "asc" }, select: { id: true, title: true } }),
+      db.courseGroup.findMany({
+        orderBy: [{ courseId: "asc" }, { letter: "asc" }, { term: "asc" }],
+        select: {
+          id: true,
+          courseId: true,
+          code: true,
+          _count: { select: { enrollments: true } },
+        },
+      }),
+      listGroupBroadcasts({ page: broadcastPage }),
     ]);
 
   const globalRows: GlobalNotificationRow[] = items.map((item) => ({
@@ -143,6 +164,71 @@ export default async function AdminNotificationsPage({
           مدیریت صندوق شخصی و مدیریت سراسری اعلان‌های همه کاربران — هنرجو، مدرس و ادمین
         </p>
       </header>
+
+      <GroupNotificationForm
+        courses={broadcastCourses}
+        groups={broadcastGroups.map((group) => ({
+          id: group.id,
+          courseId: group.courseId,
+          code: group.code,
+          enrollmentCount: group._count.enrollments,
+        }))}
+        requestId={randomUUID()}
+        scopeLabel="مدیر سامانه — همه دوره‌ها و گروه‌ها"
+      />
+
+      <section className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-sm font-bold text-slate-800">اعلان‌های گروهی ارسال‌شده</h2>
+          <span className="rounded-full bg-surface-inset px-2.5 py-1 text-[11px] font-bold text-muted-foreground">
+            {faNumber(broadcasts.total)} ارسال
+          </span>
+        </div>
+        <Card className="p-4">
+          <GroupBroadcastList
+            rows={broadcasts.rows.map((row) => ({
+              id: row.id,
+              actorName: row.actorName,
+              title: row.title,
+              courseTitle: row.courseTitle,
+              groupCodes: row.groupCodes,
+              recipients: row.recipients,
+              createdAtLabel: formatJalaliDateTime(row.createdAt),
+            }))}
+          />
+          {broadcasts.total > GROUP_NOTIFICATION_PAGE_SIZE ? (
+            <div className="mt-3 flex items-center justify-between gap-2">
+              <span className="text-[11px] text-muted-foreground">
+                صفحه {faNumber(broadcasts.page)} از {faNumber(broadcasts.totalPages)}
+              </span>
+              <div className="flex items-center gap-1.5">
+                {broadcasts.page > 1 ? (
+                  <Button asChild variant="outline" size="sm">
+                    <Link href={`/admin/notifications?broadcastPage=${broadcasts.page - 1}`}>
+                      قبلی
+                    </Link>
+                  </Button>
+                ) : (
+                  <Button variant="outline" size="sm" disabled>
+                    قبلی
+                  </Button>
+                )}
+                {broadcasts.page < broadcasts.totalPages ? (
+                  <Button asChild variant="outline" size="sm">
+                    <Link href={`/admin/notifications?broadcastPage=${broadcasts.page + 1}`}>
+                      بعدی
+                    </Link>
+                  </Button>
+                ) : (
+                  <Button variant="outline" size="sm" disabled>
+                    بعدی
+                  </Button>
+                )}
+              </div>
+            </div>
+          ) : null}
+        </Card>
+      </section>
 
       <section className="space-y-3">
         <h2 className="text-sm font-bold text-slate-800">اعلان‌های شخصی من</h2>

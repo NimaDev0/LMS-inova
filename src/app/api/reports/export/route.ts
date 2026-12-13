@@ -49,6 +49,18 @@ export async function GET(request: Request) {
     groupIds = [groupId];
   }
 
+  // نام نمایشی گروه برای عنوان فایل Excel
+  const groupCodes = new Map<number, { code: string; courseTitle: string }>();
+  if (groupIds && groupIds.length > 0) {
+    const rows = await db.courseGroup.findMany({
+      where: { id: { in: groupIds } },
+      select: { id: true, code: true, course: { select: { title: true } } },
+    });
+    for (const row of rows) {
+      groupCodes.set(row.id, { code: row.code, courseTitle: row.course.title });
+    }
+  }
+
   if (courseId !== null && !allowedCourseIds.includes(courseId)) {
     return jsonError("شما به گزارش این دوره دسترسی ندارید.", 403);
   }
@@ -62,11 +74,19 @@ export async function GET(request: Request) {
 
   const periodLabel = monthKey ? formatMonthKeyFa(monthKey) : "کل دوره";
 
+  // آپدیت ۲۶ — نام گروه در عنوان فایل و ستون «دوره - گروه»
+  const groupLabel = groupId !== null
+    ? (() => {
+        const group = groupCodes.get(groupId);
+        return group ? `${group.courseTitle} - ${group.code}` : null;
+      })()
+    : null;
+
   const studentRows: SheetRow[] = [
-    ["هنرجو", "دوره", "ارسال‌شده", "تکلیف موفق", "در انتظار", "نیازمند اصلاح", "مجموع امتیاز", "میانگین درصد", "مقام"],
+    ["هنرجو", "دوره - گروه", "ارسال‌شده", "تکلیف موفق", "در انتظار", "نیازمند اصلاح", "مجموع امتیاز", "میانگین درصد", "مقام"],
     ...report.students.map((row) => [
       row.studentName,
-      row.courseTitle,
+      row.groupCode ? `${row.courseTitle} - ${row.groupCode}` : row.courseTitle,
       row.submitted,
       row.successful,
       row.pending,
@@ -137,8 +157,9 @@ export async function GET(request: Request) {
 
   const buffer = buildXlsx(sheets);
   const stamp = new Date().toISOString().slice(0, 10);
-  const fileName = `inova-report-${stamp}.xlsx`;
-  const asciiFallback = `inova-report-${stamp}.xlsx`;
+  const fileSuffix = groupLabel ? `-${groupLabel.replace(/\s+/g, "_")}` : "";
+  const fileName = `inova-report${fileSuffix}-${stamp}.xlsx`;
+  const asciiFallback = `inova-report-${groupId ?? "all"}-${stamp}.xlsx`;
 
   return new Response(new Uint8Array(buffer), {
     status: 200,

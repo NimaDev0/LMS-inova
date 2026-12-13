@@ -22,8 +22,24 @@ export default async function StudentNotificationsPage() {
       href: true,
       isRead: true,
       createdAt: true,
+      groupId: true,
     },
   });
+
+  // آپدیت ۲۶ — «دوره - گروه» برای اعلان‌های گروهی
+  const groupIds = Array.from(
+    new Set(items.map((item) => item.groupId).filter((value): value is number => value !== null))
+  );
+  const groups =
+    groupIds.length > 0
+      ? await db.courseGroup.findMany({
+          where: { id: { in: groupIds } },
+          select: { id: true, code: true, course: { select: { title: true } } },
+        })
+      : [];
+  const groupLabelById = new Map(
+    groups.map((group) => [group.id, `${group.course.title} - ${group.code}`])
+  );
 
   return (
     <div className="space-y-5">
@@ -46,6 +62,7 @@ export default async function StudentNotificationsPage() {
           href: item.href,
           isRead: item.isRead,
           createdAtISO: item.createdAt.toISOString(),
+          contextLabel: item.groupId ? groupLabelById.get(item.groupId) ?? null : null,
         }))}
       />
     </div>

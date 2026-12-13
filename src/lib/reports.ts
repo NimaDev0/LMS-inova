@@ -33,6 +33,8 @@ export interface ReportStudentRow {
   studentId: number;
   studentName: string;
   courseTitle: string;
+  /** آپدیت ۲۶ — کد گروه ثبت‌نام همان دوره برای نمایش «دوره - گروه» */
+  groupCode: string | null;
   submitted: number;
   successful: number;
   pending: number;
@@ -330,6 +332,7 @@ interface StudentPair {
   studentId: number;
   courseId: number;
   studentName: string;
+  groupCode: string | null;
 }
 
 /**
@@ -419,6 +422,7 @@ async function loadStudentRows(input: {
       studentId: pair.studentId,
       studentName: pair.studentName,
       courseTitle: input.courseTitleById.get(pair.courseId) ?? "—",
+      groupCode: pair.groupCode,
       submitted: submission?.submitted ?? 0,
       successful: score?.successful ?? 0,
       pending: submission?.pending ?? 0,
@@ -458,15 +462,22 @@ const PAIR_SELECT = {
   studentId: true,
   courseId: true,
   student: { select: { fullName: true } },
+  group: { select: { code: true } },
 } as const;
 
 function toPairs(
-  rows: { studentId: number; courseId: number; student: { fullName: string } }[]
+  rows: {
+    studentId: number;
+    courseId: number;
+    student: { fullName: string };
+    group: { code: string } | null;
+  }[]
 ): StudentPair[] {
   return rows.map((row) => ({
     studentId: row.studentId,
     courseId: row.courseId,
     studentName: row.student.fullName,
+    groupCode: row.group?.code ?? null,
   }));
 }
 

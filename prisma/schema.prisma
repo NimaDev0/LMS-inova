@@ -629,6 +629,8 @@ model StudentBadge {
   awardedAt DateTime @default(now())
   monthKey  String?
   courseId  Int?
+  // آپدیت ۲۶ — گروهی که نشان در آن کسب شده (برای نشان رتبه اول گروه)
+  groupId   Int?
   dedupeKey String   @unique // جلوگیری از دریافت تکراری Badgeهای یک‌باره
   student   User              @relation(fields: [studentId], references: [id], onDelete: Cascade)
   badge     GamificationBadge @relation(fields: [badgeId], references: [id], onDelete: Cascade)
@@ -666,10 +668,13 @@ model Notification {
   isRead    Boolean  @default(false)
   readAt    DateTime?
   dedupeKey String?  @unique
+  // آپدیت ۲۶ — گروه مرتبط با اعلان گروهی («دوره - گروه» در صندوق هنرجو)
+  groupId   Int?
   createdAt DateTime @default(now())
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, isRead, createdAt])
+  @@index([groupId])
 }
 
 // ---------- Audit Log تغییرات مدیریتی ----------
@@ -1045,6 +1050,8 @@ model CompetitionScore {
   studentId     Int
   judgmentId    Int?     @unique
   courseId      Int?
+  // آپدیت ۲۶ — گروه امتیاز مسابقه؛ از گروه مسابقه یا ثبت‌نام هنرجو در همان دوره
+  groupId       Int?
   score         Float    @default(0)
   maxScore      Float    @default(0)
   monthKey      String
@@ -1062,6 +1069,8 @@ model CompetitionScore {
   @@index([studentId, isActive])
   @@index([monthKey, isActive])
   @@index([courseId, isActive])
+  @@index([groupId, studentId])
+  @@index([groupId, isActive])
 }
 
 // ---------- تاریخچه تغییرات مسابقه ----------

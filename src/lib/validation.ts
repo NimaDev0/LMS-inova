@@ -1125,6 +1125,37 @@ export const deactivationInputSchema = z.object({
 
 export type DeactivationInput = z.infer<typeof deactivationInputSchema>;
 
+// ---------- آپدیت ۲۶: اعلان به گروه ----------
+export const GROUP_NOTIFICATION_TYPE = "GROUP_ANNOUNCEMENT";
+export const GROUP_NOTIFICATION_TITLE_MAX = 120;
+export const GROUP_NOTIFICATION_BODY_MAX = 1000;
+
+/** ورودی فرم اعلان گروهی — عنوان و متن اجباری و محدود به طول مشخص */
+export const groupNotificationSchema = z.object({
+  courseId: z
+    .number({ invalid_type_error: "دوره انتخاب‌شده معتبر نیست" })
+    .int("دوره انتخاب‌شده معتبر نیست")
+    .positive("دوره انتخاب‌شده معتبر نیست"),
+  groupIds: z
+    .array(z.number().int().positive(), { invalid_type_error: "گروه انتخاب‌شده معتبر نیست" })
+    .min(1, "حداقل یک گروه را انتخاب کنید.")
+    .max(100, "تعداد گروه‌های انتخاب‌شده بیش از حد مجاز است."),
+  title: z
+    .string()
+    .trim()
+    .min(3, "عنوان اعلان حداقل ۳ کاراکتر است")
+    .max(GROUP_NOTIFICATION_TITLE_MAX, `عنوان اعلان حداکثر ${GROUP_NOTIFICATION_TITLE_MAX} کاراکتر است`),
+  body: z
+    .string()
+    .trim()
+    .min(1, "متن اعلان را وارد کنید")
+    .max(GROUP_NOTIFICATION_BODY_MAX, `متن اعلان حداکثر ${GROUP_NOTIFICATION_BODY_MAX} کاراکتر است`),
+  requestId: z
+    .string()
+    .trim()
+    .uuid("درخواست ارسال معتبر نیست؛ صفحه را دوباره باز کنید."),
+});
+
 /** تنظیمات قابل تغییر مسابقه پس از شروع (فقط ادمین) */
 export const competitionScheduleChangeSchema = z.object({
   startsAt: z.date({ invalid_type_error: "زمان شروع نامعتبر است" }),

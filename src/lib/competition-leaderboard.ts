@@ -58,6 +58,9 @@ export interface CompetitionJudgmentSource {
   studentName: string;
   username: string;
   avatarKey: string | null;
+  /** آپدیت ۲۶ — گروه مسابقه یا گروه ثبت‌نام هنرجو در همان دوره */
+  courseId?: number | null;
+  groupId?: number | null;
 }
 
 export interface CompetitionHistoryRow {
@@ -121,27 +124,53 @@ async function readJudgmentSnapshotFromDb(): Promise<CompetitionJudgmentSource[]
   });
   if (rows.length === 0) return [];
 
-  // نام و تصویر هنرجو و عنوان مسابقه در کوئری جداگانه خوانده می‌شود
+  // نام و تصویر هنرجو و عنوان/دوره/گروه مسابقه در کوئری جداگانه خوانده می‌شود
   // (CompetitionJudgment رابطه مستقیم با User ندارد)
-  const [students, competitions] = await Promise.all([
+  const studentIds = Array.from(new Set(rows.map((row) => row.studentId)));
+  const competitions = await db.competition.findMany({
+    where: { id: { in: Array.from(new Set(rows.map((row) => row.competitionId))) } },
+    select: { id: true, title: true, courseId: true, groupId: true },
+  });
+  const courseIds = Array.from(
+    new Set(
+      competitions
+        .map((competition) => competition.courseId)
+        .filter((value): value is number => value !== null)
+    )
+  );
+  const [students, enrollments] = await Promise.all([
     db.user.findMany({
-      where: { id: { in: Array.from(new Set(rows.map((row) => row.studentId))) } },
+      where: { id: { in: studentIds } },
       select: { id: true, fullName: true, username: true, avatarKey: true },
     }),
-    db.competition.findMany({
-      where: { id: { in: Array.from(new Set(rows.map((row) => row.competitionId))) } },
-      select: { id: true, title: true },
-    }),
+    courseIds.length > 0
+      ? db.courseEnrollment.findMany({
+          where: { courseId: { in: courseIds }, studentId: { in: studentIds } },
+          select: { studentId: true, courseId: true, groupId: true },
+        })
+      : Promise.resolve([]),
   ]);
   const studentById = new Map(students.map((student) => [student.id, student]));
-  const titleById = new Map(competitions.map((competition) => [competition.id, competition.title]));
+  const competitionById = new Map(competitions.map((competition) => [competition.id, competition]));
+  const enrollmentGroup = new Map<string, number>();
+  for (const row of enrollments) {
+    if (row.groupId !== null) {
+      enrollmentGroup.set(`${row.studentId}:${row.courseId}`, row.groupId);
+    }
+  }
 
   return rows.map((row) => {
     const student = studentById.get(row.studentId);
+    const competition = competitionById.get(row.competitionId) ?? null;
+    const courseId = competition?.courseId ?? null;
+    // آپدیت ۲۶ — همان قاعده ثبت امتیاز: گروه مسابقه، وگرنه گروه ثبت‌نام هنرجو
+    const groupId =
+      competition?.groupId ??
+      (courseId !== null ? enrollmentGroup.get(`${row.studentId}:${courseId}`) ?? null : null);
     return {
       id: row.id,
       competitionId: row.competitionId,
-      competitionTitle: titleById.get(row.competitionId) ?? "مسابقه",
+      competitionTitle: competition?.title ?? "مسابقه",
       studentId: row.studentId,
       score: row.score,
       maxScore: row.maxScore,
@@ -150,6 +179,8 @@ async function readJudgmentSnapshotFromDb(): Promise<CompetitionJudgmentSource[]
       studentName: student?.fullName ?? "هنرجو",
       username: student?.username ?? "",
       avatarKey: student?.avatarKey ?? null,
+      courseId,
+      groupId,
     };
   });
 }
@@ -192,15 +223,24 @@ export function filterCompetitionJudgments(
     studentIds?: number[];
     from?: Date;
     to?: Date;
+    groupIds?: number[];
   } = {}
 ): CompetitionJudgmentSource[] {
   // اولویت competitionIds همان رفتار قبلی کوئری است (در صورت وجود، competitionId نادیده گرفته می‌شد)
   const competitionId = filter.competitionIds ? null : filter.competitionId ?? null;
   const competitionIdSet = filter.competitionIds ? new Set(filter.competitionIds) : null;
   const studentIdSet = filter.studentIds ? new Set(filter.studentIds) : null;
+  const groupIdSet = filter.groupIds ? new Set(filter.groupIds) : null;
   const from = filter.from ? filter.from.getTime() : null;
   const to = filter.to ? filter.to.getTime() : null;
-  if (competitionId === null && !competitionIdSet && !studentIdSet && from === null && to === null) {
+  if (
+    competitionId === null &&
+    !competitionIdSet &&
+    !studentIdSet &&
+    !groupIdSet &&
+    from === null &&
+    to === null
+  ) {
     return rows;
   }
 
@@ -208,6 +248,7 @@ export function filterCompetitionJudgments(
     if (competitionId !== null && row.competitionId !== competitionId) return false;
     if (competitionIdSet && !competitionIdSet.has(row.competitionId)) return false;
     if (studentIdSet && !studentIdSet.has(row.studentId)) return false;
+    if (groupIdSet && (row.groupId == null || !groupIdSet.has(row.groupId))) return false;
     const judgedAt = row.judgedAt.getTime();
     if (from !== null && judgedAt < from) return false;
     if (to !== null && judgedAt > to) return false;
@@ -222,6 +263,7 @@ export async function loadCompetitionJudgments(filter: {
   studentIds?: number[];
   from?: Date;
   to?: Date;
+  groupIds?: number[];
 } = {}): Promise<CompetitionJudgmentSource[]> {
   const rows = await loadJudgmentSnapshot();
   return filterCompetitionJudgments(rows, filter);
@@ -324,8 +366,13 @@ export async function computeCompetitionLeaderboard(options: {
   search?: string;
   from?: Date;
   to?: Date;
+  groupIds?: number[];
 } = {}): Promise<CompetitionLeaderboardEntry[]> {
-  const rows = await loadCompetitionJudgments({ from: options.from, to: options.to });
+  const rows = await loadCompetitionJudgments({
+    from: options.from,
+    to: options.to,
+    groupIds: options.groupIds,
+  });
   const ranking = buildOverallLeaderboard(rows);
   const search = options.search?.trim();
   if (!search) return ranking;
@@ -341,7 +388,8 @@ export async function computeCompetitionLeaderboard(options: {
  */
 export async function computeCompetitionResults(
   competitionId: number,
-  knownCompetition?: { id: number; title: string; maxScore: number; isArchived: boolean } | null
+  knownCompetition?: { id: number; title: string; maxScore: number; isArchived: boolean } | null,
+  options: { groupIds?: number[] } = {}
 ): Promise<{
   competition: { id: number; title: string; maxScore: number; isArchived: boolean } | null;
   rows: CompetitionResultRow[];
@@ -355,7 +403,10 @@ export async function computeCompetitionResults(
         });
   if (!competition) return { competition: null, rows: [] };
 
-  const rows = await loadCompetitionJudgments({ competitionId });
+  const rows = await loadCompetitionJudgments({
+    competitionId,
+    groupIds: options.groupIds,
+  });
   const sorted = [...rows].sort(
     (a, b) =>
       b.score - a.score ||
