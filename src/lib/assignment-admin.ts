@@ -53,6 +53,8 @@ export interface ManagedAssignmentWhereInput {
  */
 export function buildManagedAssignmentWhere(input: {
   courseIds: number[];
+  /** دامنه گروه مدرس؛ برای ادمین خالی می‌ماند */
+  groupIds?: number[] | null;
   q?: string;
   courseId?: number | null;
   status: ManagedAssignmentStatus;
@@ -66,6 +68,9 @@ export function buildManagedAssignmentWhere(input: {
   const and: Prisma.AssignmentWhereInput[] = [];
   if (courseId) and.push({ courseId });
   else and.push({ courseId: { in: input.courseIds } });
+  if (input.groupIds && input.groupIds.length > 0) {
+    and.push({ groupId: { in: input.groupIds } });
+  }
   if (q) {
     and.push({ OR: [{ title: { contains: q } }, { description: { contains: q } }] });
   }

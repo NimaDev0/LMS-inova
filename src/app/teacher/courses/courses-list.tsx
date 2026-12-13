@@ -77,6 +77,14 @@ export function TeacherCoursesList({ initial }: { initial: CourseChunk<CourseLis
                     <h2 className="min-w-0 break-words text-[15px] font-bold leading-snug text-foreground sm:text-base">
                       {course.title}
                     </h2>
+                    {course.groupCodes.map((code) => (
+                      <span
+                        key={code}
+                        className="rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700"
+                      >
+                        {code}
+                      </span>
+                    ))}
                     <ActiveBadge isActive={course.isActive} />
                   </div>
                   {course.description ? (

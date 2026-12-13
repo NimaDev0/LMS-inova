@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ArrowRight, CalendarCheck, ChevronLeft, History, Users } from "lucide-react";
 import { requireTeacher } from "@/lib/guards";
 import { db } from "@/lib/db";
+import { getTeacherCourseGroupIds } from "@/lib/course-groups";
 import { sweepExpiredSessions } from "@/lib/attendance";
 import { ATTENDANCE_STATUS_LABELS } from "@/lib/validation";
 import { AttendanceSessionStatusBadge } from "@/components/attendance/status-badge";
@@ -48,24 +49,29 @@ export default async function TeacherCourseAttendancePage({
   const courseId = Number(rawCourseId);
   if (!Number.isInteger(courseId) || courseId <= 0) notFound();
 
-  // کنترل دسترسی سرور: فقط دوره‌های تخصیص‌یافته به این مدرس
-  const assigned = await db.teacherCourse.findUnique({
-    where: { teacherId_courseId: { teacherId: teacher.id, courseId } },
-    select: { course: { select: { id: true, title: true } } },
-  });
+  // کنترل دسترسی سرور: فقط گروه‌های تخصیص‌یافته به این مدرس در همین دوره
+  const groupIds = await getTeacherCourseGroupIds(teacher.id, courseId);
+  const assigned =
+    groupIds.length > 0
+      ? await db.course.findUnique({
+          where: { id: courseId },
+          select: { id: true, title: true, groups: { where: { id: { in: groupIds } }, select: { code: true } } },
+        })
+      : null;
   if (!assigned) notFound();
 
-  const course = assigned.course;
+  const course = assigned;
   const query = await searchParams;
   const sessionStatus = parseSessionStatusFilter(query.status);
 
   const [sessions, counts] = await Promise.all([
     listCourseSessions({
       courseId,
+      groupIds,
       status: sessionStatus,
       page: parseServerPage(query.page),
     }),
-    getCourseAttendanceCounts(courseId),
+    getCourseAttendanceCounts(courseId, groupIds),
   ]);
 
   return (
@@ -82,7 +88,12 @@ export default async function TeacherCourseAttendancePage({
           <CalendarCheck className="size-6 shrink-0 text-violet-500" />
           حضور و غیاب دوره
         </h1>
-        <p className="break-words text-sm font-semibold text-slate-600">{course.title}</p>
+        <p className="break-words text-sm font-semibold text-slate-600">
+          {course.title}
+          {assigned.groups.length > 0
+            ? ` — گروه ${assigned.groups.map((group) => group.code).join("، ")}`
+            : ""}
+        </p>
       </header>
 
       <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">

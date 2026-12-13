@@ -25,6 +25,8 @@ export interface ReportFilters {
   courseIds: number[];
   courseId?: number | null;
   monthKey?: string | null;
+  /** دامنه گروه — برای مدرس اجباری، برای ادمین اختیاری */
+  groupIds?: number[] | null;
 }
 
 export interface ReportStudentRow {
@@ -128,14 +130,25 @@ export async function buildReportOverview(filters: ReportFilters): Promise<Repor
     ? { firstSubmittedAt: { gte: range.gte, lt: range.lt } }
     : {};
 
+  const groupIds = filters.groupIds && filters.groupIds.length > 0 ? filters.groupIds : null;
   const scoreWhere: Prisma.StudentScoreWhereInput = {
     courseId: { in: ids },
     isActive: true,
     ...(monthKey ? { monthKey } : {}),
+    ...(groupIds ? { groupId: { in: groupIds } } : {}),
   };
   const submissionWhere: Prisma.SubmissionWhereInput = {
-    assignment: { courseId: { in: ids }, isArchived: false },
+    assignment: {
+      courseId: { in: ids },
+      isArchived: false,
+      ...(groupIds ? { groupId: { in: groupIds } } : {}),
+    },
     ...monthWhere,
+  };
+  const assignmentWhere: Prisma.AssignmentWhereInput = {
+    courseId: { in: ids },
+    isArchived: false,
+    ...(groupIds ? { groupId: { in: groupIds } } : {}),
   };
 
   const [
@@ -157,11 +170,11 @@ export async function buildReportOverview(filters: ReportFilters): Promise<Repor
     }),
     db.assignment.groupBy({
       by: ["courseId"],
-      where: { courseId: { in: ids }, isArchived: false },
+      where: assignmentWhere,
       _count: { _all: true },
     }),
     db.assignment.findMany({
-      where: { courseId: { in: ids }, isArchived: false },
+      where: assignmentWhere,
       select: { id: true, courseId: true },
     }),
     db.submission.groupBy({
@@ -175,12 +188,14 @@ export async function buildReportOverview(filters: ReportFilters): Promise<Repor
       select: { studentId: true, courseId: true, score: true, maxScore: true, monthKey: true },
     }),
     db.teacherCourse.findMany({
-      where: { courseId: { in: ids } },
+      where: { courseId: { in: ids }, ...(groupIds ? { groupId: { in: groupIds } } : {}) },
       select: { courseId: true, teacher: { select: { fullName: true } } },
     }),
     getPassPercent(),
     getRanks(),
-    db.courseEnrollment.count({ where: { courseId: { in: ids } } }),
+    db.courseEnrollment.count({
+      where: { courseId: { in: ids }, ...(groupIds ? { groupId: { in: groupIds } } : {}) },
+    }),
   ]);
 
   const courseTitleById = new Map(courses.map((course) => [course.id, course.title]));
@@ -426,11 +441,15 @@ async function courseTitleMap(courseIds: number[]): Promise<Map<number, string>>
 
 function pairWhere(input: {
   courseIds: number[];
+  groupIds?: number[] | null;
   q?: string;
 }): Prisma.CourseEnrollmentWhereInput {
   const q = input.q?.trim();
   return {
     courseId: { in: input.courseIds },
+    ...(input.groupIds && input.groupIds.length > 0
+      ? { groupId: { in: input.groupIds } }
+      : {}),
     ...(q ? { student: { fullName: { contains: q } } } : {}),
   };
 }
@@ -456,11 +475,12 @@ export async function listReportStudents(input: {
   courseIds: number[];
   courseId?: number | null;
   monthKey?: string | null;
+  groupIds?: number[] | null;
   q?: string;
   page?: number;
 }): Promise<ReportStudentPage> {
   const courseIds = scopedCourseIds(input);
-  const where = pairWhere({ courseIds, q: input.q });
+  const where = pairWhere({ courseIds, groupIds: input.groupIds, q: input.q });
 
   const total = await db.courseEnrollment.count({ where });
   const totalPages = serverTotalPages(total, REPORT_STUDENT_PAGE_SIZE);
@@ -496,7 +516,7 @@ export async function listReportStudents(input: {
 async function listAllStudentRows(filters: ReportFilters): Promise<ReportStudentRow[]> {
   const courseIds = scopedCourseIds(filters);
   const pairs = await db.courseEnrollment.findMany({
-    where: pairWhere({ courseIds }),
+    where: pairWhere({ courseIds, groupIds: filters.groupIds }),
     orderBy: [{ student: { fullName: "asc" } }, { courseId: "asc" }],
     select: PAIR_SELECT,
   });

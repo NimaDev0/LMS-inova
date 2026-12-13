@@ -2,13 +2,10 @@ import type { Prisma } from "@prisma/client";
 import { requireUserApi } from "@/lib/guards";
 import { jsonError } from "@/lib/http";
 import { getManagedCourseIds } from "@/lib/assignments";
+import { getTeacherGroupPairs } from "@/lib/course-groups";
 import { db } from "@/lib/db";
 import { buildXlsx, type SheetRow } from "@/lib/excel";
-import {
-  ATTENDANCE_STATUS_LABELS,
-  ATTENDANCE_STATUSES,
-  isAttendanceStatus,
-} from "@/lib/validation";
+import { ATTENDANCE_STATUS_LABELS, isAttendanceStatus } from "@/lib/validation";
 import { formatJalaliDate, formatJalaliDateTime } from "@/lib/utils";
 
 export const runtime = "nodejs";
@@ -25,10 +22,17 @@ function parseDate(value: string | null): Date | null {
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
+function positiveInt(value: string | null): number | null {
+  if (value === null) return null;
+  const parsed = Number(value);
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : null;
+}
+
 /**
  * خروجی Excel گزارش حضور و غیاب
- * ادمین: همه دوره‌ها | مدرس: فقط دوره‌های اختصاص‌یافته | هنرجو: بدون دسترسی
- * هیچ درصد یا امتیاز حضوری محاسبه نمی‌شود؛ فقط وضعیت‌ها و زمان ثبت.
+ * ادمین: همه دوره‌ها یا «دوره + گروه» انتخاب‌شده
+ * مدرس: فقط گروه‌های تخصیص‌یافته؛ انتخاب گروه الزامی است
+ * هنرجو: بدون دسترسی
  */
 export async function GET(request: Request) {
   const user = await requireUserApi();
@@ -38,11 +42,72 @@ export async function GET(request: Request) {
   }
 
   const url = new URL(request.url);
-  const allowedCourseIds = await getManagedCourseIds(user);
 
-  const courseIdRaw = Number(url.searchParams.get("courseId"));
-  const courseId =
-    Number.isInteger(courseIdRaw) && courseIdRaw > 0 ? courseIdRaw : null;
+  const courseIdRaw = url.searchParams.get("courseId");
+  const courseIdParsed = positiveInt(courseIdRaw);
+  if (courseIdRaw !== null && courseIdRaw !== "" && courseIdParsed === null) {
+    return jsonError("شناسه دوره نامعتبر است.", 400);
+  }
+  let courseId = courseIdParsed;
+
+  const groupIdRaw = url.searchParams.get("groupId");
+  const groupIdParsed = positiveInt(groupIdRaw);
+  if (groupIdRaw !== null && groupIdRaw !== "" && groupIdParsed === null) {
+    return jsonError("شناسه گروه نامعتبر است.", 400);
+  }
+  const groupId = groupIdParsed;
+
+  let allowedCourseIds: number[];
+  let scopedGroupIds: number[];
+  let groupLabel: string | null = null;
+
+  if (user.role === "TEACHER") {
+    // دامنه مرکزی مدرس: فقط جفت‌های «دوره + گروه» تخصیص‌یافته
+    const pairs = await getTeacherGroupPairs(user.id);
+    allowedCourseIds = [...new Set(pairs.map((pair) => pair.courseId))];
+    const allowedGroupIds = [...new Set(pairs.map((pair) => pair.groupId))];
+
+    if (groupId === null) {
+      return jsonError("برای دریافت گزارش، انتخاب گروه الزامی است.", 400);
+    }
+    if (!allowedGroupIds.includes(groupId)) {
+      return jsonError("شما به گزارش این گروه دسترسی ندارید.", 403);
+    }
+    if (courseId !== null && !allowedCourseIds.includes(courseId)) {
+      return jsonError("شما به گزارش این دوره دسترسی ندارید.", 403);
+    }
+    const pair = pairs.find((item) => item.groupId === groupId)!;
+    if (courseId !== null && pair.courseId !== courseId) {
+      return jsonError("این گروه به دوره انتخاب‌شده تعلق ندارد.", 400);
+    }
+    courseId = courseId ?? pair.courseId;
+    scopedGroupIds = [groupId];
+    groupLabel = `${pair.courseTitle} - ${pair.code}`;
+  } else {
+    allowedCourseIds = await getManagedCourseIds(user);
+
+    if (groupId !== null) {
+      const group = await db.courseGroup.findUnique({
+        where: { id: groupId },
+        select: { id: true, courseId: true, code: true, course: { select: { title: true } } },
+      });
+      if (!group) return jsonError("گروه موردنظر پیدا نشد.", 404);
+      if (courseId !== null && group.courseId !== courseId) {
+        return jsonError("این گروه به دوره انتخاب‌شده تعلق ندارد.", 400);
+      }
+      courseId = courseId ?? group.courseId;
+      scopedGroupIds = [group.id];
+      groupLabel = `${group.course.title} - ${group.code}`;
+    } else {
+      // بدون انتخاب گروه: همه گروه‌های دوره(ها) — رفتار قبلی، اما از گروه ادمین
+      const groups = await db.courseGroup.findMany({
+        where: { courseId: { in: allowedCourseIds } },
+        select: { id: true },
+      });
+      scopedGroupIds = groups.map((group) => group.id);
+    }
+  }
+
   if (courseId !== null && !allowedCourseIds.includes(courseId)) {
     return jsonError("شما به گزارش این دوره دسترسی ندارید.", 403);
   }
@@ -65,6 +130,8 @@ export async function GET(request: Request) {
   const where: Prisma.AttendanceRecordWhereInput = {
     ...(status ? { status } : {}),
     ...(studentId ? { studentId } : {}),
+    // دامنه گروهی همیشه اعمال می‌شود؛ رکوردهای بدون گروه در محدوده نمی‌آیند
+    groupId: { in: scopedGroupIds },
     attendanceSession: {
       courseId: courseId ?? { in: allowedCourseIds },
       ...(sessionId ? { sessionId } : {}),
@@ -89,6 +156,7 @@ export async function GET(request: Request) {
       recordedAt: true,
       student: { select: { fullName: true } },
       course: { select: { title: true } },
+      group: { select: { code: true } },
       attendanceSession: {
         select: {
           startedAt: true,
@@ -101,7 +169,7 @@ export async function GET(request: Request) {
   const rows: SheetRow[] = [
     [
       "نام و نام خانوادگی هنرجو",
-      "دوره",
+      "دوره - گروه",
       "شماره جلسه",
       "عنوان جلسه",
       "تاریخ جلسه",
@@ -111,7 +179,9 @@ export async function GET(request: Request) {
     ],
     ...records.map((record) => [
       record.student.fullName,
-      record.course.title,
+      record.group?.code
+        ? `${record.course.title} - ${record.group.code}`
+        : record.course.title,
       record.attendanceSession.session.sortOrder + 1,
       record.attendanceSession.session.title,
       record.attendanceSession.startedAt
@@ -136,6 +206,7 @@ export async function GET(request: Request) {
 
   const summaryRows: SheetRow[] = [
     ["شاخص", "مقدار"],
+    ["دوره - گروه", groupLabel ?? "همه گروه‌های در دسترس"],
     ["تعداد ردیف گزارش", records.length],
     ["حاضر", counts.PRESENT],
     ["غایب", counts.ABSENT],
@@ -150,15 +221,17 @@ export async function GET(request: Request) {
   ]);
 
   const stamp = new Date().toISOString().slice(0, 10);
-  const fileName = `inova-attendance-${stamp}.xlsx`;
+  const groupSuffix = groupLabel ? `-${groupLabel}` : "";
+  const displayName = `حضور-غیاب${groupSuffix}-${stamp}`.replace(/[\\/:*?"<>|]+/g, "-");
+  const asciiFallback = `inova-attendance${groupId ? `-group-${groupId}` : ""}-${stamp}.xlsx`;
 
   return new Response(new Uint8Array(buffer), {
     status: 200,
     headers: {
       "Content-Type":
         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-      "Content-Disposition": `attachment; filename="${fileName}"; filename*=UTF-8''${encodeURIComponent(
-        fileName
+      "Content-Disposition": `attachment; filename="${asciiFallback}"; filename*=UTF-8''${encodeURIComponent(
+        `${displayName}.xlsx`
       )}`,
       "Cache-Control": "private, no-store",
       "Content-Length": String(buffer.length),

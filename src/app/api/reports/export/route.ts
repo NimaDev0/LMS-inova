@@ -1,6 +1,8 @@
 import { requireUserApi } from "@/lib/guards";
+import { db } from "@/lib/db";
 import { jsonError } from "@/lib/http";
 import { getManagedCourseIds } from "@/lib/assignments";
+import { getTeacherGroupPairs } from "@/lib/course-groups";
 import { buildReport } from "@/lib/reports";
 import { buildXlsx, type SheetRow } from "@/lib/excel";
 import { formatMonthKeyFa } from "@/lib/validation";
@@ -21,10 +23,32 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const courseIdRaw = url.searchParams.get("courseId");
   const courseId = courseIdRaw ? Number(courseIdRaw) : null;
+  const groupIdRaw = url.searchParams.get("groupId");
+  const groupId = groupIdRaw ? Number(groupIdRaw) : null;
+  if (groupIdRaw && (!Number.isInteger(groupId) || (groupId ?? 0) <= 0)) {
+    return jsonError("شناسه گروه نامعتبر است.", 400);
+  }
   const monthRaw = url.searchParams.get("month");
   const monthKey = monthRaw && /^\d{4}-\d{2}$/.test(monthRaw) ? monthRaw : null;
 
-  const allowedCourseIds = await getManagedCourseIds(user);
+  let allowedCourseIds = await getManagedCourseIds(user);
+  let groupIds: number[] | null = null;
+
+  if (user.role === "TEACHER") {
+    // دامنه مدرس فقط گروه‌های تخصیص‌یافته؛ گروه خارج از دامنه = ۴۰۳
+    const pairs = await getTeacherGroupPairs(user.id);
+    allowedCourseIds = [...new Set(pairs.map((pair) => pair.courseId))];
+    const allowedGroupIds = pairs.map((pair) => pair.groupId);
+    if (groupId !== null && !allowedGroupIds.includes(groupId)) {
+      return jsonError("شما به گزارش این گروه دسترسی ندارید.", 403);
+    }
+    groupIds = groupId !== null ? [groupId] : allowedGroupIds;
+  } else if (groupId !== null) {
+    const group = await db.courseGroup.findUnique({ where: { id: groupId }, select: { id: true } });
+    if (!group) return jsonError("گروه موردنظر پیدا نشد.", 404);
+    groupIds = [groupId];
+  }
+
   if (courseId !== null && !allowedCourseIds.includes(courseId)) {
     return jsonError("شما به گزارش این دوره دسترسی ندارید.", 403);
   }
@@ -33,6 +57,7 @@ export async function GET(request: Request) {
     courseIds: allowedCourseIds,
     courseId,
     monthKey,
+    groupIds,
   });
 
   const periodLabel = monthKey ? formatMonthKeyFa(monthKey) : "کل دوره";

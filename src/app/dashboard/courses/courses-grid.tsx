@@ -70,6 +70,7 @@ export function StudentCoursesGrid({ initial }: { initial: CourseChunk<StudentCo
               description: course.description,
               coverImage: course.coverImage,
               sessionsCount: course.sessionCount,
+              groupCode: course.groupCode,
             }}
           />
         ))}

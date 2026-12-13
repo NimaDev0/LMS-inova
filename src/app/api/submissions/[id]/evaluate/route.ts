@@ -41,13 +41,20 @@ export async function POST(
     where: { id: submissionId },
     include: {
       assignment: {
-        select: { id: true, title: true, courseId: true, maxScore: true, isArchived: true },
+        select: {
+          id: true,
+          title: true,
+          courseId: true,
+          groupId: true,
+          maxScore: true,
+          isArchived: true,
+        },
       },
       student: { select: { fullName: true } },
     },
   });
   if (!submission) return jsonError("پاسخ موردنظر پیدا نشد.", 404);
-  if (!(await canManageCourse(user, submission.assignment.courseId))) {
+  if (!(await canManageCourse(user, submission.assignment.courseId, submission.assignment.groupId))) {
     return jsonError("شما اجازه ارزیابی این پاسخ را ندارید.", 403);
   }
   if (submission.assignment.isArchived) {

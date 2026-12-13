@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { db } from "@/lib/db";
 import { requireTeacher } from "@/lib/guards";
-import { getManagedCourseIds } from "@/lib/assignments";
+import { getTeacherGroupIds } from "@/lib/course-groups";
 import {
   buildManagedAssignmentWhere,
   getAssignmentSummary,
@@ -40,7 +40,14 @@ export default async function TeacherAssignmentsPage({
 }) {
   const teacher = await requireTeacher();
   const params = await searchParams;
-  const courseIds = await getManagedCourseIds(teacher);
+  const groupIds = await getTeacherGroupIds(teacher.id);
+  const groupRows = groupIds.length
+    ? await db.courseGroup.findMany({
+        where: { id: { in: groupIds } },
+        select: { id: true, courseId: true },
+      })
+    : [];
+  const courseIds = [...new Set(groupRows.map((group) => group.courseId))];
 
   const courses = await db.course.findMany({
     where: { id: { in: courseIds } },
@@ -55,13 +62,13 @@ export default async function TeacherAssignmentsPage({
   const status = parseManagedAssignmentStatus(params.status);
 
   // محدوده دوره‌ها در سرور اعمال می‌شود؛ درخواست دستکاری‌شده به دوره دیگر دسترسی ندارد.
-  const where = buildManagedAssignmentWhere({ courseIds, q, courseId, status });
+  const where = buildManagedAssignmentWhere({ courseIds, groupIds, q, courseId, status });
 
   const [list, summary, average] = await Promise.all([
     listManagedAssignments({ where: where.list, page: parseAssignmentPage(params.page) }),
     getAssignmentSummary({ base: where.base }),
     db.studentScore.aggregate({
-      where: { courseId: { in: courseIds }, isActive: true },
+      where: { courseId: { in: courseIds }, groupId: { in: groupIds }, isActive: true },
       _avg: { score: true },
     }),
   ]);

@@ -241,6 +241,28 @@ export const courseSchema = z.object({
   isActive: z.boolean(),
 });
 
+// ---------- گروه‌های دوره (ترم‌ها) ----------
+// حرف A-Z الزامی است و ترم اختیاری؛ code از ترکیب آن‌ها ساخته می‌شود (A، A1، B2).
+export const GROUP_LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+
+export const courseGroupSchema = z.object({
+  letter: z
+    .string()
+    .trim()
+    .transform((value) => value.toUpperCase())
+    .pipe(
+      z
+        .string()
+        .regex(/^[A-Z]$/, "حرف گروه باید یک حرف انگلیسی A تا Z باشد")
+    ),
+  term: z
+    .number({ invalid_type_error: "شماره ترم باید عدد باشد" })
+    .int("شماره ترم باید عدد صحیح باشد")
+    .min(1, "شماره ترم حداقل ۱ است")
+    .max(99, "شماره ترم حداکثر ۹۹ است")
+    .nullable(),
+});
+
 export const sessionSchema = z.object({
   title: z
     .string()

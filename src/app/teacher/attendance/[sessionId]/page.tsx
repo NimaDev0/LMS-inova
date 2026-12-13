@@ -56,9 +56,13 @@ export default async function TeacherAttendanceSessionPage({
   });
   if (!attendance) notFound();
 
-  // کنترل دسترسی سرور: مدرس فقط دوره‌های اختصاص‌یافته
-  const assigned = await db.teacherCourse.findUnique({
-    where: { teacherId_courseId: { teacherId: teacher.id, courseId: attendance.courseId } },
+  // کنترل دسترسی سرور: مدرس فقط گروه تخصیص‌یافته (و برای داده قدیمی بدون گروه، سطح دوره)
+  const assigned = await db.teacherCourse.findFirst({
+    where: {
+      teacherId: teacher.id,
+      courseId: attendance.courseId,
+      ...(attendance.groupId ? { groupId: attendance.groupId } : {}),
+    },
     select: { id: true },
   });
   if (!assigned) notFound();
@@ -79,7 +83,10 @@ export default async function TeacherAttendanceSessionPage({
       },
     }),
     db.courseEnrollment.findMany({
-      where: { courseId: attendance.courseId },
+      where: {
+        courseId: attendance.courseId,
+        ...(attendance.groupId ? { groupId: attendance.groupId } : {}),
+      },
       orderBy: { student: { fullName: "asc" } },
       select: { student: { select: { id: true, fullName: true } } },
     }),
@@ -199,7 +206,9 @@ export default async function TeacherAttendanceSessionPage({
             </span>
             <Button asChild variant="outline" size="sm" className="ms-auto">
               <Link
-                href={`/api/attendance/export?sessionId=${sessionId}`}
+                href={`/api/attendance/export?sessionId=${sessionId}${
+                  attendance.groupId ? `&groupId=${attendance.groupId}` : ""
+                }`}
                 prefetch={false}
               >
                 <Download />

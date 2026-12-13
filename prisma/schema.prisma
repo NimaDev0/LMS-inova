@@ -93,6 +93,7 @@ model Course {
   isActive    Boolean            @default(true)
   createdAt   DateTime           @default(now())
   updatedAt   DateTime           @updatedAt
+  groups      CourseGroup[]
   sessions    Session[]
   enrollments CourseEnrollment[]
   messages    Message[]
@@ -113,19 +114,56 @@ model Course {
   @@index([isActive])
 }
 
+// ---------- گروه‌های یک دوره (ترم‌ها) ----------
+// عنوان/توضیحات/کاور مشترک است؛ بقیه داده‌ها به همین گروه وصل می‌شوند.
+// code = letter + term اختیاری (A، A1، B2، ...) و در هر دوره یکتاست.
+
+model CourseGroup {
+  id        Int      @id @default(autoincrement())
+  courseId  Int
+  letter    String
+  term      Int?
+  code      String
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  sessions           Session[]
+  enrollments        CourseEnrollment[]
+  assignments        Assignment[]
+  studentScores      StudentScore[]
+  scoreHistories     ScoreHistory[]
+  attendanceSessions AttendanceSession[]
+  attendanceRecords  AttendanceRecord[]
+  scheduleSlots      ScheduleSlot[]
+  teacherCourses     TeacherCourse[]
+  competitions       Competition[]
+
+  @@unique([courseId, code])
+  @@index([courseId, isActive])
+  @@index([courseId, letter, term])
+}
+
 // ---------- اختصاص دوره به دانشجو (چند به چند) ----------
+// هر (دانشجو، دوره) فقط یک ردیف دارد؛ هنگام انتقال ترم، groupId همین ردیف
+// به‌روزرسانی می‌شود و سوابق گروه قبلی در Attendance/Score حفظ می‌ماند.
 
 model CourseEnrollment {
   id        Int      @id @default(autoincrement())
   studentId Int
   courseId  Int
+  groupId   Int?
   createdAt DateTime @default(now())
-  student   User     @relation(fields: [studentId], references: [id], onDelete: Cascade)
-  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  student   User        @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  course    Course      @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  group     CourseGroup? @relation(fields: [groupId], references: [id], onDelete: SetNull)
 
   @@unique([studentId, courseId])
   @@index([courseId])
   @@index([studentId])
+  @@index([groupId, studentId])
 }
 
 // ---------- جلسات دوره ----------
@@ -133,6 +171,7 @@ model CourseEnrollment {
 model Session {
   id           Int      @id @default(autoincrement())
   courseId     Int
+  groupId      Int?
   title        String
   description  String   @default("")
   category     String? // آپدیت ۱۹ — دسته‌بندی جلسه برای مرتب‌سازی محتوا
@@ -141,6 +180,7 @@ model Session {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
   course       Course    @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  group        CourseGroup? @relation(fields: [groupId], references: [id], onDelete: Cascade)
   createdBy    User?     @relation(fields: [createdById], references: [id], onDelete: SetNull)
   materials    Material[]
   messages     Message[]
@@ -148,6 +188,7 @@ model Session {
   attendance   AttendanceSession?
 
   @@index([courseId, sortOrder])
+  @@index([groupId, sortOrder])
   @@index([createdById])
   @@index([category])
 }
@@ -206,12 +247,15 @@ model TeacherCourse {
   id        Int      @id @default(autoincrement())
   teacherId Int
   courseId  Int
+  groupId   Int?
   createdAt DateTime @default(now())
-  teacher   User     @relation(fields: [teacherId], references: [id], onDelete: Cascade)
-  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  teacher   User        @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  course    Course      @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  group     CourseGroup? @relation(fields: [groupId], references: [id], onDelete: Cascade)
 
-  @@unique([teacherId, courseId])
+  @@unique([teacherId, groupId])
   @@index([courseId])
+  @@index([groupId])
   @@index([teacherId])
 }
 
@@ -313,6 +357,7 @@ model AuthSession {
 model Assignment {
   id           Int       @id @default(autoincrement())
   courseId     Int
+  groupId      Int?
   title        String
   description  String    @default("")
   maxScore     Float
@@ -330,6 +375,7 @@ model Assignment {
   updatedAt    DateTime  @updatedAt
 
   course       Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  group        CourseGroup? @relation(fields: [groupId], references: [id], onDelete: Cascade)
   createdBy    User?    @relation("AssignmentCreator", fields: [createdById], references: [id], onDelete: SetNull)
   archivedBy   User?    @relation("AssignmentArchiver", fields: [archivedById], references: [id], onDelete: SetNull)
   recipients   AssignmentRecipient[]
@@ -338,7 +384,9 @@ model Assignment {
   scores       StudentScore[]
 
   @@index([courseId, isArchived, isActive])
+  @@index([groupId, isArchived, isActive])
   @@index([courseId, publishedAt])
+  @@index([groupId, publishedAt])
   @@index([dueAt])
 }
 
@@ -480,6 +528,7 @@ model StudentScore {
   id           Int      @id @default(autoincrement())
   studentId    Int
   courseId     Int
+  groupId      Int?
   assignmentId Int
   submissionId Int?     @unique
   evaluationId Int?     @unique
@@ -494,11 +543,13 @@ model StudentScore {
 
   student    User        @relation(fields: [studentId], references: [id], onDelete: Cascade)
   course     Course      @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  group      CourseGroup? @relation(fields: [groupId], references: [id], onDelete: Cascade)
   assignment Assignment  @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
   submission Submission? @relation(fields: [submissionId], references: [id], onDelete: SetNull)
 
   @@unique([studentId, assignmentId])
   @@index([courseId, isActive])
+  @@index([groupId, isActive])
   @@index([monthKey, isActive])
   @@index([studentId, monthKey])
 }
@@ -509,6 +560,7 @@ model ScoreHistory {
   id              Int      @id @default(autoincrement())
   studentId       Int
   courseId        Int
+  groupId         Int?
   assignmentId    Int
   previousScore   Float?
   newScore        Float?
@@ -522,9 +574,11 @@ model ScoreHistory {
 
   student   User   @relation("ScoreHistoryStudent", fields: [studentId], references: [id], onDelete: Cascade)
   course    Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  group     CourseGroup? @relation(fields: [groupId], references: [id], onDelete: Cascade)
   evaluator User?  @relation("ScoreHistoryEvaluator", fields: [evaluatorId], references: [id], onDelete: SetNull)
 
   @@index([studentId, createdAt])
+  @@index([groupId, createdAt])
   @@index([assignmentId])
 }
 
@@ -657,6 +711,7 @@ model AttendanceSession {
   id              Int       @id @default(autoincrement())
   sessionId       Int       @unique
   courseId        Int
+  groupId         Int?
   status          String    @default("SCHEDULED") // SCHEDULED | ACTIVE | COMPLETED
   startedAt       DateTime?
   endedAt         DateTime?
@@ -670,6 +725,7 @@ model AttendanceSession {
 
   session   Session              @relation(fields: [sessionId], references: [id], onDelete: Cascade)
   course    Course               @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  group     CourseGroup?         @relation(fields: [groupId], references: [id], onDelete: Cascade)
   startedBy User?                @relation("AttendanceSessionStarter", fields: [startedById], references: [id], onDelete: SetNull)
   endedBy   User?                @relation("AttendanceSessionEnder", fields: [endedById], references: [id], onDelete: SetNull)
   records   AttendanceRecord[]
@@ -677,6 +733,7 @@ model AttendanceSession {
   auditLogs AttendanceAuditLog[]
 
   @@index([courseId, status])
+  @@index([groupId, status])
   @@index([status, expiresAt])
 }
 
@@ -687,6 +744,7 @@ model AttendanceRecord {
   attendanceSessionId Int
   studentId           Int
   courseId            Int
+  groupId             Int?
   status              String    @default("UNRECORDED") // PRESENT | ABSENT | LATE | EXCUSED | UNRECORDED
   source              String? // MANUAL | QR | ADMIN
   recordedAt          DateTime?
@@ -697,11 +755,14 @@ model AttendanceRecord {
   attendanceSession AttendanceSession @relation(fields: [attendanceSessionId], references: [id], onDelete: Cascade)
   student           User              @relation("AttendanceRecordStudent", fields: [studentId], references: [id], onDelete: Cascade)
   course            Course            @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  group             CourseGroup?      @relation(fields: [groupId], references: [id], onDelete: Cascade)
   recordedBy        User?             @relation("AttendanceRecordRecorder", fields: [recordedById], references: [id], onDelete: SetNull)
 
   @@unique([attendanceSessionId, studentId])
   @@index([studentId, courseId])
+  @@index([studentId, groupId])
   @@index([courseId, status])
+  @@index([groupId, status])
 }
 
 // ---------- توکن‌های QR هر جلسه (توکن خام ذخیره نمی‌شود) ----------
@@ -734,6 +795,7 @@ model AttendanceQrToken {
 model ScheduleSlot {
   id           Int      @id @default(autoincrement())
   courseId     Int
+  groupId      Int?
   teacherId    Int
   weekday      Int
   startMinutes Int
@@ -748,10 +810,12 @@ model ScheduleSlot {
   updatedAt    DateTime @updatedAt
 
   course    Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  group     CourseGroup? @relation(fields: [groupId], references: [id], onDelete: Cascade)
   teacher   User   @relation("ScheduleSlotTeacher", fields: [teacherId], references: [id], onDelete: Cascade)
   createdBy User?  @relation("ScheduleSlotCreator", fields: [createdById], references: [id], onDelete: SetNull)
 
   @@index([courseId, weekday, isActive])
+  @@index([groupId, weekday, isActive])
   @@index([teacherId, weekday, isActive])
   @@index([isActive, validFrom, validTo])
 }
@@ -803,6 +867,7 @@ model Competition {
   organizerRole      String    @default("TEACHER") // ADMIN | TEACHER
   audienceType       String    @default("COURSE")
   courseId           Int?
+  groupId            Int?
   startsAt           DateTime
   endsAt             DateTime
   status             String    @default("DRAFT")
@@ -831,6 +896,7 @@ model Competition {
   createdBy  User?  @relation("CompetitionCreator", fields: [createdById], references: [id], onDelete: SetNull)
   archivedBy User?  @relation("CompetitionArchiver", fields: [archivedById], references: [id], onDelete: SetNull)
   course     Course? @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  group      CourseGroup? @relation(fields: [groupId], references: [id], onDelete: SetNull)
 
   files        CompetitionFile[]
   participants CompetitionParticipant[]
@@ -843,6 +909,7 @@ model Competition {
   @@index([status, endedAt, endsAt])
   @@index([organizerId])
   @@index([courseId])
+  @@index([groupId])
   @@index([isArchived, isActive])
 }
 

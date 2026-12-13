@@ -47,13 +47,26 @@ export default async function StudentCourseDetailPage({
       enrollments: { some: { studentId: student.id } },
     },
     include: {
+      enrollments: {
+        where: { studentId: student.id },
+        select: { group: { select: { code: true } } },
+      },
       sessions: {
+        // فقط جلسات گروه (ترم) همین هنرجو؛ جلسات قدیمی بدون گروه هم می‌مانند
+        where: {
+          OR: [
+            { groupId: null },
+            { group: { enrollments: { some: { studentId: student.id } } } },
+          ],
+        },
         orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
         include: { _count: { select: { materials: true } } },
       },
     },
   });
   if (!course) notFound();
+
+  const groupCode = course.enrollments[0]?.group?.code ?? null;
 
   return (
     <div className="space-y-6">
@@ -66,7 +79,14 @@ export default async function StudentCourseDetailPage({
       </nav>
 
       <header className="space-y-2">
-        <h1 className="text-2xl font-extrabold text-slate-900">{course.title}</h1>
+        <h1 className="text-2xl font-extrabold text-slate-900">
+          {course.title}
+          {groupCode ? (
+            <span className="ms-2 rounded-full bg-blue-50 px-2.5 py-1 align-middle text-xs font-bold text-blue-700">
+              گروه {groupCode}
+            </span>
+          ) : null}
+        </h1>
         {course.description ? (
           <p className="max-w-3xl text-sm leading-7 text-slate-500">{course.description}</p>
         ) : null}

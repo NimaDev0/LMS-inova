@@ -32,6 +32,7 @@ async function loadManagedAssignment(id: number) {
       id: true,
       title: true,
       courseId: true,
+      groupId: true,
       isActive: true,
       isArchived: true,
       audienceAll: true,
@@ -39,7 +40,7 @@ async function loadManagedAssignment(id: number) {
     },
   });
   if (!assignment) return null;
-  if (!(await canManageCourse(user, assignment.courseId))) return null;
+  if (!(await canManageCourse(user, assignment.courseId, assignment.groupId))) return null;
   return { user, assignment };
 }
 
@@ -186,10 +187,12 @@ export async function deleteAssignmentAttachmentAction(
 
   const attachment = await db.assignmentAttachment.findUnique({
     where: { id: attachmentId },
-    include: { assignment: { select: { id: true, courseId: true, title: true } } },
+    include: {
+      assignment: { select: { id: true, courseId: true, groupId: true, title: true } },
+    },
   });
   if (!attachment) return { error: "فایل موردنظر پیدا نشد." };
-  if (!(await canManageCourse(user, attachment.assignment.courseId))) {
+  if (!(await canManageCourse(user, attachment.assignment.courseId, attachment.assignment.groupId))) {
     return { error: "دسترسی غیرمجاز است." };
   }
 

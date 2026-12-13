@@ -88,8 +88,16 @@ export function studentCompetitionWhere(studentId: number): Prisma.CompetitionWh
     status: { in: ["SCHEDULED", "ACTIVE", "COMPLETED", "CANCELLED"] },
     OR: [
       { audienceType: "GLOBAL" },
+      // مسابقه گروه‌محور: هنرجو باید در همان گروه ثبت‌نام داشته باشد
       {
         audienceType: "COURSE",
+        groupId: { not: null },
+        group: { enrollments: { some: { studentId } } },
+      },
+      // مسابقه دوره‌محور قدیمی (بدون گروه) برای سازگاری با داده قبلی
+      {
+        audienceType: "COURSE",
+        groupId: null,
         course: { isActive: true, enrollments: { some: { studentId } } },
       },
       { audienceType: "SELECTED", participants: { some: { studentId } } },
@@ -102,6 +110,7 @@ function studentCompetitionInclude(studentId: number) {
   return {
     files: { where: { kind: "COVER" }, orderBy: { id: "asc" }, take: 1 },
     course: { select: { id: true, title: true } },
+    group: { select: { id: true, code: true } },
     submissions: {
       where: { studentId },
       select: {
@@ -228,6 +237,7 @@ export interface StaffCompetitionFilters {
   status?: string;
   organizerId?: number;
   courseId?: number;
+  groupId?: number;
   from?: Date;
   to?: Date;
   includeArchived?: boolean;
@@ -242,6 +252,7 @@ const STAFF_COMPETITION_INCLUDE = {
       _count: { select: { enrollments: true } },
     },
   },
+  group: { select: { id: true, code: true } },
   organizer: { select: { id: true, fullName: true } },
   files: { where: { kind: "COVER" }, take: 1, orderBy: { id: "asc" } },
   _count: { select: { submissions: true, participants: true } },
@@ -272,6 +283,7 @@ function staffCompetitionWhere(
   if (!filters.includeArchived) where.isArchived = false;
   if (filters.organizerId) where.organizerId = filters.organizerId;
   if (filters.courseId) where.courseId = filters.courseId;
+  if (filters.groupId) where.groupId = filters.groupId;
   if (filters.from) and.push({ startsAt: { gte: filters.from } });
   if (filters.to) and.push({ endsAt: { lte: filters.to } });
 
@@ -350,32 +362,45 @@ export async function listStaffCompetitionsPage(
   return competitionPageResult<StaffCompetitionRow>(items, total, page, pageSize);
 }
 
-/** دوره‌ها و هنرجویان قابل انتخاب در فرم مسابقه (بر پایه نقش برگزارکننده) */
+/**
+ * دوره‌ها، گروه‌ها و هنرجویان قابل انتخاب در فرم مسابقه.
+ * مدرس فقط گروه‌های اختصاص‌یافته خودش را می‌بیند.
+ */
 export async function competitionFormCourses(user: CurrentUser) {
-  if (user.role === "ADMIN") {
-    return db.course.findMany({
-      where: { isActive: true },
-      orderBy: { title: "asc" },
-      select: {
-        id: true,
-        title: true,
-        enrollments: {
-          where: { student: { isActive: true } },
-          orderBy: { student: { fullName: "asc" } },
-          select: { student: { select: { id: true, fullName: true } } },
-        },
-      },
-    });
-  }
+  const groupWhere =
+    user.role === "ADMIN"
+      ? { isActive: true }
+      : { isActive: true, teacherCourses: { some: { teacherId: user.id } } };
 
   return db.course.findMany({
-    where: { isActive: true, teacherCourses: { some: { teacherId: user.id } } },
+    where:
+      user.role === "ADMIN"
+        ? { isActive: true }
+        : { isActive: true, teacherCourses: { some: { teacherId: user.id } } },
     orderBy: { title: "asc" },
     select: {
       id: true,
       title: true,
+      groups: {
+        where: groupWhere,
+        orderBy: [{ letter: "asc" }, { term: "asc" }],
+        select: {
+          id: true,
+          code: true,
+          enrollments: {
+            where: { student: { isActive: true } },
+            orderBy: { student: { fullName: "asc" } },
+            select: { student: { select: { id: true, fullName: true } } },
+          },
+        },
+      },
       enrollments: {
-        where: { student: { isActive: true } },
+        where: {
+          student: { isActive: true },
+          ...(user.role === "ADMIN"
+            ? {}
+            : { group: { teacherCourses: { some: { teacherId: user.id } } } }),
+        },
         orderBy: { student: { fullName: "asc" } },
         select: { student: { select: { id: true, fullName: true } } },
       },
@@ -388,6 +413,7 @@ export async function competitionAudienceIds(competition: {
   id: number;
   audienceType: string;
   courseId: number | null;
+  groupId?: number | null;
 }): Promise<number[]> {
   if (competition.audienceType === "GLOBAL") {
     const rows = await db.user.findMany({
@@ -398,7 +424,11 @@ export async function competitionAudienceIds(competition: {
   }
   if (competition.audienceType === "COURSE" && competition.courseId) {
     const rows = await db.courseEnrollment.findMany({
-      where: { courseId: competition.courseId, student: { isActive: true } },
+      where: {
+        courseId: competition.courseId,
+        ...(competition.groupId ? { groupId: competition.groupId } : {}),
+        student: { isActive: true },
+      },
       select: { studentId: true },
     });
     return rows.map((r) => r.studentId);
@@ -418,6 +448,7 @@ export async function notifyCompetitionPublished(competition: {
   endsAt: Date;
   audienceType: string;
   courseId: number | null;
+  groupId?: number | null;
 }): Promise<number> {
   const ids = await competitionAudienceIds(competition);
   for (const userId of ids) {

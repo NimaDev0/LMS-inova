@@ -27,9 +27,16 @@ export default async function TeacherSessionsPage({
       teacherCourses: { some: { teacherId: teacher.id } },
     },
     include: {
+      groups: {
+        orderBy: [{ letter: "asc" }, { term: "asc" }, { id: "asc" }],
+        select: { id: true, code: true, isActive: true },
+      },
       sessions: {
         orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
-        include: { _count: { select: { materials: true } } },
+        include: {
+          _count: { select: { materials: true } },
+          group: { select: { code: true } },
+        },
       },
     },
   });
@@ -61,6 +68,7 @@ export default async function TeacherSessionsPage({
         </div>
         <CreateSessionDialog
           courseId={course.id}
+          groups={course.groups}
           categories={[
             ...new Set(
               course.sessions
@@ -91,6 +99,8 @@ export default async function TeacherSessionsPage({
                 title: session.title,
                 description: session.description,
                 category: session.category,
+                groupId: session.groupId,
+                groupCode: session.group?.code ?? null,
                 materialsCount: session._count.materials,
                 createdAt: session.createdAt.toISOString(),
               }}

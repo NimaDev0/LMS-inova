@@ -22,6 +22,8 @@ export interface CourseListRow {
   isActive: boolean;
   sessionCount: number;
   enrollmentCount: number;
+  /** کد گروه‌های این دوره (A، A1، ...) برای نمایش کنار عنوان */
+  groupCodes: string[];
 }
 
 /** ردیف دوره در پنل هنرجو */
@@ -31,6 +33,9 @@ export interface StudentCourseListRow {
   description: string;
   coverImage: string | null;
   sessionCount: number;
+  /** گروه (ترم) هنرجو در این دوره */
+  groupId: number | null;
+  groupCode: string | null;
 }
 
 /** یک بازه از فهرست دوره‌ها به‌همراه شماره شروع بعدی */

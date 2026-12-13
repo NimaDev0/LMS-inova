@@ -47,7 +47,13 @@ const studentSelect = {
   deactivationPayTitle: true,
   deactivatedAt: true,
   createdAt: true,
-  enrollments: { select: { course: { select: { id: true, title: true, isActive: true } } } },
+  enrollments: {
+    select: {
+      groupId: true,
+      course: { select: { id: true, title: true, isActive: true } },
+      group: { select: { code: true } },
+    },
+  },
 } as const;
 
 const teacherSelect = {
@@ -58,7 +64,13 @@ const teacherSelect = {
   nationalId: true,
   avatarKey: true,
   createdAt: true,
-  teacherCourses: { select: { course: { select: { id: true, title: true, isActive: true } } } },
+  teacherCourses: {
+    select: {
+      groupId: true,
+      course: { select: { id: true, title: true, isActive: true } },
+      group: { select: { code: true } },
+    },
+  },
 } as const;
 
 export async function loadAdminStudentsPage(
@@ -98,6 +110,8 @@ export async function loadAdminStudentsPage(
       id: e.course.id,
       title: e.course.title,
       isActive: e.course.isActive,
+      groupId: e.groupId,
+      groupCode: e.group?.code ?? null,
     })),
   }));
 
@@ -137,6 +151,8 @@ export async function loadAdminTeachersPage(
       id: tc.course.id,
       title: tc.course.title,
       isActive: tc.course.isActive,
+      groupId: tc.groupId,
+      groupCode: tc.group?.code ?? null,
     })),
   }));
 
@@ -148,10 +164,18 @@ export async function loadAdminTeachersPage(
   };
 }
 
-/** گزینه‌های تخصیص دوره (فقط فیلدهای لازم فرم) */
+/** گزینه‌های تخصیص دوره/گروه (فقط فیلدهای لازم فرم) */
 export async function loadCourseOptions() {
   return db.course.findMany({
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-    select: { id: true, title: true, isActive: true },
+    select: {
+      id: true,
+      title: true,
+      isActive: true,
+      groups: {
+        orderBy: [{ letter: "asc" }, { term: "asc" }],
+        select: { id: true, code: true, isActive: true },
+      },
+    },
   });
 }

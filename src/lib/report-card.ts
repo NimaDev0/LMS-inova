@@ -48,6 +48,8 @@ export interface ReportCardGrade {
 export interface ReportCardCourse {
   id: number;
   title: string;
+  /** کد گروه (ترم) فعلی هنرجو در این دوره */
+  groupCode: string | null;
   isActive: boolean;
   teacherNames: string[];
   assignmentCount: number;
@@ -141,7 +143,11 @@ export async function getReportCard(
       studentId,
       ...(options.courseId ? { courseId: options.courseId } : {}),
     },
-    select: { course: { select: { id: true, title: true, isActive: true } } },
+    select: {
+      groupId: true,
+      group: { select: { code: true } },
+      course: { select: { id: true, title: true, isActive: true } },
+    },
   });
   if (enrollments.length === 0) {
     // هنرجوی بدون دوره: کارنامه خالی ولی معتبر (نباید خطا بدهد)
@@ -152,6 +158,9 @@ export async function getReportCard(
     .map((row) => row.course)
     .sort((a, b) => a.title.localeCompare(b.title, "fa"));
   const courseIds = courses.map((course) => course.id);
+  const groupCodeByCourse = new Map<number, string | null>(
+    enrollments.map((row) => [row.course.id, row.group?.code ?? null])
+  );
 
   const now = new Date();
   const emptyResult = (): ReportCard => ({
@@ -413,6 +422,7 @@ export async function getReportCard(
     return {
       id: course.id,
       title: course.title,
+      groupCode: groupCodeByCourse.get(course.id) ?? null,
       isActive: course.isActive,
       teacherNames: teachersByCourse.get(course.id) ?? [],
       assignmentCount: courseAssignments.length,

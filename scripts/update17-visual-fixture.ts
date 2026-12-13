@@ -38,15 +38,19 @@ async function main() {
   });
   if (!session) throw new Error("هیچ جلسه حضور با رکورد یافت نشد");
 
-  await db.teacherCourse.upsert({
-    where: { teacherId_courseId: { teacherId: teacher.id, courseId: session.courseId } },
-    update: {},
-    create: { teacherId: teacher.id, courseId: session.courseId },
+  const existingTeacherCourse = await db.teacherCourse.findFirst({
+    where: { teacherId: teacher.id, courseId: session.courseId },
+    select: { id: true },
   });
+  if (!existingTeacherCourse) {
+    await db.teacherCourse.create({
+      data: { teacherId: teacher.id, courseId: session.courseId, groupId: session.groupId },
+    });
+  }
   await db.courseEnrollment.upsert({
     where: { studentId_courseId: { studentId: student.id, courseId: session.courseId } },
-    update: {},
-    create: { courseId: session.courseId, studentId: student.id },
+    update: { groupId: session.groupId },
+    create: { courseId: session.courseId, studentId: student.id, groupId: session.groupId },
   });
 
   // چند جلسه حضور دیگر برای همان دوره تا فهرست جلسات طولانی‌تر شود

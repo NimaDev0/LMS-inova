@@ -36,13 +36,18 @@ export default async function TeacherCourseDetailPage({
       teacherCourses: { some: { teacherId: teacher.id } },
     },
     include: {
+      groups: {
+        orderBy: [{ letter: "asc" }, { term: "asc" }],
+        select: { id: true, code: true, isActive: true },
+      },
       sessions: {
         orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
         take: 5,
-        select: { id: true, title: true },
+        select: { id: true, title: true, group: { select: { code: true } } },
       },
       enrollments: {
         include: {
+          group: { select: { code: true } },
           // شماره تماس عمداً انتخاب نمی‌شود — مدرس هرگز آن را نمی‌بیند
           student: { select: { id: true, fullName: true, username: true, isActive: true } },
         },
@@ -73,6 +78,15 @@ export default async function TeacherCourseDetailPage({
         <div className="space-y-1.5">
           <div className="flex items-center gap-3">
             <h1 className="text-2xl font-extrabold text-slate-900">{course.title}</h1>
+            {course.groups.map((group) => (
+              <span
+                key={group.id}
+                className="rounded-full bg-blue-50 px-2.5 py-1 text-[11px] font-bold text-blue-700"
+              >
+                {group.code}
+                {group.isActive ? "" : " (غیرفعال)"}
+              </span>
+            ))}
             <ActiveBadge isActive={course.isActive} />
           </div>
           {course.description ? (

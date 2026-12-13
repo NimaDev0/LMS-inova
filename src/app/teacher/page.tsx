@@ -7,6 +7,7 @@ import {
   CalendarCheck,
   ClipboardList,
   Clock,
+  Eye,
   Layers,
   LifeBuoy,
   ListOrdered,
@@ -16,6 +17,12 @@ import {
 } from "lucide-react";
 import { db } from "@/lib/db";
 import { requireTeacher } from "@/lib/guards";
+import {
+  getTeacherGroupPairs,
+  teacherGroupAssignmentScope,
+  teacherGroupSessionScope,
+  teacherTicketScopeWhere,
+} from "@/lib/course-groups";
 import { StatCard } from "@/components/shared/stat-card";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -28,30 +35,68 @@ export const metadata: Metadata = { title: "داشبورد مدرس" };
 export default async function TeacherDashboardPage() {
   const teacher = await requireTeacher();
 
-  const myCourses = await db.course.findMany({
-    where: { teacherCourses: { some: { teacherId: teacher.id } } },
-    orderBy: { createdAt: "desc" },
-    include: {
-      _count: { select: { sessions: true, enrollments: true } },
-    },
-  });
+  // آپدیت ۲۴ — همه آمار داشبورد فقط از گروه‌های تخصیص‌یافته به همین مدرس
+  const groupPairs = await getTeacherGroupPairs(teacher.id);
+  const groupIds = [...new Set(groupPairs.map((pair) => pair.groupId))];
+  const courseIds = [...new Set(groupPairs.map((pair) => pair.courseId))];
+  const groupCourse = new Map(groupPairs.map((pair) => [pair.groupId, pair.courseId]));
 
-  const distinctStudents = await db.courseEnrollment.findMany({
-    where: { course: { teacherCourses: { some: { teacherId: teacher.id } } } },
-    select: { studentId: true },
-    distinct: ["studentId"],
-  });
+  const [courseRows, sessionGroups, enrollmentGroups, distinctStudents, openTickets] =
+    await Promise.all([
+      courseIds.length
+        ? db.course.findMany({
+            where: { id: { in: courseIds } },
+            orderBy: { createdAt: "desc" },
+            select: { id: true, title: true, description: true, isActive: true },
+          })
+        : Promise.resolve([]),
+      groupIds.length
+        ? db.session.groupBy({
+            by: ["groupId"],
+            where: { groupId: { in: groupIds } },
+            _count: { _all: true },
+          })
+        : Promise.resolve([]),
+      groupIds.length
+        ? db.courseEnrollment.groupBy({
+            by: ["groupId"],
+            where: { groupId: { in: groupIds } },
+            _count: { _all: true },
+          })
+        : Promise.resolve([]),
+      db.courseEnrollment.findMany({
+        where: { groupId: { in: groupIds } },
+        select: { studentId: true },
+        distinct: ["studentId"],
+      }),
+      db.ticket.count({ where: { ...teacherTicketScopeWhere(teacher.id), status: "OPEN" } }),
+    ]);
+
+  const sessionsByCourse = new Map<number, number>();
+  for (const row of sessionGroups) {
+    const courseId = row.groupId ? groupCourse.get(row.groupId) : null;
+    if (courseId) sessionsByCourse.set(courseId, (sessionsByCourse.get(courseId) ?? 0) + row._count._all);
+  }
+  const enrollmentsByCourse = new Map<number, number>();
+  for (const row of enrollmentGroups) {
+    const courseId = row.groupId ? groupCourse.get(row.groupId) : null;
+    if (courseId) enrollmentsByCourse.set(courseId, (enrollmentsByCourse.get(courseId) ?? 0) + row._count._all);
+  }
+
+  const myCourses = courseRows.map((course) => ({
+    ...course,
+    _count: {
+      sessions: sessionsByCourse.get(course.id) ?? 0,
+      enrollments: enrollmentsByCourse.get(course.id) ?? 0,
+    },
+  }));
 
   const sessionsCount = myCourses.reduce((sum, c) => sum + c._count.sessions, 0);
-  const openTickets = await db.ticket.count({
-    where: { teacherId: teacher.id, status: "OPEN" },
-  });
 
-  const myCourseIds = myCourses.map((course) => course.id);
   const [activeAssignments, pendingSubmissions, revisionSubmissions] = await Promise.all([
     db.assignment.count({
       where: {
-        courseId: { in: myCourseIds },
+        ...teacherGroupAssignmentScope(teacher.id),
         isActive: true,
         isArchived: false,
         publishedAt: { lte: new Date() },
@@ -59,13 +104,13 @@ export default async function TeacherDashboardPage() {
     }),
     db.submission.count({
       where: {
-        assignment: { courseId: { in: myCourseIds }, isArchived: false },
+        assignment: teacherGroupAssignmentScope(teacher.id),
         status: "SUBMITTED",
       },
     }),
     db.submission.count({
       where: {
-        assignment: { courseId: { in: myCourseIds }, isArchived: false },
+        assignment: teacherGroupAssignmentScope(teacher.id),
         status: "NEEDS_REVISION",
       },
     }),
@@ -89,7 +134,7 @@ export default async function TeacherDashboardPage() {
             <h1 className="text-2xl font-extrabold sm:text-3xl">{teacher.fullName} عزیز</h1>
             <p className="max-w-xl text-sm leading-relaxed text-white/85">
               {myCourses.length > 0
-                ? `${faNumber(myCourses.length)} دوره، ${faNumber(
+                ? `${faNumber(groupIds.length)} گروه در ${faNumber(myCourses.length)} دوره، ${faNumber(
                     distinctStudents.length
                   )} هنرجو و ${faNumber(pendingSubmissions)} پاسخ در انتظار ارزیابی.`
                 : "هنوز دوره‌ای به شما تخصیص نیافته است."}
@@ -122,7 +167,7 @@ export default async function TeacherDashboardPage() {
       </section>
 
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard icon={BookOpen} value={faNumber(myCourses.length)} label="دوره اختصاص‌یافته" tone="violet" index={0} />
+        <StatCard icon={BookOpen} value={faNumber(groupIds.length)} label="گروه اختصاص‌یافته" tone="violet" index={0} />
         <StatCard
           icon={Users}
           value={faNumber(distinctStudents.length)}
@@ -168,6 +213,7 @@ export default async function TeacherDashboardPage() {
           </h2>
           <Button asChild variant="ghost" size="sm">
             <Link href="/teacher/courses">
+              <Eye className="size-4" aria-hidden="true" />
               مشاهده همه
               <ArrowLeft />
             </Link>
@@ -188,7 +234,7 @@ export default async function TeacherDashboardPage() {
           </Card>
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {myCourses.map((course, index) => (
+            {myCourses.slice(0, 6).map((course, index) => (
               <Card
                 key={course.id}
                 interactive

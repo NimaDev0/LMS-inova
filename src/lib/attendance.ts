@@ -102,13 +102,13 @@ export async function ensureAttendanceSession(sessionId: number) {
 
   const session = await db.session.findUnique({
     where: { id: sessionId },
-    select: { id: true, courseId: true },
+    select: { id: true, courseId: true, groupId: true },
   });
   if (!session) return null;
 
   try {
     return await db.attendanceSession.create({
-      data: { sessionId: session.id, courseId: session.courseId },
+      data: { sessionId: session.id, courseId: session.courseId, groupId: session.groupId },
     });
   } catch {
     // در صورت ثبت هم‌زمان توسط درخواست دیگر
@@ -120,12 +120,16 @@ export async function ensureAttendanceSession(sessionId: number) {
 export async function ensureAttendanceRecords(attendanceSessionId: number): Promise<void> {
   const attendance = await db.attendanceSession.findUnique({
     where: { id: attendanceSessionId },
-    select: { id: true, courseId: true },
+    select: { id: true, courseId: true, groupId: true },
   });
   if (!attendance) return;
 
+  // فقط هنرجویان همان گروه (ترم) — نه کل دوره
   const students = await db.courseEnrollment.findMany({
-    where: { courseId: attendance.courseId },
+    where: {
+      courseId: attendance.courseId,
+      ...(attendance.groupId ? { groupId: attendance.groupId } : {}),
+    },
     select: { studentId: true },
   });
   if (students.length === 0) return;
@@ -145,6 +149,7 @@ export async function ensureAttendanceRecords(attendanceSessionId: number): Prom
         attendanceSessionId: attendance.id,
         studentId: row.studentId,
         courseId: attendance.courseId,
+        groupId: attendance.groupId,
         status: "UNRECORDED",
       })),
     })
@@ -252,9 +257,13 @@ export async function getActiveQrToken(attendanceSessionId: number) {
 
 // ---------- اعلان‌ها ----------
 
-async function courseStudentIds(courseId: number): Promise<number[]> {
+async function courseStudentIds(courseId: number, groupId: number | null): Promise<number[]> {
   const rows = await db.courseEnrollment.findMany({
-    where: { courseId, student: { isActive: true } },
+    where: {
+      courseId,
+      ...(groupId ? { groupId } : {}),
+      student: { isActive: true },
+    },
     select: { studentId: true },
   });
   return rows.map((row) => row.studentId);
@@ -271,10 +280,13 @@ export async function startAttendanceSession(
 
   const session = await db.session.findUnique({
     where: { id: sessionId },
-    include: { course: { select: { id: true, title: true, isActive: true } } },
+    include: {
+      course: { select: { id: true, title: true, isActive: true } },
+      group: { select: { id: true, code: true } },
+    },
   });
   if (!session) return { error: "جلسه موردنظر پیدا نشد." };
-  if (!(await canManageCourse(user, session.courseId))) {
+  if (!(await canManageCourse(user, session.courseId, session.groupId))) {
     return { error: "شما اجازه مدیریت حضور و غیاب این دوره را ندارید." };
   }
 
@@ -346,7 +358,7 @@ export async function startAttendanceSession(
     details: `مدت جلسه: ${effectiveDuration} دقیقه`,
   });
 
-  const studentIds = await courseStudentIds(session.courseId);
+  const studentIds = await courseStudentIds(session.courseId, session.groupId);
   await notifyMany(studentIds, {
     type: NOTIFICATION_TYPES.ATTENDANCE_SESSION_STARTED,
     title: `جلسه «${session.title}» آغاز شد`,
@@ -410,7 +422,7 @@ async function closeAttendanceSession(input: {
         : "جلسه به‌صورت دستی بسته شد",
   });
 
-  const studentIds = await courseStudentIds(attendance.courseId);
+  const studentIds = await courseStudentIds(attendance.courseId, attendance.groupId);
   await notifyMany(studentIds, {
     type: NOTIFICATION_TYPES.ATTENDANCE_SESSION_ENDED,
     title: `جلسه «${attendance.session.title}» پایان یافت`,
@@ -445,10 +457,10 @@ export async function endAttendanceSession(
 
   const attendance = await db.attendanceSession.findUnique({
     where: { sessionId },
-    select: { id: true, courseId: true, status: true },
+    select: { id: true, courseId: true, groupId: true, status: true },
   });
   if (!attendance) return { error: "جلسه موردنظر پیدا نشد." };
-  if (!(await canManageCourse(user, attendance.courseId))) {
+  if (!(await canManageCourse(user, attendance.courseId, attendance.groupId))) {
     return { error: "شما اجازه مدیریت این جلسه را ندارید." };
   }
   if (attendance.status !== "ACTIVE") {
@@ -525,10 +537,10 @@ export async function rotateAttendanceQr(
 
   const attendance = await db.attendanceSession.findUnique({
     where: { sessionId },
-    select: { id: true, courseId: true, status: true, expiresAt: true },
+    select: { id: true, courseId: true, groupId: true, status: true, expiresAt: true },
   });
   if (!attendance) return { error: "جلسه موردنظر پیدا نشد." };
-  if (!(await canManageCourse(user, attendance.courseId))) {
+  if (!(await canManageCourse(user, attendance.courseId, attendance.groupId))) {
     return { error: "شما اجازه مدیریت این جلسه را ندارید." };
   }
   if (attendance.status !== "ACTIVE" || !attendance.expiresAt) {
@@ -581,7 +593,7 @@ export async function setAttendanceStatus(input: {
   });
   if (!attendance) return { error: "جلسه موردنظر پیدا نشد." };
 
-  if (!(await canManageCourse(input.user, attendance.courseId))) {
+  if (!(await canManageCourse(input.user, attendance.courseId, attendance.groupId))) {
     return { error: "شما اجازه ثبت وضعیت این دوره را ندارید." };
   }
 
@@ -596,9 +608,11 @@ export async function setAttendanceStatus(input: {
     return { error: "زمان جلسه به پایان رسیده است." };
   }
 
-  const enrolled = await db.courseEnrollment.findUnique({
+  const enrolled = await db.courseEnrollment.findFirst({
     where: {
-      studentId_courseId: { studentId: input.studentId, courseId: attendance.courseId },
+      studentId: input.studentId,
+      courseId: attendance.courseId,
+      ...(attendance.groupId ? { groupId: attendance.groupId } : {}),
     },
     select: { id: true },
   });
@@ -640,6 +654,7 @@ export async function setAttendanceStatus(input: {
       attendanceSessionId: attendance.id,
       studentId: input.studentId,
       courseId: attendance.courseId,
+      groupId: attendance.groupId,
       status: input.status,
       source: input.user.role === "ADMIN" ? "ADMIN" : "MANUAL",
       recordedAt: isRecorded ? now : null,
@@ -762,9 +777,11 @@ export async function recordQrAttendance(
     return { ok: false, code: "INVALID", message: MESSAGES.invalid };
   }
 
-  const enrolled = await db.courseEnrollment.findUnique({
+  const enrolled = await db.courseEnrollment.findFirst({
     where: {
-      studentId_courseId: { studentId: student.id, courseId: attendance.courseId },
+      studentId: student.id,
+      courseId: attendance.courseId,
+      ...(attendance.groupId ? { groupId: attendance.groupId } : {}),
     },
     select: { id: true },
   });
@@ -804,6 +821,7 @@ export async function recordQrAttendance(
           attendanceSessionId: attendance.id,
           studentId: student.id,
           courseId: attendance.courseId,
+          groupId: attendance.groupId,
           status: "PRESENT",
           source: "QR",
           recordedAt: now,

@@ -15,7 +15,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Input, Textarea, Label, FieldError } from "@/components/ui/inputs";
+import { Input, Textarea, Label, FieldError, NativeSelect } from "@/components/ui/inputs";
 import { ConfirmActionButton } from "@/components/shared/confirm-action";
 import type { ActionState } from "@/actions/students";
 import {
@@ -32,8 +32,17 @@ export interface SessionItem {
   description: string;
   /** آپدیت ۱۹ — دسته‌بندی اختیاری جلسه */
   category?: string | null;
+  /** گروه (ترم) جلسه */
+  groupId?: number | null;
+  groupCode?: string | null;
   materialsCount: number;
   createdAt: string;
+}
+
+export interface GroupOption {
+  id: number;
+  code: string;
+  isActive: boolean;
 }
 
 // ---------- ایجاد جلسه ----------
@@ -41,10 +50,12 @@ export interface SessionItem {
 export function CreateSessionDialog({
   courseId,
   categories = [],
+  groups,
 }: {
   courseId: number;
   /** آپدیت ۱۹ — پیشنهاد دسته‌بندی‌های موجود همین دوره */
   categories?: string[];
+  groups: GroupOption[];
 }) {
   const router = useRouter();
   const [open, setOpen] = React.useState(false);
@@ -76,6 +87,7 @@ export function CreateSessionDialog({
           error={state?.error}
           courseId={courseId}
           categories={categories}
+          groups={groups}
         />
       </DialogContent>
     </Dialog>
@@ -88,16 +100,28 @@ function SessionForm({
   error,
   courseId,
   categories = [],
+  groups,
 }: {
   formAction: (formData: FormData) => void;
   pending: boolean;
   error?: string;
   courseId: number;
   categories?: string[];
+  groups: GroupOption[];
 }) {
   return (
     <form action={formAction} className="space-y-5">
       <input type="hidden" name="courseId" value={courseId} />
+      <div className="space-y-2">
+        <Label htmlFor="session-group">گروه (ترم)</Label>
+        <NativeSelect id="session-group" name="groupId" required>
+          {groups.map((group) => (
+            <option key={group.id} value={group.id}>
+              {group.code}{group.isActive ? "" : " (غیرفعال)"}
+            </option>
+          ))}
+        </NativeSelect>
+      </div>
       <DialogHeader>
         <DialogTitle>جلسه جدید</DialogTitle>
         <DialogDescription>
@@ -154,11 +178,13 @@ export function EditSessionDialog({
   courseId,
   trigger,
   categories = [],
+  groups = [],
 }: {
   session: SessionItem;
   courseId: number;
   trigger: React.ReactNode;
   categories?: string[];
+  groups?: GroupOption[];
 }) {
   const router = useRouter();
   const [open, setOpen] = React.useState(false);
@@ -180,6 +206,22 @@ export function EditSessionDialog({
       <DialogContent>
         <form action={formAction} className="space-y-5">
           <input type="hidden" name="id" value={session.id} />
+          {groups.length > 0 ? (
+            <div className="space-y-2">
+              <Label htmlFor={`edit-session-group-${session.id}`}>گروه (ترم)</Label>
+              <NativeSelect
+                id={`edit-session-group-${session.id}`}
+                name="groupId"
+                defaultValue={session.groupId ?? ""}
+              >
+                {groups.map((group) => (
+                  <option key={group.id} value={group.id}>
+                    {group.code}{group.isActive ? "" : " (غیرفعال)"}
+                  </option>
+                ))}
+              </NativeSelect>
+            </div>
+          ) : null}
           <DialogHeader>
             <DialogTitle>ویرایش جلسه</DialogTitle>
             <DialogDescription>{session.title}</DialogDescription>
@@ -296,6 +338,11 @@ export function SessionRow({
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
           <h3 className="truncate font-bold text-slate-800">{session.title}</h3>
+          {session.groupCode ? (
+            <span className="truncate rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700">
+              گروه {session.groupCode}
+            </span>
+          ) : null}
           {session.category ? (
             <span className="truncate rounded-full bg-violet-50 px-2 py-0.5 text-[11px] font-semibold text-violet-700">
               {session.category}

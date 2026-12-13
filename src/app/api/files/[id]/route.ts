@@ -25,7 +25,14 @@ export async function GET(
 
   const material = await db.material.findUnique({
     where: { id: materialId },
-    include: { session: { include: { course: { select: { id: true, isActive: true } } } } },
+    include: {
+      session: {
+        select: {
+          groupId: true,
+          course: { select: { id: true, isActive: true } },
+        },
+      },
+    },
   });
   if (!material || material.type !== "FILE" || !material.filePath) {
     return jsonError("فایل موردنظر پیدا نشد.", 404);
@@ -36,12 +43,12 @@ export async function GET(
     if (!material.session.course.isActive) {
       return jsonError("این دوره در حال حاضر غیرفعال است.", 403);
     }
-    const enrolled = await db.courseEnrollment.findUnique({
+    // فایل جلسه فقط برای هنرجوی همان گروه (ترم) قابل دریافت است
+    const enrolled = await db.courseEnrollment.findFirst({
       where: {
-        studentId_courseId: {
-          studentId: user.id,
-          courseId: material.session.course.id,
-        },
+        studentId: user.id,
+        courseId: material.session.course.id,
+        ...(material.session.groupId ? { groupId: material.session.groupId } : {}),
       },
     });
     if (!enrolled) return jsonError("شما به این فایل دسترسی ندارید.", 403);

@@ -44,6 +44,13 @@ export default async function StudentAttendancePage() {
           title: true,
           isActive: true,
           sessions: {
+            // فقط جلسه‌های گروه خود هنرجو
+            where: {
+              OR: [
+                { groupId: null },
+                { group: { enrollments: { some: { studentId: student.id } } } },
+              ],
+            },
             orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
             select: {
               id: true,

@@ -19,12 +19,21 @@ export interface AccessibleAssignment {
   audienceAll: boolean;
 }
 
-/** دسترسی مدیریت دوره: ادمین یا مدرسِ اختصاص‌یافته */
-export async function canManageCourse(user: CurrentUser, courseId: number): Promise<boolean> {
+/**
+ * دسترسی مدیریت دوره/گروه: ادمین یا مدرسِ اختصاص‌یافته.
+ * با دادن groupId فقط مدرس همان گروه مجاز است؛ بدون آن، تخصیص به هر گروهی از دوره کافی است.
+ */
+export async function canManageCourse(
+  user: CurrentUser,
+  courseId: number,
+  groupId?: number | null
+): Promise<boolean> {
   if (user.role === "ADMIN") return true;
   if (user.role !== "TEACHER") return false;
-  const assigned = await db.teacherCourse.findUnique({
-    where: { teacherId_courseId: { teacherId: user.id, courseId } },
+  const assigned = await db.teacherCourse.findFirst({
+    where: groupId
+      ? { teacherId: user.id, courseId, groupId }
+      : { teacherId: user.id, courseId },
     select: { id: true },
   });
   return Boolean(assigned);
@@ -91,7 +100,16 @@ export function STUDENT_ASSIGNMENT_WHERE(studentId: number): Prisma.AssignmentWh
     isArchived: false,
     publishedAt: { lte: new Date() },
     course: { isActive: true, enrollments: { some: { studentId } } },
-    OR: [{ audienceAll: true }, { recipients: { some: { studentId } } }],
+    AND: [
+      // تکلیف گروه‌دار فقط برای هنرجوی همان گروه دیده می‌شود
+      {
+        OR: [
+          { groupId: null },
+          { group: { enrollments: { some: { studentId } } } },
+        ],
+      },
+      { OR: [{ audienceAll: true }, { recipients: { some: { studentId } } }] },
+    ],
   };
 }
 
@@ -133,7 +151,7 @@ export async function loadAssignmentForStaff(user: CurrentUser, assignmentId: nu
     },
   });
   if (!assignment) return null;
-  if (!(await canManageCourse(user, assignment.courseId))) return null;
+  if (!(await canManageCourse(user, assignment.courseId, assignment.groupId))) return null;
   return assignment;
 }
 

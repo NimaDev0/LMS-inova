@@ -48,6 +48,7 @@ export async function POST(
     select: {
       id: true,
       courseId: true,
+      groupId: true,
       title: true,
       maxScore: true,
       audienceAll: true,
@@ -55,7 +56,7 @@ export async function POST(
     },
   });
   if (!existing) return jsonError("تکلیف موردنظر پیدا نشد.", 404);
-  if (!(await canManageCourse(user, existing.courseId))) {
+  if (!(await canManageCourse(user, existing.courseId, existing.groupId))) {
     return jsonError("شما اجازه ویرایش این تکلیف را ندارید.", 403);
   }
   if (existing.isArchived) {
@@ -104,7 +105,11 @@ export async function POST(
   const enrolled =
     data.studentIds.length > 0
       ? await db.courseEnrollment.findMany({
-          where: { courseId: existing.courseId, studentId: { in: data.studentIds } },
+          where: {
+            courseId: existing.courseId,
+            ...(existing.groupId ? { groupId: existing.groupId } : {}),
+            studentId: { in: data.studentIds },
+          },
           select: { studentId: true },
         })
       : [];
@@ -200,7 +205,11 @@ export async function POST(
       const targets = data.audienceAll
         ? (
             await db.courseEnrollment.findMany({
-              where: { courseId: existing.courseId, student: { isActive: true } },
+              where: {
+                courseId: existing.courseId,
+                ...(existing.groupId ? { groupId: existing.groupId } : {}),
+                student: { isActive: true },
+              },
               select: { studentId: true },
             })
           ).map((e) => e.studentId)

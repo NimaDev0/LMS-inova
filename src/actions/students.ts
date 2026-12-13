@@ -6,6 +6,7 @@ import { hashPassword } from "@/lib/password";
 import { getStorage } from "@/lib/storage";
 import { requireAdminApi } from "@/lib/guards";
 import { writeAudit } from "@/lib/audit";
+import { resolveEnrollmentGrouping } from "@/lib/course-groups";
 import {
   DUPLICATE_NATIONAL_ID_MESSAGE,
   isNationalIdTaken,
@@ -407,7 +408,11 @@ export async function deleteStudentAction(id: number): Promise<ActionState> {
   return { success: `هنرجوی «${student.fullName}» حذف شد.` };
 }
 
-/** تخصیص چند دوره به هنرجو (جایگزینی کامل فهرست) */
+/**
+ * تخصیص دوره به هنرجو — هر ثبت‌نام «دوره + گروه» است.
+ * انتخاب گروه اجباری است و بدون آن هیچ ثبت‌نامی نوشته نمی‌شود (کنترل سمت سرور).
+ * برای دوره‌ای که از قبل ثبت‌نام دارد، فقط گروه عوض می‌شود تا سوابق حفظ شود.
+ */
 export async function setStudentCoursesAction(
   _prev: ActionState | null,
   formData: FormData
@@ -421,28 +426,167 @@ export async function setStudentCoursesAction(
   const student = await db.user.findFirst({ where: { id, role: "STUDENT" } });
   if (!student) return { error: "هنرجوی موردنظر پیدا نشد." };
 
-  const courseIds = formData
-    .getAll("courseIds")
-    .map((v) => Number(v))
-    .filter((n) => Number.isInteger(n) && n > 0);
+  const courseIds = [
+    ...new Set(
+      formData
+        .getAll("courseIds")
+        .map((v) => Number(v))
+        .filter((n) => Number.isInteger(n) && n > 0)
+    ),
+  ];
 
-  const validCourses = await db.course.findMany({
-    where: { id: { in: courseIds } },
-    select: { id: true },
+  const validCourses = courseIds.length
+    ? await db.course.findMany({
+        where: { id: { in: courseIds } },
+        select: { id: true, title: true },
+      })
+    : [];
+
+  const groups = validCourses.length
+    ? await db.courseGroup.findMany({
+        where: { courseId: { in: validCourses.map((course) => course.id) } },
+        select: { id: true, courseId: true, code: true, isActive: true },
+      })
+    : [];
+  const grouping = resolveEnrollmentGrouping({
+    courses: validCourses,
+    groups,
+    selections: validCourses.map((course) => {
+      const raw = formData.get(`group-${course.id}`);
+      const parsed = typeof raw === "string" ? Number(raw) : Number.NaN;
+      return {
+        courseId: course.id,
+        groupId: Number.isInteger(parsed) && parsed > 0 ? parsed : null,
+      };
+    }),
+  });
+  if (!grouping.rows) {
+    return { error: grouping.error ?? "انتخاب گروه معتبر نیست." };
+  }
+
+  const rows = grouping.rows.map((row) => ({ studentId: id, ...row }));
+
+  const existing = await db.courseEnrollment.findMany({
+    where: { studentId: id },
+    select: { id: true, courseId: true, groupId: true },
+  });
+  const existingByCourse = new Map(existing.map((row) => [row.courseId, row]));
+  const keepCourseIds = new Set(rows.map((row) => row.courseId));
+  const changes: { courseId: number; fromGroupId: number | null; toGroupId: number }[] = [];
+
+  await db.$transaction(async (tx) => {
+    for (const enrollment of existing) {
+      if (!keepCourseIds.has(enrollment.courseId)) {
+        await tx.courseEnrollment.delete({ where: { id: enrollment.id } });
+      }
+    }
+    for (const row of rows) {
+      const current = existingByCourse.get(row.courseId);
+      if (!current) {
+        await tx.courseEnrollment.create({ data: row });
+        changes.push({ courseId: row.courseId, fromGroupId: null, toGroupId: row.groupId });
+      } else if (current.groupId !== row.groupId) {
+        await tx.courseEnrollment.update({
+          where: { id: current.id },
+          data: { groupId: row.groupId },
+        });
+        changes.push({
+          courseId: row.courseId,
+          fromGroupId: current.groupId,
+          toGroupId: row.groupId,
+        });
+      }
+    }
   });
 
-  await db.$transaction([
-    db.courseEnrollment.deleteMany({ where: { studentId: id } }),
-    db.courseEnrollment.createMany({
-      data: validCourses.map((c) => ({ studentId: id, courseId: c.id })),
-    }),
-  ]);
+  if (changes.length > 0) {
+    await writeAudit({
+      actor: admin,
+      action: "STUDENT_COURSES_UPDATED",
+      entityType: "User",
+      entityId: id,
+      details: {
+        changes: changes.map((change) => ({
+          courseId: change.courseId,
+          groupId: change.toGroupId,
+          fromGroupId: change.fromGroupId,
+          toGroupId: change.toGroupId,
+        })),
+      },
+    });
+  }
 
   refreshStudents();
   revalidatePath(`/admin/courses`);
   return {
-    success: validCourses.length
-      ? `دوره‌های هنرجو ذخیره شد (${validCourses.length} دوره).`
-      : "هیچ دوره‌ای به این هنرجو تخصیص نیافت.",
+    success: rows.length
+      ? `دوره‌ها و گروه‌های هنرجو ذخیره شد (${rows.length} ثبت‌نام).`
+      : "همه دوره‌های این هنرجو برداشته شد.",
+  };
+}
+
+/**
+ * انتقال صریح هنرجو بین گروه‌های یک دوره (فقط ادمین).
+ * سوابق گروه قبلی (حضور، نمره، کارنامه) با groupId قبلی دست‌نخورده می‌مانند.
+ */
+export async function transferStudentGroupAction(
+  _prev: ActionState | null,
+  formData: FormData
+): Promise<ActionState> {
+  const admin = await requireAdminApi();
+  if (!admin) return { error: "دسترسی غیرمجاز است." };
+
+  const studentId = Number(fdString(formData, "studentId"));
+  const courseId = Number(fdString(formData, "courseId"));
+  const groupId = Number(fdString(formData, "groupId"));
+  if (!Number.isInteger(studentId) || studentId <= 0) return { error: "شناسه هنرجو نامعتبر است." };
+  if (!Number.isInteger(courseId) || courseId <= 0) return { error: "شناسه دوره نامعتبر است." };
+  if (!Number.isInteger(groupId) || groupId <= 0) return { error: "انتخاب گروه مقصد الزامی است." };
+
+  const enrollment = await db.courseEnrollment.findFirst({
+    where: { studentId, courseId },
+    select: {
+      id: true,
+      groupId: true,
+      student: { select: { fullName: true } },
+      course: { select: { title: true } },
+      group: { select: { code: true } },
+    },
+  });
+  if (!enrollment) return { error: "این هنرجو در این دوره ثبت‌نام نشده است." };
+
+  const target = await db.courseGroup.findFirst({
+    where: { id: groupId, courseId },
+    select: { id: true, code: true, isActive: true },
+  });
+  if (!target) return { error: "گروه مقصد متعلق به این دوره نیست." };
+  if (!target.isActive) return { error: "گروه مقصد غیرفعال است." };
+  if (enrollment.groupId === target.id) return { error: "هنرجو از قبل در همین گروه است." };
+
+  await db.courseEnrollment.update({ where: { id: enrollment.id }, data: { groupId: target.id } });
+
+  await writeAudit({
+    actor: admin,
+    action: "STUDENT_GROUP_TRANSFERRED",
+    entityType: "CourseEnrollment",
+    entityId: enrollment.id,
+    details: {
+      studentId,
+      courseId,
+      groupId: target.id,
+      fromGroupId: enrollment.groupId,
+      toGroupId: target.id,
+      fromGroupCode: enrollment.group?.code ?? null,
+      toGroupCode: target.code,
+      courseTitle: enrollment.course.title,
+    },
+  });
+
+  refreshStudents();
+  revalidatePath(`/admin/courses`);
+  return {
+    success: `«${enrollment.student.fullName}» از گروه ${
+      enrollment.group?.code ?? "بدون گروه"
+    } به گروه ${target.code} منتقل شد.`,
   };
 }

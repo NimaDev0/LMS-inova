@@ -14,6 +14,7 @@ import {
   IdCard,
   UserX,
   UserCheck,
+  ArrowLeftRight,
 } from "lucide-react";
 import {
   Table,
@@ -45,6 +46,7 @@ import {
   ResetPasswordDialog,
   StudentDetailsDialog,
   StudentCoursesDialog,
+  TransferGroupDialog,
   type StudentRow,
   type CourseOption,
 } from "./student-dialogs";
@@ -361,6 +363,15 @@ export function StudentsTable({
                           </Button>
                         }
                       />
+                      <TransferGroupDialog
+                        student={student}
+                        courses={courses}
+                        trigger={
+                          <Button variant="ghost" size="iconSm" title="انتقال گروه">
+                            <ArrowLeftRight />
+                          </Button>
+                        }
+                      />
                       <ResetPasswordDialog
                         student={student}
                         trigger={
@@ -506,6 +517,15 @@ export function StudentsTable({
                         trigger={
                           <Button variant="ghost" size="iconSm" title="تخصیص دوره" aria-label={`تخصیص دوره به ${student.fullName}`}>
                             <BookOpenCheck />
+                          </Button>
+                        }
+                      />
+                      <TransferGroupDialog
+                        student={student}
+                        courses={courses}
+                        trigger={
+                          <Button variant="ghost" size="iconSm" title="انتقال گروه" aria-label={`انتقال گروه ${student.fullName}`}>
+                            <ArrowLeftRight />
                           </Button>
                         }
                       />

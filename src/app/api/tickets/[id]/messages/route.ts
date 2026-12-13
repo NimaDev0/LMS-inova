@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import { getStorage, randomName } from "@/lib/storage";
 import { isSameOrigin, jsonError } from "@/lib/http";
 import { requireUserApi } from "@/lib/guards";
-import { ticketAccessFor } from "@/lib/access";
+import { ticketAccessForAsync } from "@/lib/access";
 import { validateUpload, sniffMatchesExtension } from "@/lib/files";
 import {
   ticketReplySchema,
@@ -38,12 +38,12 @@ export async function POST(
 
   const ticket = await db.ticket.findUnique({
     where: { id: ticketId },
-    select: { id: true, studentId: true, teacherId: true },
+    select: { id: true, studentId: true, teacherId: true, courseId: true },
   });
   if (!ticket) return jsonError("پیام موردنظر پیدا نشد.", 404);
 
   // کنترل دسترسی سمت سرور: فقط اشتراک‌کنندگان تیکت
-  const access = ticketAccessFor(user, ticket);
+  const access = await ticketAccessForAsync(user, ticket);
   if (!access.canReply) {
     return jsonError("شما به این پیام دسترسی ندارید.", 403);
   }

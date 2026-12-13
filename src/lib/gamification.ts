@@ -419,6 +419,98 @@ export async function computeCourseRankings(
   return result;
 }
 
+/**
+ * رتبه‌بندی گروهی (آپدیت ۲۵): رتبه هر هنرجو فقط بین هم‌گروهی‌هایش محاسبه می‌شود.
+ * منبع امتیاز همان StudentScore/CompetitionScore فعال با groupId است.
+ */
+async function computeGroupRankingsUncached(
+  groupIds: number[]
+): Promise<Map<number, RankedTotal[]>> {
+  const unique = Array.from(new Set(groupIds));
+  const result = new Map<number, RankedTotal[]>();
+  if (unique.length === 0) return result;
+
+  // CompetitionScore فیلد groupId ندارد؛ رتبه گروهی فقط از StudentScore گروه خوانده می‌شود
+  const grouped = await db.studentScore.groupBy({
+    by: ["groupId", "studentId"],
+    where: { isActive: true, groupId: { in: unique } },
+    _sum: { score: true },
+    _min: { createdAt: true },
+  });
+
+  const perGroup = new Map<number, Map<number, { studentId: number; score: number; firstAt: Date }>>();
+  for (const groupId of unique) perGroup.set(groupId, new Map());
+
+  for (const row of grouped) {
+    if (row.groupId === null) continue;
+    const bucket = perGroup.get(row.groupId);
+    if (!bucket) continue;
+    bucket.set(row.studentId, {
+      studentId: row.studentId,
+      score: row._sum.score ?? 0,
+      firstAt: row._min.createdAt ?? new Date(0),
+    });
+  }
+
+  for (const [groupId, bucket] of perGroup) {
+    result.set(groupId, sortAndRank(Array.from(bucket.values())));
+  }
+  return result;
+}
+
+/** رتبه‌بندی گروهی با کش کوتاه‌مدت */
+export async function computeGroupRankings(
+  groupIds: number[]
+): Promise<Map<number, RankedTotal[]>> {
+  const unique = Array.from(new Set(groupIds));
+  const result = new Map<number, RankedTotal[]>();
+  const missing: number[] = [];
+
+  for (const groupId of unique) {
+    const hit = readRankingCache<RankedTotal[]>(rankingCacheKey("group", groupId));
+    if (hit !== null) result.set(groupId, hit);
+    else missing.push(groupId);
+  }
+
+  if (missing.length > 0) {
+    const computed = await computeGroupRankingsUncached(missing);
+    for (const groupId of missing) {
+      const ranking = computed.get(groupId) ?? [];
+      writeRankingCache(rankingCacheKey("group", groupId), ranking);
+      result.set(groupId, ranking);
+    }
+  }
+  return result;
+}
+
+/** پنج نفر برتر چند گروه با یک کوئری نام (بدون N+1) */
+export async function getGroupLeaderboards(
+  groupIds: number[],
+  limit = 5
+): Promise<Map<number, LeaderRow[]>> {
+  const unique = Array.from(new Set(groupIds));
+  const result = new Map<number, LeaderRow[]>();
+  if (unique.length === 0) return result;
+
+  const [rankings, ranks] = await Promise.all([computeGroupRankings(unique), getRanks()]);
+  const tops = unique.map((groupId) => ({
+    groupId,
+    rows: (rankings.get(groupId) ?? []).slice(0, limit),
+  }));
+  const ids = Array.from(new Set(tops.flatMap((top) => top.rows.map((row) => row.studentId))));
+  const users = ids.length
+    ? await db.user.findMany({
+        where: { id: { in: ids } },
+        select: { id: true, fullName: true },
+      })
+    : [];
+  const nameById = new Map(users.map((u) => [u.id, u.fullName]));
+  for (const top of tops) {
+    result.set(top.groupId, toLeaderRowsFromRanking(top.rows, nameById, ranks));
+  }
+  return result;
+}
+
 /** رتبه‌بندی هنرجویان یک دوره (کش‌شده) */
 export async function computeCourseRanking(courseId: number): Promise<RankedTotal[]> {
   return withRankingCache(rankingCacheKey("course", courseId), async () => {
@@ -672,6 +764,59 @@ export async function getMonthlyLeaderboards(
     }
   }
 
+  return result;
+}
+
+/** هستهٔ رتبه‌بندی ماهانه در سطح گروه */
+async function computeMonthlyGroupRankingCore(
+  monthKey: string,
+  groupId: number
+): Promise<RankedTotal[]> {
+  return withRankingCache(rankingCacheKey("monthgroup", monthKey, groupId), async () => {
+    const grouped = await db.studentScore.groupBy({
+      by: ["studentId"],
+      where: { isActive: true, monthKey, groupId },
+      _sum: { score: true },
+      _min: { createdAt: true },
+    });
+    return sortAndRank(
+      grouped.map((g) => ({
+        studentId: g.studentId,
+        score: g._sum.score ?? 0,
+        firstAt: g._min.createdAt ?? new Date(0),
+      }))
+    );
+  });
+}
+
+/** برترین‌های ماه چند گروه با یک کوئری نام */
+export async function getMonthlyGroupLeaderboards(
+  groupIds: number[],
+  monthKey: string,
+  limit = 5
+): Promise<Map<number, LeaderRow[]>> {
+  const unique = Array.from(new Set(groupIds));
+  const result = new Map<number, LeaderRow[]>();
+  if (unique.length === 0) return result;
+
+  const ranks = await getRanks();
+  const tops = await Promise.all(
+    unique.map(async (groupId) => ({
+      groupId,
+      rows: (await computeMonthlyGroupRankingCore(monthKey, groupId)).slice(0, limit),
+    }))
+  );
+  const ids = Array.from(new Set(tops.flatMap((top) => top.rows.map((row) => row.studentId))));
+  const users = ids.length
+    ? await db.user.findMany({
+        where: { id: { in: ids } },
+        select: { id: true, fullName: true },
+      })
+    : [];
+  const nameById = new Map(users.map((u) => [u.id, u.fullName]));
+  for (const top of tops) {
+    result.set(top.groupId, toLeaderRowsFromRanking(top.rows, nameById, ranks));
+  }
   return result;
 }
 

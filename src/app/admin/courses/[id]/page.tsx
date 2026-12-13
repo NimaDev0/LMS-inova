@@ -17,6 +17,8 @@ import { removeCourseCoverAction } from "@/actions/courses";
 import { EditCourseDialog } from "../course-dialogs";
 import { CoverManager } from "./cover-manager";
 import { CourseStudentsManager } from "./course-students";
+import { CourseGroupsManager } from "./group-manager";
+import { loadCourseGroups } from "@/lib/course-groups";
 import { faNumber } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -41,7 +43,7 @@ export default async function AdminCourseDetailPage({
         take: 5,
         select: { id: true, title: true },
       },
-      enrollments: { select: { studentId: true } },
+      enrollments: { select: { studentId: true, groupId: true } },
       teacherCourses: {
         include: { teacher: { select: { id: true, fullName: true, isActive: true } } },
       },
@@ -49,16 +51,25 @@ export default async function AdminCourseDetailPage({
   });
   if (!course) notFound();
 
-  const [students, sessionsCount] = await Promise.all([
+  const [students, sessionsCount, groups, teachers] = await Promise.all([
     db.user.findMany({
       where: { role: "STUDENT" },
       orderBy: { fullName: "asc" },
       select: { id: true, fullName: true, username: true, isActive: true },
     }),
     db.session.count({ where: { courseId } }),
+    loadCourseGroups(courseId),
+    db.user.findMany({
+      where: { role: "TEACHER", isActive: true },
+      orderBy: { fullName: "asc" },
+      select: { id: true, fullName: true },
+    }),
   ]);
 
   const enrolledIds = course.enrollments.map((e) => e.studentId);
+  const enrollmentGroups = Object.fromEntries(
+    course.enrollments.map((row) => [row.studentId, row.groupId])
+  );
 
   return (
     <div className="space-y-6">
@@ -112,6 +123,25 @@ export default async function AdminCourseDetailPage({
       <div className="grid gap-5 lg:grid-cols-3">
         {/* ستون تنظیمات */}
         <div className="space-y-5">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-sm">
+                <Layers className="size-4 text-violet-500" />
+                گروه‌ها و ترم‌ها
+              </CardTitle>
+              <CardDescription>
+                عنوان دوره مشترک است؛ هر گروه داده‌های مستقل خود را دارد
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <CourseGroupsManager
+                courseId={course.id}
+                groups={groups}
+                teachers={teachers}
+              />
+            </CardContent>
+          </Card>
+
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-sm">
@@ -203,6 +233,12 @@ export default async function AdminCourseDetailPage({
               courseId={course.id}
               students={students}
               enrolledIds={enrolledIds}
+              groups={groups.map((group) => ({
+                id: group.id,
+                code: group.code,
+                isActive: group.isActive,
+              }))}
+              enrollmentGroups={enrollmentGroups}
             />
           </CardContent>
         </Card>

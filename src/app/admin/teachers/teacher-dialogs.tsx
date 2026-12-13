@@ -35,7 +35,13 @@ export interface TeacherRow {
   nationalId: string | null; // فقط در پنل ادمین
   avatarKey: string | null;
   createdAt: string;
-  courses: { id: number; title: string; isActive: boolean }[];
+  courses: {
+    id: number;
+    title: string;
+    isActive: boolean;
+    groupId?: number | null;
+    groupCode?: string | null;
+  }[];
 }
 
 // ---------- نمایش رمز عبور با دکمه کپی ----------
@@ -458,14 +464,14 @@ export function TeacherDetailsDialog({
             value={teacher.isActive ? "فعال" : "غیرفعال"}
           />
           <DetailItem
-            label="تعداد دوره‌ها"
+            label="تعداد گروه‌ها"
             value={faNumber(teacher.courses.length)}
           />
         </dl>
 
         <div className="space-y-2 pt-6 pb-10">
           <p className="text-xs font-bold text-slate-500">
-            دوره‌های تخصیص‌یافته
+            دوره‌ها و گروه‌های تخصیص‌یافته
           </p>
           {teacher.courses.length === 0 ? (
             <p className="text-sm text-slate-400">بدون دوره</p>
@@ -473,10 +479,10 @@ export function TeacherDetailsDialog({
             <div className="flex flex-wrap gap-1.5">
               {teacher.courses.map((course) => (
                 <span
-                  key={course.id}
+                  key={`${course.id}:${course.groupId ?? "none"}`}
                   className="rounded-full bg-blue-50 px-2.5 py-1 text-[11px] font-semibold text-blue-700"
                 >
-                  {course.title}
+                  {course.groupCode ? `${course.title} - ${course.groupCode}` : course.title}
                 </span>
               ))}
             </div>
@@ -581,7 +587,12 @@ export function TeacherCoursesDialog({
   trigger,
 }: {
   teacher: TeacherRow;
-  courses: { id: number; title: string; isActive: boolean }[];
+  courses: {
+    id: number;
+    title: string;
+    isActive: boolean;
+    groups: { id: number; code: string; isActive: boolean }[];
+  }[];
   trigger: React.ReactNode;
 }) {
   const router = useRouter();
@@ -591,7 +602,12 @@ export function TeacherCoursesDialog({
     FormData
   >(setTeacherCoursesAction, null);
 
-  const assignedIds = new Set(teacher.courses.map((c) => c.id));
+  // کلید تخصیص «دوره:گروه» است؛ یک مدرس می‌تواند چند گروه از یک دوره داشته باشد
+  const assignedKeys = new Set(
+    teacher.courses
+      .filter((c) => c.groupId)
+      .map((c) => `${c.id}:${c.groupId}`)
+  );
 
   React.useEffect(() => {
     if (state?.success) {
@@ -607,10 +623,10 @@ export function TeacherCoursesDialog({
         <form action={formAction} className="space-y-5">
           <input type="hidden" name="id" value={teacher.id} />
           <DialogHeader>
-            <DialogTitle>دوره‌های مدرس</DialogTitle>
+            <DialogTitle>دوره‌ها و گروه‌های مدرس</DialogTitle>
             <DialogDescription>
-              دوره‌هایی که «{teacher.fullName}» باید ببیند و مدیریت جلسات‌شان را
-              بر عهده بگیرد را انتخاب کنید.
+              گروه‌هایی که «{teacher.fullName}» باید ببیند و مدیریت‌شان را بر
+              عهده بگیرد را انتخاب کنید. دسترسی فقط به همان گروه است.
             </DialogDescription>
           </DialogHeader>
 
@@ -619,31 +635,51 @@ export function TeacherCoursesDialog({
               هنوز دوره‌ای در سامانه ساخته نشده است.
             </p>
           ) : (
-            <div className="max-h-72 space-y-2 overflow-y-auto pe-1 py-8">
+            <div className="max-h-72 space-y-3 overflow-y-auto pe-1 py-8">
               {courses.map((course) => (
-                <label
-                  key={course.id}
-                  className="flex cursor-pointer items-center gap-3 rounded-lg border border-border px-4 py-3 transition-colors hover:bg-slate-50"
-                >
-                  <Checkbox
-                    name="courseIds"
-                    value={course.id}
-                    defaultChecked={assignedIds.has(course.id)}
-                  />
-                  <span
-                    className={cn(
-                      "text-sm font-semibold",
-                      course.isActive ? "text-slate-700" : "text-slate-400",
-                    )}
-                  >
-                    {course.title}
-                  </span>
-                  {!course.isActive ? (
-                    <span className="ms-auto text-[11px] font-bold text-amber-600">
-                      دوره غیرفعال
+                <div key={course.id} className="space-y-1.5 rounded-lg border border-border p-3">
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={cn(
+                        "text-sm font-bold",
+                        course.isActive ? "text-slate-700" : "text-slate-400",
+                      )}
+                    >
+                      {course.title}
                     </span>
-                  ) : null}
-                </label>
+                    {!course.isActive ? (
+                      <span className="text-[11px] font-bold text-amber-600">
+                        دوره غیرفعال
+                      </span>
+                    ) : null}
+                  </div>
+                  {course.groups.length === 0 ? (
+                    <p className="px-1 text-[11px] font-medium text-amber-700">
+                      این دوره گروه ندارد؛ ابتدا در صفحه دوره گروه بسازید.
+                    </p>
+                  ) : (
+                    course.groups.map((group) => (
+                      <label
+                        key={group.id}
+                        className="flex cursor-pointer items-center gap-3 rounded-md px-2 py-1.5 transition-colors hover:bg-slate-50"
+                      >
+                        <Checkbox
+                          name="assignments"
+                          value={`${course.id}:${group.id}`}
+                          defaultChecked={assignedKeys.has(`${course.id}:${group.id}`)}
+                        />
+                        <span className="text-xs font-semibold text-slate-700">
+                          {course.title} - {group.code}
+                        </span>
+                        {!group.isActive ? (
+                          <span className="ms-auto text-[10px] font-bold text-amber-600">
+                            غیرفعال
+                          </span>
+                        ) : null}
+                      </label>
+                    ))
+                  )}
+                </div>
               ))}
             </div>
           )}

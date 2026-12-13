@@ -51,7 +51,12 @@ export function TeachersTable({
   initialTeachers: TeacherRow[];
   initialTotal: number;
   initialNextOffset: number | null;
-  courses: { id: number; title: string; isActive: boolean }[];
+  courses: {
+    id: number;
+    title: string;
+    isActive: boolean;
+    groups: { id: number; code: string; isActive: boolean }[];
+  }[];
 }) {
   const [query, setQuery] = React.useState("");
   const [selected, setSelected] = React.useState<Set<number>>(new Set());

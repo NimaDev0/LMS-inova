@@ -22,6 +22,7 @@ import {
   updateStudentAction,
   resetStudentPasswordAction,
   setStudentCoursesAction,
+  transferStudentGroupAction,
 } from "@/actions/students";
 import { generatePassword, faNumber, formatJalaliDate, cn } from "@/lib/utils";
 import { avatarSrc } from "@/lib/avatar-url";
@@ -32,6 +33,7 @@ export interface CourseOption {
   id: number;
   title: string;
   isActive: boolean;
+  groups: { id: number; code: string; isActive: boolean }[];
 }
 
 export interface StudentRow {
@@ -50,7 +52,13 @@ export interface StudentRow {
   deactivationPayTitle: string | null;
   deactivatedAt: string | null;
   createdAt: string;
-  courses: { id: number; title: string; isActive: boolean }[];
+  courses: {
+    id: number;
+    title: string;
+    isActive: boolean;
+    groupId?: number | null;
+    groupCode?: string | null;
+  }[];
 }
 
 /** فیلد کد ملی — فقط ادمین؛ ذخیره به‌صورت String برای حفظ صفر ابتدایی */
@@ -644,6 +652,104 @@ export function ResetPasswordDialog({
   );
 }
 
+// ---------- انتقال گروه ----------
+
+export function TransferGroupDialog({
+  student,
+  courses,
+  trigger,
+}: {
+  student: StudentRow;
+  courses: CourseOption[];
+  trigger: React.ReactNode;
+}) {
+  const router = useRouter();
+  const [open, setOpen] = React.useState(false);
+  const [state, formAction, pending] = useActionState<ActionState | null, FormData>(
+    transferStudentGroupAction,
+    null
+  );
+  const enrolled = student.courses.filter((course) => course.groupId != null);
+  const [courseId, setCourseId] = React.useState<number>(enrolled[0]?.id ?? 0);
+  const current = student.courses.find((course) => course.id === courseId);
+  const groups = courses.find((course) => course.id === courseId)?.groups ?? [];
+
+  React.useEffect(() => {
+    if (state?.success) {
+      setOpen(false);
+      router.refresh();
+    }
+  }, [state, router]);
+
+  if (enrolled.length === 0) return null;
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>{trigger}</DialogTrigger>
+      <DialogContent>
+        <form action={formAction} className="space-y-5">
+          <input type="hidden" name="studentId" value={student.id} />
+          <DialogHeader>
+            <DialogTitle>انتقال گروه</DialogTitle>
+            <DialogDescription>
+              {student.fullName} — سوابق گروه قبلی (حضور، نمره و کارنامه) حفظ می‌شود.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-2">
+            <Label htmlFor={`transfer-course-${student.id}`}>دوره</Label>
+            <select
+              id={`transfer-course-${student.id}`}
+              name="courseId"
+              value={courseId}
+              onChange={(event) => setCourseId(Number(event.target.value))}
+              className="min-h-10 w-full rounded-lg border border-border bg-card px-3 text-sm font-semibold text-slate-700"
+            >
+              {enrolled.map((course) => (
+                <option key={course.id} value={course.id}>
+                  {course.title} - {course.groupCode ?? "بدون گروه"}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor={`transfer-group-${student.id}`}>گروه مقصد</Label>
+            <select
+              id={`transfer-group-${student.id}`}
+              name="groupId"
+              defaultValue={groups.find((group) => group.id !== current?.groupId)?.id ?? ""}
+              className="min-h-10 w-full rounded-lg border border-border bg-card px-3 text-sm font-semibold text-slate-700"
+            >
+              <option value="">انتخاب گروه</option>
+              {groups
+                .filter((group) => group.id !== current?.groupId)
+                .map((group) => (
+                  <option key={group.id} value={group.id} disabled={!group.isActive}>
+                    {group.code}
+                    {group.isActive ? "" : " (غیرفعال)"}
+                  </option>
+                ))}
+            </select>
+            <p className="text-[11px] text-slate-400">گروه فعلی: {current?.groupCode ?? "بدون گروه"}</p>
+          </div>
+
+          {state?.error ? <FieldError message={state.error} /> : null}
+
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+              انصراف
+            </Button>
+            <Button type="submit" loading={pending}>
+              ثبت انتقال
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 // ---------- تخصیص دوره‌ها ----------
 
 export function StudentCoursesDialog({
@@ -663,6 +769,9 @@ export function StudentCoursesDialog({
   );
 
   const enrolledIds = new Set(student.courses.map((c) => c.id));
+  const groupByCourse = new Map(
+    student.courses.map((course) => [course.id, course.groupId ?? null])
+  );
 
   React.useEffect(() => {
     if (state?.success) {
@@ -691,29 +800,53 @@ export function StudentCoursesDialog({
           ) : (
             <div className="max-h-72 space-y-2 overflow-y-auto pe-1 py-10">
               {courses.map((course) => (
-                <label
+                <div
                   key={course.id}
-                  className="flex cursor-pointer items-center gap-3 rounded-lg border border-border px-4 py-3 transition-colors hover:bg-slate-50"
+                  className="space-y-2 rounded-lg border border-border px-4 py-3"
                 >
-                  <Checkbox
-                    name="courseIds"
-                    value={course.id}
-                    defaultChecked={enrolledIds.has(course.id)}
-                  />
-                  <span
-                    className={cn(
-                      "text-sm font-semibold",
-                      course.isActive ? "text-slate-700" : "text-slate-400"
-                    )}
-                  >
-                    {course.title}
-                  </span>
-                  {!course.isActive ? (
-                    <span className="ms-auto text-[11px] font-bold text-amber-600">
-                      دوره غیرفعال
+                  <label className="flex cursor-pointer items-center gap-3">
+                    <Checkbox
+                      name="courseIds"
+                      value={course.id}
+                      defaultChecked={enrolledIds.has(course.id)}
+                    />
+                    <span
+                      className={cn(
+                        "text-sm font-semibold",
+                        course.isActive ? "text-slate-700" : "text-slate-400"
+                      )}
+                    >
+                      {course.title}
                     </span>
-                  ) : null}
-                </label>
+                    {!course.isActive ? (
+                      <span className="ms-auto text-[11px] font-bold text-amber-600">
+                        دوره غیرفعال
+                      </span>
+                    ) : null}
+                  </label>
+                  {course.groups.length > 0 ? (
+                    <label className="flex items-center gap-2 ps-7">
+                      <span className="text-[11px] font-semibold text-slate-500">گروه:</span>
+                      <select
+                        name={`group-${course.id}`}
+                        defaultValue={groupByCourse.get(course.id) ?? course.groups[0]?.id ?? ""}
+                        className="min-h-9 flex-1 rounded-lg border border-border bg-card px-2 text-xs font-semibold text-slate-700"
+                      >
+                        <option value="">بدون گروه</option>
+                        {course.groups.map((group) => (
+                          <option key={group.id} value={group.id}>
+                            {group.code}
+                            {group.isActive ? "" : " (غیرفعال)"}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  ) : (
+                    <p className="ps-7 text-[11px] font-semibold text-amber-600">
+                      این دوره هنوز گروه ندارد؛ ابتدا گروه بسازید.
+                    </p>
+                  )}
+                </div>
               ))}
             </div>
           )}

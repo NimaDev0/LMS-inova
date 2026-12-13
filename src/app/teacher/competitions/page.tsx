@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Plus, Trophy } from "lucide-react";
 import { db } from "@/lib/db";
 import { requireTeacher } from "@/lib/guards";
+import { getTeacherGroupPairs } from "@/lib/course-groups";
 import {
   competitionPhase,
   competitionPageFromParam,
@@ -46,6 +47,8 @@ export default async function TeacherCompetitionsPage({
   const requestedPage = competitionPageFromParam(params.page);
 
   const courseId = Number(courseIdRaw) || undefined;
+  const groupIdRaw = single(params.groupId);
+  const groupIdCandidate = Number(groupIdRaw) || undefined;
   const fromDate = fromRaw ? parseDateFilterValue(fromRaw) : null;
   const toDate = toRaw ? parseDateFilterValue(toRaw) : null;
   const from = fromDate ?? undefined;
@@ -54,12 +57,20 @@ export default async function TeacherCompetitionsPage({
   // اصلاح وضعیت مسابقات عقب‌مانده و مستقل از بازبودن صفحه کاربر
   await refreshCompetitionStatuses();
 
+  const groupPairs = await getTeacherGroupPairs(teacher.id);
+  // گروه خارج از دامنه مدرس نادیده گرفته می‌شود (کنترل سمت سرور)
+  const groupId =
+    groupIdCandidate && groupPairs.some((pair) => pair.groupId === groupIdCandidate)
+      ? groupIdCandidate
+      : undefined;
+
   const [competitionPageResult, courses, studentCount] = await Promise.all([
     listStaffCompetitionsPage(
       teacher,
       {
       status,
       courseId,
+      groupId,
       from,
       to,
         includeArchived: archived,
@@ -67,7 +78,7 @@ export default async function TeacherCompetitionsPage({
       { page: requestedPage }
     ),
     db.course.findMany({
-      where: { teacherCourses: { some: { teacherId: teacher.id } } },
+      where: { id: { in: [...new Set(groupPairs.map((pair) => pair.courseId))] } },
       orderBy: { title: "asc" },
       select: { id: true, title: true },
     }),
@@ -108,7 +119,11 @@ export default async function TeacherCompetitionsPage({
     endsAt: competition.endsAt.toISOString(),
     phase: competitionPhase(competition, now),
     organizerName: competition.organizer?.fullName ?? competition.organizerName,
-    courseTitle: competition.course?.title ?? null,
+    courseTitle: competition.course
+      ? competition.group
+        ? `${competition.course.title} - ${competition.group.code}`
+        : competition.course.title
+      : null,
     submissionsCount: competition._count.submissions,
     participantsCount:
       competition.audienceType === "SELECTED"
@@ -141,9 +156,14 @@ export default async function TeacherCompetitionsPage({
 
       <CompetitionFilterBar
         courses={courses}
+        groups={groupPairs.map((pair) => ({
+          id: pair.groupId,
+          label: `${pair.courseTitle} - ${pair.code}`,
+        }))}
         values={{
           status,
           courseId: courseIdRaw,
+          groupId: groupId ? String(groupId) : "",
           from: fromDate ? storageDateToJalaliString(fromDate) : "",
           to: toDate ? storageDateToJalaliString(toDate) : "",
           archived: archived ? "1" : "",
@@ -161,6 +181,7 @@ export default async function TeacherCompetitionsPage({
         query={{
           status: status === "ALL" ? "" : status,
           courseId: courseIdRaw,
+          groupId: groupId ? String(groupId) : "",
           from: fromDate ? storageDateToJalaliString(fromDate) : "",
           to: toDate ? storageDateToJalaliString(toDate) : "",
           archived: archived ? "1" : "",

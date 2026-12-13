@@ -28,6 +28,7 @@ export interface CompetitionFormData {
   rules: string;
   audienceType: "COURSE" | "SELECTED" | "GLOBAL";
   courseId: number | null;
+  groupId: number | null;
   startsAt: Date;
   endsAt: Date;
   maxFileSizeMb: number;
@@ -48,6 +49,8 @@ export function parseCompetitionForm(
   const resultsAt = resultsRaw ? parseCompetitionDateTime(resultsRaw) : null;
   const courseRaw = String(form.get("courseId") ?? "").trim();
   const courseId = courseRaw ? Number(courseRaw) : null;
+  const groupRaw = String(form.get("groupId") ?? "").trim();
+  const groupId = groupRaw ? Number(groupRaw) : null;
 
   const parsed = competitionFormSchema.safeParse({
     title: String(form.get("title") ?? "").trim(),
@@ -83,6 +86,11 @@ export function parseCompetitionForm(
       rules: data.rules ?? "",
       audienceType: data.audienceType,
       courseId: data.audienceType === "COURSE" ? data.courseId ?? null : null,
+      // گروه فقط همراه با مخاطب دوره‌ای معنا دارد
+      groupId:
+        data.audienceType === "COURSE" && groupId && Number.isInteger(groupId) && groupId > 0
+          ? groupId
+          : null,
       startsAt: data.startsAt,
       endsAt: data.endsAt,
       maxFileSizeMb: data.maxFileSizeMb,

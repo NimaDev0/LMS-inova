@@ -3,9 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { getStorage } from "@/lib/storage";
-import { requireCourseManager } from "@/lib/access";
+import { requireCourseManager, requireGroupManager } from "@/lib/access";
 import { sessionSchema, firstZodError, fdString } from "@/lib/validation";
 import { normalizeContentCategory } from "@/lib/content-categories";
+import { findCourseGroup } from "@/lib/course-groups";
 import type { ActionState } from "@/actions/students";
 
 /**
@@ -36,12 +37,17 @@ export async function createSessionAction(
   const courseId = Number(fdString(formData, "courseId"));
   if (!Number.isInteger(courseId) || courseId <= 0) return { error: "شناسه دوره نامعتبر است." };
 
-  // ادمین یا مدرس اختصاص‌یافته به این دوره
-  const user = await requireCourseManager(courseId);
-  if (!user) return { error: "شما اجازه مدیریت جلسات این دوره را ندارید." };
-
   const course = await db.course.findUnique({ where: { id: courseId } });
   if (!course) return { error: "دوره موردنظر پیدا نشد." };
+
+  // جلسه باید به یک گروه معتبر از همین دوره تعلق داشته باشد
+  const groupId = Number(fdString(formData, "groupId"));
+  const group = await findCourseGroup(courseId, groupId);
+  if (!group) return { error: "گروه انتخاب‌شده برای این دوره معتبر نیست." };
+
+  // ادمین یا مدرس همان گروه (نه کل دوره)
+  const user = await requireGroupManager(courseId, group.id);
+  if (!user) return { error: "شما اجازه مدیریت جلسات این گروه را ندارید." };
 
   const parsed = sessionSchema.safeParse({
     title: fdString(formData, "title"),
@@ -51,7 +57,7 @@ export async function createSessionAction(
   if (!parsed.success) return { error: firstZodError(parsed.error) };
 
   const last = await db.session.findFirst({
-    where: { courseId },
+    where: { courseId, groupId },
     orderBy: { sortOrder: "desc" },
     select: { sortOrder: true },
   });
@@ -59,6 +65,7 @@ export async function createSessionAction(
   await db.session.create({
     data: {
       courseId,
+      groupId,
       title: parsed.data.title,
       description: parsed.data.description ?? "",
       category: normalizeContentCategory(parsed.data.category),
@@ -81,8 +88,9 @@ export async function updateSessionAction(
   const existing = await getOwnedSession(id);
   if (!existing) return { error: "جلسه موردنظر پیدا نشد." };
 
-  const user = await requireCourseManager(existing.courseId);
-  if (!user) return { error: "شما اجازه مدیریت جلسات این دوره را ندارید." };
+  if (!(await requireGroupManager(existing.courseId, existing.groupId))) {
+    return { error: "شما اجازه مدیریت جلسات این گروه را ندارید." };
+  }
 
   const parsed = sessionSchema.safeParse({
     title: fdString(formData, "title"),
@@ -91,12 +99,22 @@ export async function updateSessionAction(
   });
   if (!parsed.success) return { error: firstZodError(parsed.error) };
 
+  // انتقال جلسه به گروه دیگر فقط با گروه معتبر همین دوره مجاز است
+  const rawGroupId = fdString(formData, "groupId");
+  let groupId = existing.groupId ?? undefined;
+  if (rawGroupId) {
+    const target = await findCourseGroup(existing.courseId, Number(rawGroupId));
+    if (!target) return { error: "گروه انتخاب‌شده برای این دوره معتبر نیست." };
+    groupId = target.id;
+  }
+
   await db.session.update({
     where: { id },
     data: {
       title: parsed.data.title,
       description: parsed.data.description ?? "",
       category: normalizeContentCategory(parsed.data.category),
+      groupId,
     },
   });
 
@@ -115,11 +133,11 @@ export async function moveSessionAction(
   const current = await getOwnedSession(id);
   if (!current) return { error: "جلسه موردنظر پیدا نشد." };
 
-  const user = await requireCourseManager(current.courseId);
-  if (!user) return { error: "شما اجازه مدیریت جلسات این دوره را ندارید." };
+  const user = await requireGroupManager(current.courseId, current.groupId);
+  if (!user) return { error: "شما اجازه مدیریت جلسات این گروه را ندارید." };
 
   const ordered = await db.session.findMany({
-    where: { courseId: current.courseId },
+    where: { courseId: current.courseId, groupId: current.groupId ?? null },
     orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
     select: { id: true },
   });
@@ -145,8 +163,8 @@ export async function deleteSessionAction(id: number): Promise<ActionState> {
   const existing = await getOwnedSession(id);
   if (!existing) return { error: "جلسه موردنظر پیدا نشد." };
 
-  const user = await requireCourseManager(existing.courseId);
-  if (!user) return { error: "شما اجازه مدیریت جلسات این دوره را ندارید." };
+  const user = await requireGroupManager(existing.courseId, existing.groupId);
+  if (!user) return { error: "شما اجازه مدیریت جلسات این گروه را ندارید." };
 
   const materials = await db.material.findMany({
     where: { sessionId: id },

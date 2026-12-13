@@ -11,6 +11,7 @@
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { clampServerPage, serverTotalPages } from "@/lib/pagination";
+import { courseGroupLabel, teacherGroupEnrollmentScope, teacherGroupSessionScope } from "@/lib/course-groups";
 
 /** تعداد مورد در هر صفحه — طبق نیاز، ۱۰ */
 export const TEACHER_CONTENT_PAGE_SIZE = 10;
@@ -23,21 +24,21 @@ export interface ServerPageResult<T> {
   totalPages: number;
 }
 
-/** شرط دامنه: دوره‌های تخصیص‌یافته به مدرس */
+/** شرط دامنه: دوره‌هایی که مدرس دست‌کم یک گروه در آن‌ها دارد */
 export function teacherCourseScopeWhere(teacherId: number): Prisma.CourseWhereInput {
-  return { teacherCourses: { some: { teacherId } } };
+  return { teacherCourses: { some: { teacherId, groupId: { not: null } } } };
 }
 
-/** شرط دامنه: جلسه‌های دوره‌های تخصیص‌یافته به مدرس */
+/** شرط دامنه: جلسه‌های گروه‌های تخصیص‌یافته به مدرس (نه کل دوره) */
 export function teacherSessionScopeWhere(teacherId: number): Prisma.SessionWhereInput {
-  return { course: { teacherCourses: { some: { teacherId } } } };
+  return { course: teacherCourseScopeWhere(teacherId), ...teacherGroupSessionScope(teacherId) };
 }
 
-/** شرط دامنه: هنرجویان ثبت‌نام‌شده در دست‌کم یکی از دوره‌های مدرس */
+/** شرط دامنه: هنرجویان عضو گروه‌های تخصیص‌یافته به مدرس */
 export function teacherStudentScopeWhere(teacherId: number): Prisma.UserWhereInput {
   return {
     role: "STUDENT",
-    enrollments: { some: { course: { teacherCourses: { some: { teacherId } } } } },
+    enrollments: { some: teacherGroupEnrollmentScope(teacherId) },
   };
 }
 
@@ -69,14 +70,46 @@ export async function loadTeacherCoursesPage({
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     skip: (current - 1) * TEACHER_CONTENT_PAGE_SIZE,
     take: TEACHER_CONTENT_PAGE_SIZE,
-    select: {
-      id: true,
-      title: true,
-      description: true,
-      isActive: true,
-      _count: { select: { sessions: true, enrollments: true } },
-    },
+    select: { id: true, title: true, description: true, isActive: true },
   });
+
+  // آمار هر کارت فقط از گروه‌های همین مدرس (نه کل دوره)
+  const courseIds = rows.map((course) => course.id);
+  const groupRows = courseIds.length
+    ? await db.courseGroup.findMany({
+        where: { courseId: { in: courseIds }, teacherCourses: { some: { teacherId } } },
+        select: { id: true, courseId: true },
+      })
+    : [];
+  const groupIds = groupRows.map((group) => group.id);
+  const [sessionGroups, enrollmentGroups] = await Promise.all([
+    groupIds.length
+      ? db.session.groupBy({
+          by: ["groupId"],
+          where: { groupId: { in: groupIds } },
+          _count: { _all: true },
+        })
+      : Promise.resolve([]),
+    groupIds.length
+      ? db.courseEnrollment.groupBy({
+          by: ["groupId"],
+          where: { groupId: { in: groupIds } },
+          _count: { _all: true },
+        })
+      : Promise.resolve([]),
+  ]);
+  const courseByGroup = new Map(groupRows.map((group) => [group.id, group.courseId]));
+  const sessionCount = new Map<number, number>();
+  for (const group of sessionGroups) {
+    const courseId = group.groupId ? courseByGroup.get(group.groupId) : null;
+    if (courseId) sessionCount.set(courseId, (sessionCount.get(courseId) ?? 0) + group._count._all);
+  }
+  const enrollmentCount = new Map<number, number>();
+  for (const group of enrollmentGroups) {
+    const courseId = group.groupId ? courseByGroup.get(group.groupId) : null;
+    if (courseId)
+      enrollmentCount.set(courseId, (enrollmentCount.get(courseId) ?? 0) + group._count._all);
+  }
 
   return {
     items: rows.map((course) => ({
@@ -84,8 +117,8 @@ export async function loadTeacherCoursesPage({
       title: course.title,
       description: course.description,
       isActive: course.isActive,
-      sessionCount: course._count.sessions,
-      enrollmentCount: course._count.enrollments,
+      sessionCount: sessionCount.get(course.id) ?? 0,
+      enrollmentCount: enrollmentCount.get(course.id) ?? 0,
     })),
     page: current,
     total,
@@ -130,9 +163,13 @@ export async function loadTeacherStudentsPage({
     ? await db.courseEnrollment.findMany({
         where: {
           studentId: { in: ids },
-          course: { teacherCourses: { some: { teacherId } } },
+          ...teacherGroupEnrollmentScope(teacherId),
         },
-        select: { studentId: true, course: { select: { title: true } } },
+        select: {
+          studentId: true,
+          course: { select: { title: true } },
+          group: { select: { code: true } },
+        },
         orderBy: { courseId: "asc" },
       })
     : [];
@@ -140,7 +177,7 @@ export async function loadTeacherStudentsPage({
   const courseTitles = new Map<number, string[]>();
   for (const enrollment of enrollments) {
     const list = courseTitles.get(enrollment.studentId) ?? [];
-    list.push(enrollment.course.title);
+    list.push(courseGroupLabel(enrollment.course.title, enrollment.group?.code ?? null));
     courseTitles.set(enrollment.studentId, list);
   }
 
@@ -253,7 +290,7 @@ export async function loadTeacherContentCategories({
     db.material.findMany({
       where: {
         category: { not: null },
-        session: { course: { teacherCourses: { some: { teacherId } } } },
+        session: teacherSessionScopeWhere(teacherId),
       },
       distinct: ["category"],
       select: { category: true },

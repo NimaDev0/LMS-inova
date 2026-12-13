@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
-import { ticketAccessFor } from "@/lib/access";
+import { ticketAccessForAsync } from "@/lib/access";
 import { isTicketStatus, TICKET_STATUS_LABELS } from "@/lib/validation";
 import type { ActionState } from "@/actions/students";
 
@@ -21,11 +21,11 @@ export async function setTicketStatusAction(
 
   const ticket = await db.ticket.findUnique({
     where: { id },
-    select: { studentId: true, teacherId: true },
+    select: { studentId: true, teacherId: true, courseId: true },
   });
   if (!ticket) return { error: "پیام موردنظر پیدا نشد." };
 
-  const access = ticketAccessFor(user, ticket);
+  const access = await ticketAccessForAsync(user, ticket);
   if (!access.canManage) return { error: "شما اجازه مدیریت این پیام را ندارید." };
 
   await db.ticket.update({

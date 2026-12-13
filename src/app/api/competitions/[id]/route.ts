@@ -77,9 +77,17 @@ export async function PUT(
     return jsonError("تغییر زمان مسابقه پس از شروع فقط توسط مدیر سامانه امکان‌پذیر است.", 403);
   }
 
-  if (data.audienceType === "COURSE" && user.role !== "ADMIN") {
-    if (!data.courseId || !(await canManageCourse(user, data.courseId))) {
-      return jsonError("شما اجازه برگزاری مسابقه برای این دوره را ندارید.", 403);
+  if (data.audienceType === "COURSE") {
+    if (!data.courseId || !data.groupId) {
+      return jsonError("گروه مسابقه را انتخاب کنید.", 400);
+    }
+    const group = await db.courseGroup.findFirst({
+      where: { id: data.groupId, courseId: data.courseId },
+      select: { id: true },
+    });
+    if (!group) return jsonError("گروه انتخاب‌شده برای این دوره معتبر نیست.", 400);
+    if (!(await canManageCourse(user, data.courseId, data.groupId))) {
+      return jsonError("شما اجازه برگزاری مسابقه برای این گروه را ندارید.", 403);
     }
   }
 
@@ -92,15 +100,15 @@ export async function PUT(
       return jsonError("حداقل یک هنرجوی معتبر انتخاب کنید.", 400);
     }
     if (user.role !== "ADMIN") {
-      const courseIds = (
+      const groupIds = (
         await db.teacherCourse.findMany({
-          where: { teacherId: user.id },
-          select: { courseId: true },
+          where: { teacherId: user.id, groupId: { not: null } },
+          select: { groupId: true },
         })
-      ).map((r) => r.courseId);
+      ).map((r) => r.groupId!);
       const enrolled = await db.courseEnrollment.findMany({
         where: {
-          courseId: { in: courseIds },
+          groupId: { in: groupIds },
           studentId: { in: candidates.map((c) => c.id) },
         },
         select: { studentId: true },
@@ -139,6 +147,7 @@ export async function PUT(
           rules: data.rules,
           audienceType: data.audienceType,
           courseId: data.audienceType === "COURSE" ? data.courseId : null,
+          groupId: data.groupId,
           startsAt: data.startsAt,
           endsAt: data.endsAt,
           status,
@@ -204,7 +213,14 @@ export async function PUT(
     if (scheduleChanged) {
       const audience = await db.competition.findUnique({
         where: { id: competitionId },
-        select: { id: true, title: true, startsAt: true, audienceType: true, courseId: true },
+        select: {
+          id: true,
+          title: true,
+          startsAt: true,
+          audienceType: true,
+          courseId: true,
+          groupId: true,
+        },
       });
       if (audience) {
         const ids =
@@ -218,7 +234,11 @@ export async function PUT(
             : audience.audienceType === "COURSE" && audience.courseId
               ? (
                   await db.courseEnrollment.findMany({
-                    where: { courseId: audience.courseId, student: { isActive: true } },
+                    where: {
+                      courseId: audience.courseId,
+                      ...(audience.groupId ? { groupId: audience.groupId } : {}),
+                      student: { isActive: true },
+                    },
                     select: { studentId: true },
                   })
                 ).map((r) => r.studentId)
@@ -251,6 +271,7 @@ export async function PUT(
         endsAt: data.endsAt,
         audienceType: data.audienceType,
         courseId: data.courseId ?? null,
+        groupId: data.groupId,
       });
     }
 
@@ -355,7 +376,11 @@ export async function PATCH(
           : competition.audienceType === "COURSE" && competition.courseId
             ? (
                 await db.courseEnrollment.findMany({
-                  where: { courseId: competition.courseId, student: { isActive: true } },
+                  where: {
+                    courseId: competition.courseId,
+                    ...(competition.groupId ? { groupId: competition.groupId } : {}),
+                    student: { isActive: true },
+                  },
                   select: { studentId: true },
                 })
               ).map((r) => r.studentId)

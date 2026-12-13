@@ -3,6 +3,7 @@ import Link from "next/link";
 import { LifeBuoy } from "lucide-react";
 import { db } from "@/lib/db";
 import { requireTeacher } from "@/lib/guards";
+import { getTeacherGroupPairs, teacherTicketScopeWhere } from "@/lib/course-groups";
 import { EmptyState } from "@/components/shared/empty-state";
 import { TicketInboxList, type TicketInboxItem } from "@/components/tickets/inbox-list";
 import { TicketPagination } from "@/components/tickets/pagination";
@@ -40,29 +41,30 @@ export default async function TeacherTicketsPage({
   const courseId = Number(courseParam);
   const courseFilter = Number.isInteger(courseId) && courseId > 0 ? courseId : null;
 
-  // فقط تیکت‌های اختصاص‌یافته به خود این مدرس و حذف‌نشده از صندوق خودش
+  // فقط تیکت‌های هنرجویان گروه‌های همین مدرس و حذف‌نشده از صندوق خودش
+  const scope = teacherTicketScopeWhere(teacher.id);
   const where = {
-    teacherId: teacher.id,
+    ...scope,
     ...inboxVisibilityFilter(teacher.id),
     ...(filter === "all" ? {} : { status: filter }),
     ...(courseFilter ? { courseId: courseFilter } : {}),
   };
 
-  const inboxWhere = { teacherId: teacher.id, ...inboxVisibilityFilter(teacher.id) };
+  const inboxWhere = { ...scope, ...inboxVisibilityFilter(teacher.id) };
 
-  const [total, counts, myCourses] = await Promise.all([
+  const [total, counts, groupPairs] = await Promise.all([
     db.ticket.count({ where }),
     db.ticket.groupBy({
       by: ["status"],
       where: inboxWhere,
       _count: { _all: true },
     }),
-    db.course.findMany({
-      where: { teacherCourses: { some: { teacherId: teacher.id } } },
-      orderBy: { createdAt: "desc" },
-      select: { id: true, title: true },
-    }),
+    getTeacherGroupPairs(teacher.id),
   ]);
+
+  const myCourses = Array.from(
+    new Map(groupPairs.map((pair) => [pair.courseId, pair.courseTitle])).entries()
+  ).map(([id, title]) => ({ id, title }));
 
   const totalPages = Math.max(1, Math.ceil(total / TICKETS_PAGE_SIZE));
   const page = clampPage(parsePageParam(pageParam), totalPages);
