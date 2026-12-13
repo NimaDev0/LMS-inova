@@ -44,7 +44,14 @@ function courseSelect(teacherId?: number) {
       orderBy: [{ letter: "asc" as const }, { term: "asc" as const }],
       select: { code: true },
     },
-    _count: { select: { sessions: true, enrollments: true } },
+    _count: teacherId
+      ? {
+          select: {
+            sessions: { where: { group: { teacherCourses: { some: { teacherId } } } } },
+            enrollments: { where: { group: { teacherCourses: { some: { teacherId } } } } },
+          },
+        }
+      : { select: { sessions: true, enrollments: true } },
   } satisfies Prisma.CourseSelect;
 }
 

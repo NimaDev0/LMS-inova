@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { db } from "@/lib/db";
 import { requireTeacher } from "@/lib/guards";
-import { getTeacherGroupIds } from "@/lib/course-groups";
+import { getTeacherGroupIds, getTeacherGroupPairs } from "@/lib/course-groups";
 import {
   buildManagedAssignmentWhere,
   getAssignmentSummary,
@@ -36,7 +36,7 @@ export const metadata: Metadata = { title: "تکالیف و ارزیابی" };
 export default async function TeacherAssignmentsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; courseId?: string; status?: string; page?: string }>;
+  searchParams: Promise<{ q?: string; courseId?: string; groupId?: string; status?: string; page?: string }>;
 }) {
   const teacher = await requireTeacher();
   const params = await searchParams;
@@ -55,14 +55,19 @@ export default async function TeacherAssignmentsPage({
     select: { id: true, title: true },
   });
 
+  const groupPairs = await getTeacherGroupPairs(teacher.id);
+
   const q = (params.q ?? "").trim();
   const courseIdRaw = Number(params.courseId);
   const courseId =
     Number.isInteger(courseIdRaw) && courseIds.includes(courseIdRaw) ? courseIdRaw : null;
+  const groupIdRaw = Number(params.groupId);
+  const groupId =
+    Number.isInteger(groupIdRaw) && groupIds.includes(groupIdRaw) ? groupIdRaw : null;
   const status = parseManagedAssignmentStatus(params.status);
 
   // محدوده دوره‌ها در سرور اعمال می‌شود؛ درخواست دستکاری‌شده به دوره دیگر دسترسی ندارد.
-  const where = buildManagedAssignmentWhere({ courseIds, groupIds, q, courseId, status });
+  const where = buildManagedAssignmentWhere({ courseIds, groupIds, q, courseId, groupId, status });
 
   const [list, summary, average] = await Promise.all([
     listManagedAssignments({ where: where.list, page: parseAssignmentPage(params.page) }),
@@ -78,6 +83,7 @@ export default async function TeacherAssignmentsPage({
     const merged = {
       q,
       courseId: courseId ? String(courseId) : "",
+      groupId: groupId ? String(groupId) : "",
       status: status === "all" ? "" : status,
       ...overrides,
     };
@@ -139,6 +145,14 @@ export default async function TeacherAssignmentsPage({
               </option>
             ))}
           </NativeSelect>
+          <NativeSelect name="groupId" defaultValue={groupId ? String(groupId) : ""}>
+            <option value="">همه گروه‌ها</option>
+            {groupPairs.map((pair) => (
+              <option key={pair.groupId} value={pair.groupId}>
+                {pair.courseTitle} - {pair.code}
+              </option>
+            ))}
+          </NativeSelect>
           <NativeSelect name="status" defaultValue={status}>
             <option value="all">همه وضعیت‌ها</option>
             <option value="open">فعال</option>
@@ -176,7 +190,7 @@ export default async function TeacherAssignmentsPage({
             id: row.id,
             title: row.title,
             description: row.description ? excerpt(row.description, 110) : "",
-            courseTitle: row.courseTitle,
+            courseTitle: row.groupCode ? `${row.courseTitle} - ${row.groupCode}` : row.courseTitle,
             creatorName: row.creatorName,
             state: row.state,
             isActive: row.isActive,

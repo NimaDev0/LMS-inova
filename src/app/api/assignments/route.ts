@@ -48,17 +48,17 @@ export async function POST(request: Request) {
   if (!Number.isInteger(courseId) || courseId <= 0) {
     return jsonError("دوره را انتخاب کنید.", 400);
   }
-  // گروه (ترم) تکلیف؛ اگر ارسال نشود، تکلیف در سطح دوره می‌ماند (سازگاری با داده قدیمی)
+  // گروه (ترم) تکلیف الزامی است
   const rawGroupId = Number(form.get("groupId"));
-  let groupId: number | null = null;
-  if (Number.isInteger(rawGroupId) && rawGroupId > 0) {
-    const group = await db.courseGroup.findFirst({
-      where: { id: rawGroupId, courseId },
-      select: { id: true },
-    });
-    if (!group) return jsonError("گروه انتخاب‌شده برای این دوره معتبر نیست.", 400);
-    groupId = group.id;
+  if (!Number.isInteger(rawGroupId) || rawGroupId <= 0) {
+    return jsonError("گروه مربوطه را انتخاب کنید.", 400);
   }
+  const group = await db.courseGroup.findFirst({
+    where: { id: rawGroupId, courseId },
+    select: { id: true },
+  });
+  if (!group) return jsonError("گروه انتخاب‌شده برای این دوره معتبر نیست.", 400);
+  const groupId = group.id;
 
   // دسترسی فقط برای همان گروه (نه کل دوره)
   if (!(await canManageCourse(user, courseId, groupId))) {

@@ -2,6 +2,7 @@
  * سیستم اعلان داخلی — فقط برای کاربران مجاز و بدون تکرار غیرضروری
  */
 import { db } from "@/lib/db";
+import type { CurrentUser } from "@/lib/session";
 
 export const NOTIFICATION_TYPES = {
   ASSIGNMENT_PUBLISHED: "ASSIGNMENT_PUBLISHED",
@@ -35,6 +36,7 @@ export const NOTIFICATION_TYPES = {
   COMPETITION_SCORE_RECORDED: "COMPETITION_SCORE_RECORDED",
   COMPETITION_CANCELLED: "COMPETITION_CANCELLED",
   COMPETITION_SCHEDULE_CHANGED: "COMPETITION_SCHEDULE_CHANGED",
+  TICKET_MESSAGE: "TICKET_MESSAGE",
 } as const;
 
 export interface NotificationInput {
@@ -173,5 +175,87 @@ export async function notifyAssignmentsPublished(
       });
     }
     return 0;
+  }
+}
+
+/**
+ * آپدیت ۲۷ — اعلان پیام/تیکت
+ *
+ * هر پیام جدید در یک گفتگو، برای طرف مقابل (و نه فرستنده) یک اعلان می‌سازد.
+ * به‌ازای هر گفتگو فقط یک اعلان خوانده‌نشده نگه داشته می‌شود؛ پیام‌های
+ * پشت‌سرهم همان اعلان را به‌روز می‌کنند (createdAt و عنوان) و اعلان تکراری
+ * نمی‌سازند. اگر اعلان قبلی خوانده شده باشد، همان ردیف دوباره «خوانده‌نشده»
+ * می‌شود.
+ *
+ * گیرنده فقط کسی است که طبق قوانین گروهی حق دیدن گفتگو را دارد.
+ */
+export async function notifyTicketMessage(params: {
+  ticketId: number;
+  studentId: number;
+  teacherId: number | null;
+  courseId: number | null;
+  sender: CurrentUser;
+}): Promise<void> {
+  const { ticketId, studentId, teacherId, courseId, sender } = params;
+  try {
+    const recipients: number[] = [];
+    if (sender.role !== "STUDENT") recipients.push(studentId);
+    if (sender.role !== "TEACHER" && teacherId) {
+      const row = await db.courseEnrollment.findFirst({
+        where: {
+          studentId,
+          ...(courseId ? { courseId } : {}),
+          group: { teacherCourses: { some: { teacherId } } },
+        },
+        select: { id: true },
+      });
+      if (row) recipients.push(teacherId);
+    }
+    // ادمین ثابتی برای تیکت وجود ندارد؛ اعلان به ادمین فقط وقتی مخاطب پیام
+    // ادمین است انجام می‌شود که در این مدل پوشش داده نمی‌شود.
+
+    for (const userId of Array.from(new Set(recipients))) {
+      if (userId === sender.id) continue;
+      const dedupeKey = `notif:ticket:${ticketId}:u${userId}`;
+      const href =
+        userId === studentId
+          ? `/dashboard/tickets/${ticketId}`
+          : userId === teacherId
+            ? `/teacher/tickets/${ticketId}`
+            : `/admin/tickets/${ticketId}`;
+      const title = `پیام جدید از ${sender.fullName}`;
+
+      const existing = await db.notification.findUnique({
+        where: { dedupeKey },
+        select: { id: true },
+      });
+
+      if (existing) {
+        await db.notification.update({
+          where: { id: existing.id },
+          data: {
+            title,
+            body: "",
+            href,
+            isRead: false,
+            readAt: null,
+            createdAt: new Date(),
+          },
+        });
+      } else {
+        await db.notification.create({
+          data: {
+            userId,
+            type: NOTIFICATION_TYPES.TICKET_MESSAGE,
+            title,
+            body: "",
+            href,
+            dedupeKey,
+          },
+        });
+      }
+    }
+  } catch (error) {
+    console.error("[notifyTicketMessage]", error instanceof Error ? error.message : error);
   }
 }

@@ -114,7 +114,12 @@ function SessionForm({
       <input type="hidden" name="courseId" value={courseId} />
       <div className="space-y-2">
         <Label htmlFor="session-group">گروه (ترم)</Label>
-        <NativeSelect id="session-group" name="groupId" required>
+        <NativeSelect
+          id="session-group"
+          name="groupId"
+          required
+          defaultValue={groups.length === 1 ? String(groups[0]!.id) : undefined}
+        >
           {groups.map((group) => (
             <option key={group.id} value={group.id}>
               {group.code}{group.isActive ? "" : " (غیرفعال)"}

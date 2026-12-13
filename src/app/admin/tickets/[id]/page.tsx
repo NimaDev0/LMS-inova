@@ -20,7 +20,8 @@ export default async function AdminTicketDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  await requireAdmin();
+  const admin = await requireAdmin();
+  if (!admin) notFound();
   const { id } = await params;
   const ticketId = Number(id);
   if (!Number.isInteger(ticketId) || ticketId <= 0) notFound();
@@ -39,6 +40,11 @@ export default async function AdminTicketDetailPage({
     },
   });
   if (!ticket) notFound();
+
+  await db.notification.updateMany({
+    where: { userId: admin.id, isRead: false, dedupeKey: { startsWith: `notif:ticket:${ticketId}:` } },
+    data: { isRead: true, readAt: new Date() },
+  });
 
   const messages: TicketMessageView[] = ticket.messages.map((m) => ({
     id: m.id,

@@ -4,6 +4,7 @@ import { getStorage, randomName } from "@/lib/storage";
 import { isSameOrigin, jsonError } from "@/lib/http";
 import { requireUserApi } from "@/lib/guards";
 import { ticketAccessForAsync } from "@/lib/access";
+import { notifyTicketMessage } from "@/lib/notifications";
 import { validateUpload, sniffMatchesExtension } from "@/lib/files";
 import {
   ticketReplySchema,
@@ -147,6 +148,14 @@ export async function POST(
         where: { id: ticketId },
         data: { status: nextStatus, closedAt: null },
       });
+    });
+
+    await notifyTicketMessage({
+      ticketId,
+      studentId: ticket.studentId,
+      teacherId: ticket.teacherId,
+      courseId: ticket.courseId,
+      sender: user,
     });
 
     revalidatePath(`/dashboard/tickets/${ticketId}`);

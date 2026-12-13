@@ -59,6 +59,7 @@ export async function POST(
   if (!(await canManageCourse(user, existing.courseId, existing.groupId))) {
     return jsonError("شما اجازه ویرایش این تکلیف را ندارید.", 403);
   }
+
   if (existing.isArchived) {
     return jsonError("تکلیف آرشیوشده قابل ویرایش نیست؛ ابتدا آن را بازیابی کنید.", 400);
   }
@@ -87,6 +88,25 @@ export async function POST(
   if (!parsed.success) return jsonError(firstZodError(parsed.error), 400);
   const data = parsed.data;
 
+  // گروه (در صورت ارسال) باید معتبر و در دسترس باشد
+  const rawGroupId = form.get("groupId");
+  let groupId = existing.groupId;
+  if (rawGroupId !== null && String(rawGroupId).trim() !== "") {
+    const newGroupId = Number(rawGroupId);
+    if (!Number.isInteger(newGroupId) || newGroupId <= 0) {
+      return jsonError("گروه انتخاب‌شده برای این دوره معتبر نیست.", 400);
+    }
+    const group = await db.courseGroup.findFirst({
+      where: { id: newGroupId, courseId: existing.courseId },
+      select: { id: true },
+    });
+    if (!group) return jsonError("گروه انتخاب‌شده برای این دوره معتبر نیست.", 400);
+    if (!(await canManageCourse(user, existing.courseId, group.id))) {
+      return jsonError("شما اجازه ویرایش این تکلیف برای این گروه را ندارید.", 403);
+    }
+    groupId = group.id;
+  }
+
   // کاهش سقف امتیاز نباید امتیاز ثبت‌شده‌ای را نامعتبر کند
   if (data.maxScore < existing.maxScore) {
     const highest = await db.studentScore.findFirst({
@@ -107,7 +127,7 @@ export async function POST(
       ? await db.courseEnrollment.findMany({
           where: {
             courseId: existing.courseId,
-            ...(existing.groupId ? { groupId: existing.groupId } : {}),
+            ...(groupId ? { groupId } : {}),
             studentId: { in: data.studentIds },
           },
           select: { studentId: true },
@@ -156,6 +176,7 @@ export async function POST(
         data: {
           title: data.title,
           description: data.description ?? "",
+          groupId,
           maxScore: data.maxScore,
           publishedAt: data.publishedAt,
           dueAt: data.dueAt,
@@ -207,7 +228,7 @@ export async function POST(
             await db.courseEnrollment.findMany({
               where: {
                 courseId: existing.courseId,
-                ...(existing.groupId ? { groupId: existing.groupId } : {}),
+                ...(groupId ? { groupId } : {}),
                 student: { isActive: true },
               },
               select: { studentId: true },

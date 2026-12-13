@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ChevronLeft, CalendarPlus } from "lucide-react";
 import { db } from "@/lib/db";
 import { requireTeacher } from "@/lib/guards";
+import { getTeacherCourseGroupIds } from "@/lib/course-groups";
 import { EmptyState } from "@/components/shared/empty-state";
 import { CreateSessionDialog, SessionRow } from "@/components/course-management/sessions-ui";
 
@@ -21,6 +22,9 @@ export default async function TeacherSessionsPage({
   if (!Number.isInteger(courseId) || courseId <= 0) notFound();
 
   // کنترل دسترسی: فقط دوره‌های تخصیص‌یافته به این مدرس
+  const teacherGroupIds = await getTeacherCourseGroupIds(teacher.id, courseId);
+  if (teacherGroupIds.length === 0) notFound();
+
   const course = await db.course.findFirst({
     where: {
       id: courseId,
@@ -28,10 +32,12 @@ export default async function TeacherSessionsPage({
     },
     include: {
       groups: {
+        where: { id: { in: teacherGroupIds } },
         orderBy: [{ letter: "asc" }, { term: "asc" }, { id: "asc" }],
         select: { id: true, code: true, isActive: true },
       },
       sessions: {
+        where: { groupId: { in: teacherGroupIds } },
         orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
         include: {
           _count: { select: { materials: true } },

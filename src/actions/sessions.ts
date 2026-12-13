@@ -99,12 +99,14 @@ export async function updateSessionAction(
   });
   if (!parsed.success) return { error: firstZodError(parsed.error) };
 
-  // انتقال جلسه به گروه دیگر فقط با گروه معتبر همین دوره مجاز است
+  // انتقال جلسه به گروه دیگر فقط با گروه معتبر همین دوره و دسترسی مدرس به آن گروه مجاز است
   const rawGroupId = fdString(formData, "groupId");
   let groupId = existing.groupId ?? undefined;
   if (rawGroupId) {
     const target = await findCourseGroup(existing.courseId, Number(rawGroupId));
     if (!target) return { error: "گروه انتخاب‌شده برای این دوره معتبر نیست." };
+    const targetUser = await requireGroupManager(existing.courseId, target.id);
+    if (!targetUser) return { error: "شما اجازه مدیریت جلسات این گروه را ندارید." };
     groupId = target.id;
   }
 

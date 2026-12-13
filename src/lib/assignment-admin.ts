@@ -57,6 +57,7 @@ export function buildManagedAssignmentWhere(input: {
   groupIds?: number[] | null;
   q?: string;
   courseId?: number | null;
+  groupId?: number | null;
   status: ManagedAssignmentStatus;
   now?: Date;
 }): ManagedAssignmentWhereInput {
@@ -68,7 +69,9 @@ export function buildManagedAssignmentWhere(input: {
   const and: Prisma.AssignmentWhereInput[] = [];
   if (courseId) and.push({ courseId });
   else and.push({ courseId: { in: input.courseIds } });
-  if (input.groupIds && input.groupIds.length > 0) {
+  if (input.groupId) {
+    and.push({ groupId: input.groupId });
+  } else if (input.groupIds && input.groupIds.length > 0) {
     and.push({ groupId: { in: input.groupIds } });
   }
   if (q) {
@@ -102,6 +105,7 @@ export interface ManagedAssignmentItem {
   title: string;
   description: string;
   courseTitle: string;
+  groupCode: string | null;
   creatorName: string | null;
   state: "UPCOMING" | "OPEN" | "CLOSED";
   isActive: boolean;
@@ -145,6 +149,7 @@ export async function listManagedAssignments(input: {
       dueAt: true,
       maxScore: true,
       course: { select: { title: true } },
+      group: { select: { code: true } },
       createdBy: { select: { fullName: true } },
     },
   });
@@ -186,6 +191,7 @@ export async function listManagedAssignments(input: {
         title: row.title,
         description: row.description,
         courseTitle: row.course.title,
+        groupCode: row.group?.code ?? null,
         creatorName: row.createdBy?.fullName ?? null,
         state: assignmentState({
           publishedAt: row.publishedAt,
@@ -311,9 +317,14 @@ export async function deleteAssignments(input: {
       if (actor.role === "TEACHER") {
         const managed = await tx.teacherCourse.findMany({
           where: { teacherId: actor.id },
-          select: { courseId: true },
+          select: { courseId: true, groupId: true },
         });
-        courseScope = { courseId: { in: managed.map((row) => row.courseId) } };
+        const scopes = managed.map((row) =>
+          row.groupId
+            ? { courseId: row.courseId, groupId: row.groupId }
+            : { courseId: row.courseId }
+        );
+        courseScope = scopes.length > 0 ? { OR: scopes } : { courseId: { in: [] } };
       }
 
       const rows = await tx.assignment.findMany({

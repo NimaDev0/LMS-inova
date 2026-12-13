@@ -164,16 +164,21 @@ export async function getCourseStudents(courseId: number) {
   });
 }
 
-/** هنرجویان چند دوره به‌همراه دوره‌شان (برای انتخاب مخاطب در فرم تکلیف) */
-export async function getCoursesWithStudents(courseIds: number[]) {
+/** هنرجویان چند دوره به‌همراه دوره‌شان و گروه‌های آن‌ها (برای انتخاب مخاطب در فرم تکلیف) */
+export async function getCoursesWithStudents(courseIds: number[], teacherId?: number) {
   return db.course.findMany({
     where: { id: { in: courseIds } },
     orderBy: { title: "asc" },
     select: {
       id: true,
       title: true,
+      groups: {
+        where: teacherId ? { teacherCourses: { some: { teacherId } } } : {},
+        orderBy: [{ letter: "asc" }, { term: "asc" }],
+        select: { id: true, code: true, isActive: true },
+      },
       enrollments: {
-        select: { student: { select: { id: true, fullName: true } } },
+        select: { student: { select: { id: true, fullName: true } }, groupId: true },
       },
     },
   });
