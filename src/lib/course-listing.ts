@@ -20,6 +20,9 @@ import {
   type CourseChunk,
   type CourseListRow,
   type StudentCourseListRow,
+  type CourseStudentListRow,
+  type CourseStudentChunk,
+  COURSE_STUDENT_PAGE_SIZE,
 } from "@/lib/course-listing-types";
 
 export { COURSE_PAGE_SIZE } from "@/lib/course-listing-types";
@@ -179,3 +182,67 @@ export async function loadStudentCoursesChunk(input: {
     nextOffset: nextCourseOffset(offset, items.length, total),
   };
 }
+
+/**
+ * هنرجویان ثبت‌نام‌شده در یک دوره (برای جزئیات دوره ادمین)
+ * - فیلتر اختیاری بر اساس گروه
+ * - جست‌وجو روی نام/نام کاربری
+ * - صفحه‌بندی ۱۰ موردی سمت سرور
+ */
+export async function loadCourseStudentsChunk(input: {
+  courseId: number;
+  groupId?: number | null;
+  q?: string;
+  offset?: number;
+}): Promise<CourseStudentChunk> {
+  const offset = normalizeCourseOffset(input.offset);
+  const query = normalizeCourseQuery(input.q);
+
+  const where: Prisma.CourseEnrollmentWhereInput = {
+    courseId: input.courseId,
+    ...(input.groupId ? { groupId: input.groupId } : {}),
+    ...(query
+      ? {
+          student: {
+            OR: [
+              { fullName: { contains: query } },
+              { username: { contains: query } },
+            ],
+          },
+        }
+      : {}),
+  };
+
+  const [total, rows] = await Promise.all([
+    db.courseEnrollment.count({ where }),
+    db.courseEnrollment.findMany({
+      where,
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      skip: offset,
+      take: COURSE_STUDENT_PAGE_SIZE,
+      select: {
+        groupId: true,
+        group: { select: { code: true } },
+        student: {
+          select: { id: true, fullName: true, username: true, isActive: true },
+        },
+      },
+    }),
+  ]);
+
+  const items: CourseStudentListRow[] = rows.map((row) => ({
+    id: row.student.id,
+    fullName: row.student.fullName,
+    username: row.student.username,
+    isActive: row.student.isActive,
+    groupId: row.groupId,
+    groupCode: row.group?.code ?? null,
+  }));
+
+  return {
+    rows: items,
+    total,
+    nextOffset: nextCourseOffset(offset, items.length, total),
+  };
+}
+

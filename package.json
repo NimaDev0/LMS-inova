@@ -16,6 +16,7 @@
     "db:purge-sessions": "node scripts/purge-expired-sessions.mjs",
     "audit:data-quality": "node scripts/audit-data-quality.mjs",
     "seed": "prisma db seed",
+    "seed.demo": "tsx prisma/seed.demo.ts",
     "postinstall": "prisma generate",
     "test:attendance": "tsx scripts/test-attendance.ts",
     "test:notifications-global": "tsx scripts/test-update08-notifications.ts",

@@ -17,6 +17,7 @@ import { removeCourseCoverAction } from "@/actions/courses";
 import { EditCourseDialog } from "../course-dialogs";
 import { CoverManager } from "./cover-manager";
 import { CourseStudentsManager } from "./course-students";
+import { CourseStudentsView } from "./course-students-view";
 import { CourseGroupsManager } from "./group-manager";
 import { loadCourseGroups } from "@/lib/course-groups";
 import { faNumber } from "@/lib/utils";
@@ -192,26 +193,33 @@ export default async function AdminCourseDetailPage({
               ) : null}
               <div className="border-t border-border pt-3">
                 <p className="mb-2 text-xs font-bold text-slate-400">مدرس‌های تخصیص‌یافته:</p>
-                {course.teacherCourses.length === 0 ? (
-                  <p className="text-xs text-slate-400">
-                    هنوز مدرسی تخصیص نیافته — تخصیص از بخش «مدرس‌ها» انجام می‌شود.
-                  </p>
-                ) : (
-                  <div className="flex flex-wrap gap-1.5">
-                    {course.teacherCourses.map((tc) => (
-                      <span
-                        key={tc.teacher.id}
-                        className={
-                          tc.teacher.isActive
-                            ? "rounded-full bg-blue-50 px-2.5 py-1 text-[11px] font-semibold text-blue-700"
-                            : "rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-400"
-                        }
-                      >
-                        {tc.teacher.fullName}
-                      </span>
-                    ))}
-                  </div>
-                )}
+                {(() => {
+                  const uniqueTeachers = Array.from(
+                    new Map(
+                      course.teacherCourses.map((tc) => [tc.teacher.id, tc.teacher])
+                    ).values()
+                  );
+                  return uniqueTeachers.length === 0 ? (
+                    <p className="text-xs text-slate-400">
+                      هنوز مدرسی تخصیص نیافته — تخصیص از بخش «مدرس‌ها» انجام می‌شود.
+                    </p>
+                  ) : (
+                    <div className="flex flex-wrap gap-1.5">
+                      {uniqueTeachers.map((teacher) => (
+                        <span
+                          key={teacher.id}
+                          className={
+                            teacher.isActive
+                              ? "rounded-full bg-blue-50 px-2.5 py-1 text-[11px] font-semibold text-blue-700"
+                              : "rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-400"
+                          }
+                        >
+                          {teacher.fullName}
+                        </span>
+                      ))}
+                    </div>
+                  );
+                })()}
               </div>
             </CardContent>
           </Card>
@@ -240,6 +248,13 @@ export default async function AdminCourseDetailPage({
               }))}
               enrollmentGroups={enrollmentGroups}
             />
+
+            <div className="mt-6">
+              <CourseStudentsView
+                courseId={course.id}
+                groups={groups.map((group) => ({ id: group.id, code: group.code }))}
+              />
+            </div>
           </CardContent>
         </Card>
       </div>
