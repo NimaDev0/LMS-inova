@@ -54,7 +54,7 @@ function CopyablePassword({ password }: { password: string }) {
           /* کلیپ‌بورد در دسترس نیست */
         }
       }}
-      className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-lg border border-dashed border-violet-300 bg-violet-50/70 px-4 py-3 text-start transition-colors hover:bg-violet-100/70"
+      className="flex w-full my-10 cursor-pointer items-center justify-between gap-3 rounded-lg border border-dashed border-violet-300 bg-violet-50/70 px-4 py-3 text-start transition-colors hover:bg-violet-100/70"
       dir="ltr"
     >
       <span className="select-all font-mono text-base font-bold tracking-wide text-violet-800">
@@ -175,7 +175,13 @@ export function CreateTeacherDialog() {
   );
 }
 
-function CreateTeacherForm({ onDone }: { onDone: () => void }) {
+function CreateTeacherForm({
+  onDone,
+  onClose,
+}: {
+  onDone: () => void;     // «مدرس بعدی»: فرم برای مدرس بعدی ریست شود (رفتار فعلی)
+  onClose?: () => void;   // «تمام شد»: مودال بسته شود
+}) {
   const router = useRouter();
   const [password, setPassword] = React.useState("");
   const [fullName, setFullName] = React.useState("");
@@ -251,7 +257,7 @@ function CreateTeacherForm({ onDone }: { onDone: () => void }) {
         error={state?.error}
       />
 
-      <label className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-border bg-slate-50/70 px-4 py-3">
+      <label className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-border bg-slate-50/70 px-4 py-3 mb-8">
         <Checkbox name="isActive" value="on" defaultChecked />
         <span className="text-sm font-semibold text-slate-700">حساب از همان ابتدا فعال باشد</span>
       </label>
