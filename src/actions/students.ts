@@ -8,6 +8,13 @@ import { requireAdminApi } from "@/lib/guards";
 import { writeAudit } from "@/lib/audit";
 import { resolveEnrollmentGrouping } from "@/lib/course-groups";
 import {
+  runGroupTransfer,
+  type GroupTransferInvalid,
+  type GroupTransferMove,
+  type GroupTransferOutcome,
+  type GroupTransferSkip,
+} from "@/lib/student-group-transfer";
+import {
   DUPLICATE_NATIONAL_ID_MESSAGE,
   isNationalIdTaken,
   isNationalIdUniqueViolation,
@@ -21,6 +28,7 @@ import {
   nationalIdSchema,
   parentPhoneSchema,
   deactivationInputSchema,
+  bulkGroupTransferSchema,
   firstZodError,
   fdString,
   fdBool,
@@ -528,6 +536,7 @@ export async function setStudentCoursesAction(
 /**
  * انتقال صریح هنرجو بین گروه‌های یک دوره (فقط ادمین).
  * سوابق گروه قبلی (حضور، نمره، کارنامه) با groupId قبلی دست‌نخورده می‌مانند.
+ * هسته منطق با انتقال گروهی مشترک است (`runGroupTransfer`).
  */
 export async function transferStudentGroupAction(
   _prev: ActionState | null,
@@ -543,50 +552,109 @@ export async function transferStudentGroupAction(
   if (!Number.isInteger(courseId) || courseId <= 0) return { error: "شناسه دوره نامعتبر است." };
   if (!Number.isInteger(groupId) || groupId <= 0) return { error: "انتخاب گروه مقصد الزامی است." };
 
-  const enrollment = await db.courseEnrollment.findFirst({
-    where: { studentId, courseId },
-    select: {
-      id: true,
-      groupId: true,
-      student: { select: { fullName: true } },
-      course: { select: { title: true } },
-      group: { select: { code: true } },
-    },
-  });
-  if (!enrollment) return { error: "این هنرجو در این دوره ثبت‌نام نشده است." };
+  const outcome = await runGroupTransfer({ studentIds: [studentId], courseId, groupId });
+  if (!outcome.ok) return { error: singleTransferErrorMessage(outcome) };
 
-  const target = await db.courseGroup.findFirst({
-    where: { id: groupId, courseId },
-    select: { id: true, code: true, isActive: true },
-  });
-  if (!target) return { error: "گروه مقصد متعلق به این دوره نیست." };
-  if (!target.isActive) return { error: "گروه مقصد غیرفعال است." };
-  if (enrollment.groupId === target.id) return { error: "هنرجو از قبل در همین گروه است." };
-
-  await db.courseEnrollment.update({ where: { id: enrollment.id }, data: { groupId: target.id } });
-
+  const move = outcome.moved[0]!;
   await writeAudit({
     actor: admin,
     action: "STUDENT_GROUP_TRANSFERRED",
     entityType: "CourseEnrollment",
-    entityId: enrollment.id,
+    entityId: move.enrollmentId,
     details: {
-      studentId,
+      studentId: move.studentId,
       courseId,
-      groupId: target.id,
-      fromGroupId: enrollment.groupId,
-      toGroupId: target.id,
-      fromGroupCode: enrollment.group?.code ?? null,
-      toGroupCode: target.code,
-      courseTitle: enrollment.course.title,
+      groupId: outcome.target.id,
+      fromGroupId: move.fromGroupId,
+      toGroupId: outcome.target.id,
+      fromGroupCode: move.fromGroupCode,
+      toGroupCode: outcome.target.code,
+      courseTitle: outcome.courseTitle,
     },
   });
 
   refreshStudents();
   revalidatePath(`/admin/courses`);
   return {
-    success: `«${enrollment.student.fullName}» از گروه ${
-      enrollment.group?.code ?? "بدون گروه"
-    } به گروه ${target.code} منتقل شد.`,
+    success: `«${move.fullName}» از گروه ${move.fromGroupCode ?? "بدون گروه"} به گروه ${
+      outcome.target.code
+    } منتقل شد.`,
+  };
+}
+
+/** پیام دقیق انتقال تکی بر اساس دلیل خطای هسته مشترک */
+function singleTransferErrorMessage(
+  outcome: Extract<GroupTransferOutcome, { ok: false }>
+): string {
+  if (outcome.code === "INVALID_STUDENTS") {
+    const reason = outcome.invalid[0]?.reason;
+    if (reason === "NOT_ENROLLED") return "این هنرجو در این دوره ثبت‌نام نشده است.";
+    if (reason === "NOT_STUDENT") return "کاربر انتخاب‌شده هنرجو نیست.";
+  }
+  if (outcome.code === "NOTHING_TO_MOVE") return "هنرجو از قبل در همین گروه است.";
+  return outcome.message;
+}
+
+export interface BulkGroupTransferResult {
+  error?: string;
+  success?: string;
+  movedCount?: number;
+  moved?: GroupTransferMove[];
+  skipped?: GroupTransferSkip[];
+  invalid?: GroupTransferInvalid[];
+}
+
+/**
+ * انتقال گروهی هنرجویان به گروه مقصد در همان دوره (فقط ادمین).
+ * این عملیات «Move» است: عضویت فعال از گروه مبدأ برداشته و در گروه مقصد
+ * ثبت می‌شود. اگر حتی یک شناسه نامعتبر باشد هیچ تغییری ثبت نمی‌شود.
+ */
+export async function bulkTransferStudentGroupAction(
+  input: unknown
+): Promise<BulkGroupTransferResult> {
+  const admin = await requireAdminApi();
+  if (!admin) return { error: "دسترسی غیرمجاز است." };
+
+  const parsed = bulkGroupTransferSchema.safeParse(input);
+  if (!parsed.success) return { error: firstZodError(parsed.error) };
+
+  const outcome = await runGroupTransfer(parsed.data);
+  if (!outcome.ok) {
+    return { error: outcome.message, invalid: outcome.invalid };
+  }
+
+  for (const move of outcome.moved) {
+    await writeAudit({
+      actor: admin,
+      action: "STUDENT_GROUP_TRANSFERRED",
+      entityType: "CourseEnrollment",
+      entityId: move.enrollmentId,
+      details: {
+        studentId: move.studentId,
+        courseId: parsed.data.courseId,
+        groupId: outcome.target.id,
+        fromGroupId: move.fromGroupId,
+        toGroupId: outcome.target.id,
+        fromGroupCode: move.fromGroupCode,
+        toGroupCode: outcome.target.code,
+        courseTitle: outcome.courseTitle,
+        bulk: true,
+      },
+    });
+  }
+
+  refreshStudents();
+  revalidatePath("/admin/courses");
+  revalidatePath(`/admin/courses/${parsed.data.courseId}`);
+
+  const skippedNote =
+    outcome.skipped.length > 0
+      ? ` ${outcome.skipped.length} هنرجو از قبل در این گروه بود و تغییری نکرد.`
+      : "";
+  return {
+    success: `${outcome.moved.length} هنرجو از دوره «${outcome.courseTitle}» به گروه «${outcome.target.code}» منتقل شدند.${skippedNote}`,
+    movedCount: outcome.moved.length,
+    moved: outcome.moved,
+    skipped: outcome.skipped,
   };
 }

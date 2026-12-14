@@ -263,6 +263,22 @@ export const courseGroupSchema = z.object({
     .nullable(),
 });
 
+/** آپدیت ۲۸ — انتقال گروهی هنرجویان (انتخاب چندتایی) */
+export const bulkGroupTransferSchema = z.object({
+  studentIds: z
+    .array(z.number({ invalid_type_error: "شناسه هنرجو نامعتبر است" }).int().positive())
+    .min(1, "حداقل یک هنرجو را انتخاب کنید")
+    .max(200, "حداکثر ۲۰۰ هنرجو در هر انتقال قابل انتخاب است"),
+  courseId: z
+    .number({ invalid_type_error: "دوره را انتخاب کنید" })
+    .int()
+    .positive("دوره را انتخاب کنید"),
+  groupId: z
+    .number({ invalid_type_error: "گروه مقصد را انتخاب کنید" })
+    .int()
+    .positive("گروه مقصد را انتخاب کنید"),
+});
+
 export const sessionSchema = z.object({
   title: z
     .string()

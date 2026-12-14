@@ -31,6 +31,7 @@ import { ActiveBadge } from "@/components/shared/status-badges";
 import { ConfirmActionButton } from "@/components/shared/confirm-action";
 import { AssignedCoursesDialog } from "@/components/admin/assigned-courses-dialog";
 import { BulkUserActions } from "@/components/admin/bulk-user-actions";
+import { BulkGroupTransfer } from "@/components/admin/bulk-group-transfer";
 import { DeactivateStudentDialog } from "@/components/admin/deactivate-student-dialog";
 import { LoadMoreButton } from "@/components/shared/load-more-button";
 import { loadMoreAdminStudentsAction } from "@/actions/admin-people";
@@ -153,6 +154,13 @@ export function StudentsTable({
         selected={selectedRows.map((student) => ({ id: student.id, fullName: student.fullName }))}
         role="STUDENT"
         onClear={() => setSelected(new Set())}
+        extraActions={
+          <BulkGroupTransfer
+            students={selectedRows}
+            courses={courses}
+            onDone={() => setSelected(new Set())}
+          />
+        }
       />
 
       {total === 0 ? (
@@ -414,8 +422,18 @@ export function StudentsTable({
             {filtered.map((student) => {
               const avatar = avatarSrc(student.id, student.avatarKey);
               return (
-                <article key={student.id} className="neu-raised rounded-2xl p-3.5">
+                <article
+                  key={student.id}
+                  data-state={selected.has(student.id) ? "selected" : undefined}
+                  className={cn("neu-raised rounded-2xl p-3.5", selected.has(student.id) && "bg-accent/60")}
+                >
                   <div className="flex items-start gap-3">
+                    <Checkbox
+                      checked={selected.has(student.id)}
+                      onCheckedChange={(value) => toggleOne(student.id, value === true)}
+                      aria-label={`انتخاب ${student.fullName}`}
+                      className="mt-1"
+                    />
                     <span className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand-gradient text-sm font-bold text-white">
                       {avatar ? (
                         // eslint-disable-next-line @next/next/no-img-element
