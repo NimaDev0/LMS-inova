@@ -234,6 +234,7 @@ export interface CourseRecordListResult {
 /** سوابق هنرجویان یک دوره — جست‌وجو و فیلتر وضعیت، ۱۰ رکورد هر صفحه */
 export async function listCourseRecords(input: {
   courseId: number;
+  groupIds?: number[];
   q?: string;
   status?: string | null;
   page?: number;
@@ -242,6 +243,7 @@ export async function listCourseRecords(input: {
 
   const where: Prisma.AttendanceRecordWhereInput = {
     courseId: input.courseId,
+    ...(input.groupIds && input.groupIds.length > 0 ? { groupId: { in: input.groupIds } } : {}),
     ...(input.status ? { status: input.status } : {}),
     ...(q ? { student: { fullName: { contains: q } } } : {}),
   };

@@ -40,7 +40,7 @@ export default async function TeacherCourseAttendancePage({
   searchParams,
 }: {
   params: Promise<{ courseId: string }>;
-  searchParams: Promise<{ page?: string; status?: string }>;
+  searchParams: Promise<{ page?: string; status?: string; groupId?: string }>;
 }) {
   const teacher = await requireTeacher();
   await sweepExpiredSessions();
@@ -50,19 +50,34 @@ export default async function TeacherCourseAttendancePage({
   if (!Number.isInteger(courseId) || courseId <= 0) notFound();
 
   // کنترل دسترسی سرور: فقط گروه‌های تخصیص‌یافته به این مدرس در همین دوره
-  const groupIds = await getTeacherCourseGroupIds(teacher.id, courseId);
-  const assigned =
-    groupIds.length > 0
-      ? await db.course.findUnique({
-          where: { id: courseId },
-          select: { id: true, title: true, groups: { where: { id: { in: groupIds } }, select: { code: true } } },
-        })
-      : null;
-  if (!assigned) notFound();
+  const allowedGroupIds = await getTeacherCourseGroupIds(teacher.id, courseId);
+  if (allowedGroupIds.length === 0) notFound();
 
-  const course = assigned;
+  const course = await db.course.findUnique({
+    where: { id: courseId },
+    select: {
+      id: true,
+      title: true,
+      groups: {
+        where: { id: { in: allowedGroupIds } },
+        orderBy: [{ letter: "asc" }, { term: "asc" }],
+        select: { id: true, code: true, isActive: true },
+      },
+    },
+  });
+  if (!course) notFound();
+
   const query = await searchParams;
   const sessionStatus = parseSessionStatusFilter(query.status);
+
+  const selectedGroupIdRaw = Number(query.groupId);
+  const selectedGroupId =
+    Number.isInteger(selectedGroupIdRaw) &&
+    selectedGroupIdRaw > 0 &&
+    course.groups.some((group) => group.id === selectedGroupIdRaw)
+      ? selectedGroupIdRaw
+      : null;
+  const groupIds = selectedGroupId ? [selectedGroupId] : allowedGroupIds;
 
   const [sessions, counts] = await Promise.all([
     listCourseSessions({
@@ -90,9 +105,11 @@ export default async function TeacherCourseAttendancePage({
         </h1>
         <p className="break-words text-sm font-semibold text-slate-600">
           {course.title}
-          {assigned.groups.length > 0
-            ? ` — گروه ${assigned.groups.map((group) => group.code).join("، ")}`
-            : ""}
+          {selectedGroupId
+            ? ` — گروه ${course.groups.find((group) => group.id === selectedGroupId)?.code ?? ""}`
+            : course.groups.length > 0
+              ? ` — گروه ${course.groups.map((group) => group.code).join("، ")}`
+              : ""}
         </p>
       </header>
 
@@ -109,6 +126,41 @@ export default async function TeacherCourseAttendancePage({
         ))}
       </section>
 
+      <Card className="p-4">
+        <form
+          action={`${BASE_PATH}/course/${courseId}`}
+          className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,220px)_auto]"
+        >
+          <NativeSelect
+            name="groupId"
+            defaultValue={selectedGroupId ?? ""}
+            className="min-h-10"
+            aria-label="فیلتر گروه"
+          >
+            <option value="">همه گروه‌ها</option>
+            {course.groups.map((group) => (
+              <option key={group.id} value={group.id}>
+                {group.code}{group.isActive ? "" : " (غیرفعال)"}
+              </option>
+            ))}
+          </NativeSelect>
+          <input type="hidden" name="status" value={sessionStatus === "all" ? "" : sessionStatus} />
+          <div className="flex items-center gap-2">
+            <Button type="submit" variant="outline" className="min-h-10 flex-1">
+              اعمال فیلتر گروه
+            </Button>
+            <Button asChild variant="ghost" size="sm" className="min-h-10">
+              <Link href={`${BASE_PATH}/course/${courseId}`}>حذف</Link>
+            </Button>
+          </div>
+        </form>
+        <p className="mt-2 text-[11px] text-slate-500">
+          {selectedGroupId
+            ? `فقط جلسات گروه ${course.groups.find((group) => group.id === selectedGroupId)?.code} نمایش داده می‌شوند.`
+            : "جلسات همه گروه‌های تخصیص‌یافته به شما نمایش داده می‌شوند."}
+        </p>
+      </Card>
+
       <Card>
         <CardHeader>
           <CardTitle className="flex flex-wrap items-center gap-2 text-sm">
@@ -122,6 +174,7 @@ export default async function TeacherCourseAttendancePage({
             action={`${BASE_PATH}/course/${courseId}`}
             className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-[220px_auto]"
           >
+            <input type="hidden" name="groupId" value={selectedGroupId ?? ""} />
             <NativeSelect name="status" defaultValue={sessionStatus} className="min-h-10">
               <option value="all">همه وضعیت‌ها</option>
               <option value="SCHEDULED">شروع‌نشده</option>
@@ -184,7 +237,10 @@ export default async function TeacherCourseAttendancePage({
           )}
           <ServerPagination
             basePath={`${BASE_PATH}/course/${courseId}`}
-            params={{ status: sessionStatus === "all" ? "" : sessionStatus }}
+            params={{
+              status: sessionStatus === "all" ? "" : sessionStatus,
+              groupId: selectedGroupId ? String(selectedGroupId) : "",
+            }}
             page={sessions.page}
             totalPages={sessions.totalPages}
             total={sessions.total}
