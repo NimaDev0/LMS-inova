@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, ClipboardList, Crown, History, ShieldAlert, Trophy } from "lucide-react";
 import { requireAdmin } from "@/lib/guards";
+import { db } from "@/lib/db";
 import {
   competitionHistoryDependencies,
   computeCompetitionLeaderboard,
@@ -91,11 +92,24 @@ export default async function AdminCompetitionLeaderboardPage({
   const requestedCompetition = Number(single(params.competition)) || null;
   const requestedResultIds = idList(params.results);
 
+  // آپدیت ۲۶ — فیلتر گروه لیدربورد مسابقات
+  const requestedGroupId = Number(single(params.groupId)) || null;
+  const groupOptions = await db.courseGroup.findMany({
+    orderBy: [{ courseId: "asc" }, { letter: "asc" }, { term: "asc" }],
+    select: { id: true, code: true, course: { select: { title: true } } },
+  });
+  const validGroupId =
+    requestedGroupId && groupOptions.some((group) => group.id === requestedGroupId)
+      ? requestedGroupId
+      : null;
+  const groupIds = validGroupId ? [validGroupId] : undefined;
+
   const [overall, history] = await Promise.all([
     computeCompetitionLeaderboard({
       search: q || undefined,
       from: fromDate ?? undefined,
       to: toDate ? endOfTehranDay(toDate) : undefined,
+      groupIds,
     }),
     listCompetitionHistory({ search: q || undefined, limit: 100 }),
   ]);
@@ -119,7 +133,8 @@ export default async function AdminCompetitionLeaderboardPage({
                 maxScore: selectedHistory.maxScore,
                 isArchived: selectedHistory.isArchived,
               }
-            : null
+            : null,
+          { groupIds }
         )
       : Promise.resolve({ competition: null, rows: [] }),
     selectedId ? competitionHistoryDependencies(selectedId) : Promise.resolve(null),
@@ -132,6 +147,7 @@ export default async function AdminCompetitionLeaderboardPage({
     from: single(params.from) || undefined,
     to: single(params.to) || undefined,
     competition: single(params.competition) || undefined,
+    groupId: validGroupId ? String(validGroupId) : undefined,
   };
 
   const validResultIds = requestedResultIds.filter((id) =>
@@ -197,6 +213,23 @@ export default async function AdminCompetitionLeaderboardPage({
             {history.map((row) => (
               <option key={row.competitionId} value={row.competitionId}>
                 {row.title}
+              </option>
+            ))}
+          </NativeSelect>
+        </div>
+        <div className="min-w-44 flex-1 space-y-1">
+          <Label htmlFor="lb-group" className="text-[11px]">
+            گروه
+          </Label>
+          <NativeSelect
+            id="lb-group"
+            name="groupId"
+            defaultValue={validGroupId ? String(validGroupId) : ""}
+          >
+            <option value="">همه گروه‌ها</option>
+            {groupOptions.map((group) => (
+              <option key={group.id} value={group.id}>
+                {group.course.title} - {group.code}
               </option>
             ))}
           </NativeSelect>

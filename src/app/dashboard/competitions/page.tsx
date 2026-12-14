@@ -72,7 +72,11 @@ export default async function StudentCompetitionsPage({
           description: competition.description,
           audienceType: competition.audienceType,
           organizerName: competition.organizerName,
-          courseTitle: competition.course?.title ?? null,
+          courseTitle: competition.course
+            ? competition.group
+              ? `${competition.course.title} - ${competition.group.code}`
+              : competition.course.title
+            : null,
           startsAt: competition.startsAt.toISOString(),
           endsAt: competition.endsAt.toISOString(),
           phase,

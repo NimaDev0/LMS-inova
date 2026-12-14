@@ -57,6 +57,11 @@ export default async function AdminEditCompetitionPage({
           id: course.id,
           title: course.title,
           students: course.enrollments.map((enrollment) => enrollment.student),
+          groups: course.groups.map((group) => ({
+            id: group.id,
+            code: group.code,
+            students: group.enrollments.map((enrollment) => enrollment.student),
+          })),
         }))}
         initial={{
           title: competition.title,
@@ -64,6 +69,7 @@ export default async function AdminEditCompetitionPage({
           rules: competition.rules,
           audienceType: competition.audienceType,
           courseId: competition.courseId,
+          groupId: competition.groupId,
           startsAt: competition.startsAt.toISOString(),
           endsAt: competition.endsAt.toISOString(),
           resultsAt: competition.resultsAt?.toISOString() ?? null,

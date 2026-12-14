@@ -47,6 +47,8 @@ export default async function AdminCompetitionsPage({
   const requestedPage = competitionPageFromParam(params.page);
 
   const courseId = Number(courseIdRaw) || undefined;
+  const groupIdRaw = single(params.groupId);
+  const groupIdCandidate = Number(groupIdRaw) || undefined;
   const organizerId = Number(organizerIdRaw) || undefined;
   // فیلتر تاریخ با تقویم شمسی؛ مقدار ورودی هم شمسی و هم میلادی پذیرفته می‌شود
   const fromDate = fromRaw ? parseDateFilterValue(fromRaw) : null;
@@ -57,12 +59,23 @@ export default async function AdminCompetitionsPage({
   // اصلاح وضعیت مسابقاتی که زمان پایانشان گذشته ولی هنوز نهایی نشده‌اند (حداکثر هر ۱۰ ثانیه)
   await refreshCompetitionStatuses();
 
+  const groupRows = await db.courseGroup.findMany({
+    where: courseId ? { courseId } : {},
+    orderBy: [{ courseId: "asc" }, { letter: "asc" }, { term: "asc" }],
+    select: { id: true, code: true, course: { select: { title: true } } },
+  });
+  const groupId =
+    groupIdCandidate && groupRows.some((group) => group.id === groupIdCandidate)
+      ? groupIdCandidate
+      : undefined;
+
   const [competitionPageResult, courses, teachers, studentCount] = await Promise.all([
     listStaffCompetitionsPage(
       user,
       {
       status,
       courseId,
+      groupId,
       organizerId,
       from,
       to,
@@ -114,7 +127,11 @@ export default async function AdminCompetitionsPage({
     endsAt: competition.endsAt.toISOString(),
     phase: competitionPhase(competition, now),
     organizerName: competition.organizer?.fullName ?? competition.organizerName,
-    courseTitle: competition.course?.title ?? null,
+    courseTitle: competition.course
+      ? competition.group
+        ? `${competition.course.title} - ${competition.group.code}`
+        : competition.course.title
+      : null,
     submissionsCount: competition._count.submissions,
     participantsCount:
       competition.audienceType === "SELECTED"
@@ -155,10 +172,15 @@ export default async function AdminCompetitionsPage({
 
       <CompetitionFilterBar
         courses={courses}
+        groups={groupRows.map((group) => ({
+          id: group.id,
+          label: `${group.course.title} - ${group.code}`,
+        }))}
         organizers={teachers.map((t) => ({ id: t.id, title: t.fullName }))}
         values={{
           status,
           courseId: courseIdRaw,
+          groupId: groupId ? String(groupId) : "",
           organizerId: organizerIdRaw,
           from: fromDate ? storageDateToJalaliString(fromDate) : "",
           to: toDate ? storageDateToJalaliString(toDate) : "",
@@ -177,6 +199,7 @@ export default async function AdminCompetitionsPage({
         query={{
           status: status === "ALL" ? "" : status,
           courseId: courseIdRaw,
+          groupId: groupId ? String(groupId) : "",
           organizerId: organizerIdRaw,
           from: fromDate ? storageDateToJalaliString(fromDate) : "",
           to: toDate ? storageDateToJalaliString(toDate) : "",

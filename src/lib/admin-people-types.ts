@@ -27,7 +27,13 @@ export interface AdminStudentRow {
   deactivationPayTitle: string | null;
   deactivatedAt: string | null;
   createdAt: string;
-  courses: { id: number; title: string; isActive: boolean }[];
+  courses: {
+    id: number;
+    title: string;
+    isActive: boolean;
+    groupId?: number | null;
+    groupCode?: string | null;
+  }[];
 }
 
 export interface AdminTeacherRow {
@@ -38,7 +44,21 @@ export interface AdminTeacherRow {
   nationalId: string | null; // فقط در پنل ادمین
   avatarKey: string | null;
   createdAt: string;
-  courses: { id: number; title: string; isActive: boolean }[];
+  // آپدیت ۲۳ — هر تخصیص «دوره + گروه» است
+  courses: {
+    id: number;
+    title: string;
+    isActive: boolean;
+    groupId?: number | null;
+    groupCode?: string | null;
+  }[];
+}
+
+/** آپدیت ۲۹ — فیلتر سمت سرور فهرست هنرجویان */
+export interface AdminStudentFilters {
+  q?: string;
+  courseId?: number | null;
+  groupId?: number | null;
 }
 
 /** خروجی یک بار بارگذاری (صفحه بعد) */

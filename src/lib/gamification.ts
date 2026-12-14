@@ -257,12 +257,14 @@ export interface RankedTotal {
 async function competitionTotals(filter: {
   courseId?: number | null;
   monthKey?: string;
+  groupId?: number | null;
 } = {}): Promise<Map<number, { score: number; firstAt: Date }>> {
   const rows = await db.competitionScore.findMany({
     where: {
       isActive: true,
       ...(filter.courseId != null ? { courseId: filter.courseId } : {}),
       ...(filter.monthKey ? { monthKey: filter.monthKey } : {}),
+      ...(filter.groupId != null ? { groupId: filter.groupId } : {}),
     },
     select: { studentId: true, score: true, createdAt: true },
   });
@@ -415,6 +417,121 @@ export async function computeCourseRankings(
       writeRankingCache(rankingCacheKey("course", courseId), ranking);
       result.set(courseId, ranking);
     }
+  }
+  return result;
+}
+
+/**
+ * رتبه‌بندی گروهی (آپدیت ۲۵): رتبه هر هنرجو فقط بین هم‌گروهی‌هایش محاسبه می‌شود.
+ * منبع امتیاز همان StudentScore/CompetitionScore فعال با groupId است.
+ */
+async function computeGroupRankingsUncached(
+  groupIds: number[]
+): Promise<Map<number, RankedTotal[]>> {
+  const unique = Array.from(new Set(groupIds));
+  const result = new Map<number, RankedTotal[]>();
+  if (unique.length === 0) return result;
+
+  // آپدیت ۲۶ — امتیاز مسابقات هم منبع رتبه گروهی است؛ هر ردیف به گروه خودش
+  const [grouped, competitionRows] = await Promise.all([
+    db.studentScore.groupBy({
+      by: ["groupId", "studentId"],
+      where: { isActive: true, groupId: { in: unique } },
+      _sum: { score: true },
+      _min: { createdAt: true },
+    }),
+    db.competitionScore.findMany({
+      where: { isActive: true, groupId: { in: unique } },
+      select: { groupId: true, studentId: true, score: true, createdAt: true },
+    }),
+  ]);
+
+  const perGroup = new Map<number, Map<number, { studentId: number; score: number; firstAt: Date }>>();
+  for (const groupId of unique) perGroup.set(groupId, new Map());
+
+  for (const row of grouped) {
+    if (row.groupId === null) continue;
+    const bucket = perGroup.get(row.groupId);
+    if (!bucket) continue;
+    bucket.set(row.studentId, {
+      studentId: row.studentId,
+      score: row._sum.score ?? 0,
+      firstAt: row._min.createdAt ?? new Date(0),
+    });
+  }
+
+  for (const row of competitionRows) {
+    if (row.groupId === null) continue;
+    const bucket = perGroup.get(row.groupId);
+    if (!bucket) continue;
+    const current = bucket.get(row.studentId);
+    if (current) {
+      current.score += row.score;
+      if (row.createdAt.getTime() < current.firstAt.getTime()) current.firstAt = row.createdAt;
+    } else {
+      bucket.set(row.studentId, {
+        studentId: row.studentId,
+        score: row.score,
+        firstAt: row.createdAt,
+      });
+    }
+  }
+
+  for (const [groupId, bucket] of perGroup) {
+    result.set(groupId, sortAndRank(Array.from(bucket.values())));
+  }
+  return result;
+}
+
+/** رتبه‌بندی گروهی با کش کوتاه‌مدت */
+export async function computeGroupRankings(
+  groupIds: number[]
+): Promise<Map<number, RankedTotal[]>> {
+  const unique = Array.from(new Set(groupIds));
+  const result = new Map<number, RankedTotal[]>();
+  const missing: number[] = [];
+
+  for (const groupId of unique) {
+    const hit = readRankingCache<RankedTotal[]>(rankingCacheKey("group", groupId));
+    if (hit !== null) result.set(groupId, hit);
+    else missing.push(groupId);
+  }
+
+  if (missing.length > 0) {
+    const computed = await computeGroupRankingsUncached(missing);
+    for (const groupId of missing) {
+      const ranking = computed.get(groupId) ?? [];
+      writeRankingCache(rankingCacheKey("group", groupId), ranking);
+      result.set(groupId, ranking);
+    }
+  }
+  return result;
+}
+
+/** پنج نفر برتر چند گروه با یک کوئری نام (بدون N+1) */
+export async function getGroupLeaderboards(
+  groupIds: number[],
+  limit = 5
+): Promise<Map<number, LeaderRow[]>> {
+  const unique = Array.from(new Set(groupIds));
+  const result = new Map<number, LeaderRow[]>();
+  if (unique.length === 0) return result;
+
+  const [rankings, ranks] = await Promise.all([computeGroupRankings(unique), getRanks()]);
+  const tops = unique.map((groupId) => ({
+    groupId,
+    rows: (rankings.get(groupId) ?? []).slice(0, limit),
+  }));
+  const ids = Array.from(new Set(tops.flatMap((top) => top.rows.map((row) => row.studentId))));
+  const users = ids.length
+    ? await db.user.findMany({
+        where: { id: { in: ids } },
+        select: { id: true, fullName: true },
+      })
+    : [];
+  const nameById = new Map(users.map((u) => [u.id, u.fullName]));
+  for (const top of tops) {
+    result.set(top.groupId, toLeaderRowsFromRanking(top.rows, nameById, ranks));
   }
   return result;
 }
@@ -675,6 +792,64 @@ export async function getMonthlyLeaderboards(
   return result;
 }
 
+/** هستهٔ رتبه‌بندی ماهانه در سطح گروه */
+async function computeMonthlyGroupRankingCore(
+  monthKey: string,
+  groupId: number
+): Promise<RankedTotal[]> {
+  return withRankingCache(rankingCacheKey("monthgroup", monthKey, groupId), async () => {
+    const [grouped, competition] = await Promise.all([
+      db.studentScore.groupBy({
+        by: ["studentId"],
+        where: { isActive: true, monthKey, groupId },
+        _sum: { score: true },
+        _min: { createdAt: true },
+      }),
+      // آپدیت ۲۶ — امتیاز مسابقات همان گروه در همان ماه
+      competitionTotals({ monthKey, groupId }),
+    ]);
+    return mergeTotals(
+      grouped.map((g) => ({
+        studentId: g.studentId,
+        score: g._sum.score ?? 0,
+        firstAt: g._min.createdAt ?? new Date(0),
+      })),
+      competition
+    );
+  });
+}
+
+/** برترین‌های ماه چند گروه با یک کوئری نام */
+export async function getMonthlyGroupLeaderboards(
+  groupIds: number[],
+  monthKey: string,
+  limit = 5
+): Promise<Map<number, LeaderRow[]>> {
+  const unique = Array.from(new Set(groupIds));
+  const result = new Map<number, LeaderRow[]>();
+  if (unique.length === 0) return result;
+
+  const ranks = await getRanks();
+  const tops = await Promise.all(
+    unique.map(async (groupId) => ({
+      groupId,
+      rows: (await computeMonthlyGroupRankingCore(monthKey, groupId)).slice(0, limit),
+    }))
+  );
+  const ids = Array.from(new Set(tops.flatMap((top) => top.rows.map((row) => row.studentId))));
+  const users = ids.length
+    ? await db.user.findMany({
+        where: { id: { in: ids } },
+        select: { id: true, fullName: true },
+      })
+    : [];
+  const nameById = new Map(users.map((u) => [u.id, u.fullName]));
+  for (const top of tops) {
+    result.set(top.groupId, toLeaderRowsFromRanking(top.rows, nameById, ranks));
+  }
+  return result;
+}
+
 /**
  * برترین‌های ماه برای یک دامنه (سازگار با فراخوانی‌های قبلی).
  * courseId=null یعنی جدول کلی سامانه.
@@ -824,7 +999,7 @@ export async function rebuildMonthlyLeaderboards(monthKey: string): Promise<void
 async function awardBadgeOnce(
   studentId: number,
   badgeId: number,
-  extra: { monthKey?: string; courseId?: number; dedupeKey: string }
+  extra: { monthKey?: string; courseId?: number; groupId?: number; dedupeKey: string }
 ): Promise<boolean> {
   try {
     const existing = await db.studentBadge.findUnique({
@@ -838,6 +1013,7 @@ async function awardBadgeOnce(
         badgeId,
         monthKey: extra.monthKey ?? null,
         courseId: extra.courseId ?? null,
+        groupId: extra.groupId ?? null,
         dedupeKey: extra.dedupeKey,
       },
     });
@@ -918,42 +1094,76 @@ export async function awardEligibleBadges(studentId: number): Promise<AwardedBad
   return awarded;
 }
 
-/** اعطای Badge رتبه اول دوره — با هر بار کسب مجدد رتبه اول، رکورد جدید */
+/**
+ * اعطای Badge رتبه اول دوره — آپدیت ۲۶: رتبه اول هر گروه جداگانه محاسبه می‌شود.
+ * اگر دوره گروهی نداشته باشد، رفتار قبلی (سطح دوره) حفظ می‌شود.
+ */
 export async function syncCourseTopBadges(courseId: number): Promise<void> {
   try {
     await ensureGamificationDefaults();
     invalidateGamificationCaches();
-    const ranking = await computeCourseRanking(courseId);
-    const top = ranking[0];
-    if (!top) return;
 
-    const badges = await db.gamificationBadge.findMany({
-      where: { kind: "COURSE_TOP", isActive: true },
-    });
-    const course = await db.course.findUnique({
-      where: { id: courseId },
-      select: { title: true },
-    });
+    const [badges, course, groups] = await Promise.all([
+      db.gamificationBadge.findMany({ where: { kind: "COURSE_TOP", isActive: true } }),
+      db.course.findUnique({ where: { id: courseId }, select: { title: true } }),
+      db.courseGroup.findMany({
+        where: { courseId },
+        select: { id: true, code: true },
+        orderBy: [{ letter: "asc" }, { term: "asc" }],
+      }),
+    ]);
+    if (badges.length === 0) return;
 
-    for (const badge of badges) {
-      const latest = await db.studentBadge.findFirst({
-        where: { badgeId: badge.id, courseId },
-        orderBy: { awardedAt: "desc" },
-      });
-      if (latest && latest.studentId === top.studentId) continue;
-
-      const created = await awardBadgeOnce(top.studentId, badge.id, {
-        courseId,
-        dedupeKey: `${badge.code}:course:${courseId}:s${top.studentId}:${Date.now()}`,
-      });
-      if (created) {
-        await notify({
-          userId: top.studentId,
-          type: NOTIFICATION_TYPES.BADGE_EARNED,
-          title: `نشان «${badge.title}» دریافت کردید`,
-          body: `شما رتبه اول دوره «${course?.title ?? ""}» شدید.`,
-          href: "/dashboard/badges",
+    const scopes: Array<{ groupId: number | null; code: string | null; ranking: RankedTotal[] }> = [];
+    if (groups.length === 0) {
+      scopes.push({ groupId: null, code: null, ranking: await computeCourseRanking(courseId) });
+    } else {
+      const rankings = await computeGroupRankings(groups.map((group) => group.id));
+      for (const group of groups) {
+        scopes.push({
+          groupId: group.id,
+          code: group.code,
+          ranking: rankings.get(group.id) ?? [],
         });
+      }
+    }
+
+    for (const scope of scopes) {
+      const top = scope.ranking[0];
+      if (!top) continue;
+      const scopeLabel = scope.code
+        ? `${course?.title ?? ""} - ${scope.code}`
+        : `«${course?.title ?? ""}»`;
+
+      for (const badge of badges) {
+        const latest = await db.studentBadge.findFirst({
+          where: {
+            badgeId: badge.id,
+            courseId,
+            ...(scope.groupId !== null ? { groupId: scope.groupId } : {}),
+          },
+          orderBy: { awardedAt: "desc" },
+        });
+        if (latest && latest.studentId === top.studentId) continue;
+
+        const created = await awardBadgeOnce(top.studentId, badge.id, {
+          courseId,
+          ...(scope.groupId !== null ? { groupId: scope.groupId } : {}),
+          dedupeKey: `${badge.code}:course:${courseId}:g${scope.groupId ?? 0}:s${
+            top.studentId
+          }:${Date.now()}`,
+        });
+        if (created) {
+          await notify({
+            userId: top.studentId,
+            type: NOTIFICATION_TYPES.BADGE_EARNED,
+            title: `نشان «${badge.title}» دریافت کردید`,
+            body: scope.code
+              ? `شما رتبه اول گروه ${scopeLabel} شدید.`
+              : `شما رتبه اول دوره ${scopeLabel} شدید.`,
+            href: "/dashboard/badges",
+          });
+        }
       }
     }
   } catch (error) {
@@ -972,6 +1182,9 @@ export interface CourseProgress {
   rankTitle: string;
   nextRankTitle: string | null;
   progressPercent: number;
+  /** آپدیت ۲۶ — رتبه کارت دوره فقط بین هم‌گروهی‌ها محاسبه می‌شود */
+  groupId: number | null;
+  groupCode: string | null;
 }
 
 export interface StudentOverview {
@@ -1005,6 +1218,7 @@ export interface StudentOverview {
     awardedAt: Date;
     monthKey: string | null;
     courseId: number | null;
+    groupId: number | null;
   }>;
 }
 
@@ -1022,6 +1236,7 @@ export async function getStudentOverview(studentId: number): Promise<StudentOver
     badges,
     monthlyRanking,
     competitionScores,
+    enrollmentGroups,
   ] =
     await Promise.all([
       getRanks(),
@@ -1062,7 +1277,18 @@ export async function getStudentOverview(studentId: number): Promise<StudentOver
           competition: { select: { title: true } },
         },
       }),
+      // آپدیت ۲۶ — گروه فعال هنرجو در هر دوره برای رتبه‌بندی گروهی کارت‌ها
+      db.courseEnrollment.findMany({
+        where: { studentId },
+        select: { courseId: true, groupId: true, group: { select: { code: true } } },
+      }),
     ]);
+
+  const groupByCourse = new Map(
+    enrollmentGroups
+      .filter((row) => row.groupId !== null)
+      .map((row) => [row.courseId, { groupId: row.groupId!, code: row.group?.code ?? null }])
+  );
 
   const competitionCourseIds = Array.from(
     new Set(
@@ -1117,10 +1343,26 @@ export async function getStudentOverview(studentId: number): Promise<StudentOver
   }
 
   const courseProgress: CourseProgress[] = [];
-  // همهٔ دوره‌های هنرجو با یک کوئری تجمیعی (قبلاً برای هر دوره دو کوئری جدا بود)
-  const courseRankings = await computeCourseRankings(Array.from(perCourse.keys()));
+  // آپدیت ۲۶ — رتبه هر دوره بین هم‌گروهی‌ها؛ دوره‌های بدون گروه مثل قبل در سطح دوره
+  const scopedGroupIds = Array.from(
+    new Set(
+      Array.from(perCourse.keys())
+        .map((courseId) => groupByCourse.get(courseId)?.groupId)
+        .filter((value): value is number => typeof value === "number")
+    )
+  );
+  const ungroupedCourseIds = Array.from(perCourse.keys()).filter(
+    (courseId) => !groupByCourse.has(courseId)
+  );
+  const [courseRankings, groupRankings] = await Promise.all([
+    computeCourseRankings(ungroupedCourseIds),
+    computeGroupRankings(scopedGroupIds),
+  ]);
   for (const [courseId, value] of perCourse) {
-    const courseRanking = courseRankings.get(courseId) ?? [];
+    const group = groupByCourse.get(courseId) ?? null;
+    const courseRanking = group
+      ? groupRankings.get(group.groupId) ?? []
+      : courseRankings.get(courseId) ?? [];
     const index = courseRanking.findIndex((r) => r.studentId === studentId);
     const courseRankValue = index >= 0 ? courseRanking[index] : null;
     const courseProgressInfo = rankProgress(ranks, value.score);
@@ -1133,6 +1375,8 @@ export async function getStudentOverview(studentId: number): Promise<StudentOver
       rankTitle: courseProgressInfo.current?.title ?? "—",
       nextRankTitle: courseProgressInfo.next?.title ?? null,
       progressPercent: courseProgressInfo.percent,
+      groupId: group?.groupId ?? null,
+      groupCode: group?.code ?? null,
     });
   }
   courseProgress.sort((a, b) => b.score - a.score);
@@ -1192,6 +1436,7 @@ export async function getStudentOverview(studentId: number): Promise<StudentOver
       awardedAt: b.awardedAt,
       monthKey: b.monthKey,
       courseId: b.courseId,
+      groupId: b.groupId,
     })),
   };
 }

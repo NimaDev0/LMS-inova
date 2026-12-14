@@ -15,10 +15,17 @@ import {
 import { cn, faNumber } from "@/lib/utils";
 import { JalaliDateTimeField } from "@/components/competitions/jalali-datetime-field";
 
+export interface CompetitionFormGroup {
+  id: number;
+  code: string;
+  students: Array<{ id: number; fullName: string }>;
+}
+
 export interface CompetitionFormCourse {
   id: number;
   title: string;
   students: Array<{ id: number; fullName: string }>;
+  groups?: CompetitionFormGroup[];
 }
 
 export interface CompetitionFormInitial {
@@ -27,6 +34,7 @@ export interface CompetitionFormInitial {
   rules: string;
   audienceType: string;
   courseId: number | null;
+  groupId?: number | null;
   startsAt: string;
   endsAt: string;
   resultsAt: string | null;
@@ -71,6 +79,9 @@ export function CompetitionForm({
   const [courseId, setCourseId] = React.useState<string>(
     initial?.courseId ? String(initial.courseId) : courses[0] ? String(courses[0].id) : ""
   );
+  const [groupId, setGroupId] = React.useState<string>(
+    initial?.groupId ? String(initial.groupId) : ""
+  );
   // تاریخ‌ها به‌صورت ISO/UTC نگهداری می‌شوند؛ انتخاب و نمایش به تقویم شمسی و ساعت تهران است
   const [startsAt, setStartsAt] = React.useState(initial?.startsAt ?? "");
   const [endsAt, setEndsAt] = React.useState(initial?.endsAt ?? "");
@@ -95,9 +106,15 @@ export function CompetitionForm({
   const [error, setError] = React.useState<string | null>(null);
 
   const selectedCourse = courses.find((c) => String(c.id) === courseId) ?? null;
+  const courseGroups = selectedCourse?.groups ?? [];
+  const selectedGroup = courseGroups.find((g) => String(g.id) === groupId) ?? null;
+  // هنرجویان قابل انتخاب: هنرجویان گروه انتخاب‌شده؛ اگر گروهی نباشد، کل دوره
   const studentPool = React.useMemo(() => {
     const map = new Map<number, { id: number; fullName: string; courseTitle: string }>();
-    for (const course of courses) {
+    const scoped = selectedGroup
+      ? [{ title: `${selectedCourse?.title ?? ""} - ${selectedGroup.code}`, students: selectedGroup.students }]
+      : courses;
+    for (const course of scoped) {
       for (const student of course.students) {
         if (!map.has(student.id)) {
           map.set(student.id, { ...student, courseTitle: course.title });
@@ -105,7 +122,7 @@ export function CompetitionForm({
       }
     }
     return Array.from(map.values());
-  }, [courses]);
+  }, [courses, selectedGroup, selectedCourse]);
 
   const filteredStudents = studentPool.filter((student) =>
     studentQuery.trim()
@@ -132,6 +149,9 @@ export function CompetitionForm({
     if (!startsAt || !endsAt) return setError("زمان شروع و پایان مسابقه را وارد کنید.");
     if (allowed.length === 0) return setError("حداقل یک فرمت فایل مجاز انتخاب کنید.");
     if (audienceType === "COURSE" && !courseId) return setError("دوره مسابقه را انتخاب کنید.");
+    if (audienceType === "COURSE" && courseGroups.length > 0 && !groupId) {
+      return setError("گروه مسابقه را انتخاب کنید.");
+    }
     if (audienceType === "SELECTED" && studentIds.length === 0) {
       return setError("حداقل یک هنرجو برای مسابقه انتخاب کنید.");
     }
@@ -143,7 +163,10 @@ export function CompetitionForm({
       form.append("description", description.trim());
       form.append("rules", rules.trim());
       form.append("audienceType", audienceType);
-      if (audienceType === "COURSE" && courseId) form.append("courseId", courseId);
+      if (audienceType === "COURSE" && courseId) {
+        form.append("courseId", courseId);
+        if (groupId) form.append("groupId", groupId);
+      }
       form.append("startsAt", startsAt);
       form.append("endsAt", endsAt);
       if (resultsAt) form.append("resultsAt", resultsAt);
@@ -342,12 +365,30 @@ export function CompetitionForm({
               <NativeSelect
                 id="competition-course"
                 value={courseId}
-                onChange={(e) => setCourseId(e.target.value)}
+                onChange={(e) => {
+                  setCourseId(e.target.value);
+                  setGroupId("");
+                }}
               >
                 {courses.length === 0 ? <option value="">دوره‌ای یافت نشد</option> : null}
                 {courses.map((course) => (
                   <option key={course.id} value={course.id}>
                     {course.title} ({faNumber(course.students.length)} هنرجو)
+                  </option>
+                ))}
+              </NativeSelect>
+              <Label htmlFor="competition-group">گروه</Label>
+              <NativeSelect
+                id="competition-group"
+                value={groupId}
+                onChange={(e) => setGroupId(e.target.value)}
+              >
+                <option value="">
+                  {courseGroups.length === 0 ? "گروهی برای این دوره ثبت نشده" : "گروه را انتخاب کنید"}
+                </option>
+                {courseGroups.map((group) => (
+                  <option key={group.id} value={group.id}>
+                    {selectedCourse?.title} - {group.code} ({faNumber(group.students.length)} هنرجو)
                   </option>
                 ))}
               </NativeSelect>

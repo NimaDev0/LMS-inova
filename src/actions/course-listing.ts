@@ -10,6 +10,7 @@
 import { requireAdminApi, requireTeacherApi, requireUserApi } from "@/lib/guards";
 import {
   loadAdminCoursesChunk,
+  loadCourseStudentsChunk,
   loadStudentCoursesChunk,
   loadTeacherCoursesChunk,
 } from "@/lib/course-listing";
@@ -20,6 +21,8 @@ import {
   type CourseChunk,
   type CourseListRow,
   type StudentCourseListRow,
+  type CourseStudentListRow,
+  type CourseStudentChunk,
 } from "@/lib/course-listing-types";
 
 function denied<T>(): CourseChunk<T> {
@@ -80,6 +83,46 @@ export async function loadMoreStudentCoursesAction(
 
   return loadStudentCoursesChunk({
     studentId: user.id,
+    offset: normalizeCourseOffset(offset),
+  });
+}
+
+function deniedStudents(): CourseStudentChunk {
+  return { rows: [], total: 0, nextOffset: null, error: "دسترسی غیرمجاز است." };
+}
+
+function invalidStudents(): CourseStudentChunk {
+  return { rows: [], total: 0, nextOffset: null, error: "درخواست نامعتبر است." };
+}
+
+/** پنل ادمین — هنرجویان یک دوره با فیلتر گروه، جست‌وجو و صفحه‌بندی */
+export async function loadCourseStudentsAction(input: {
+  courseId?: number;
+  groupId?: number | null;
+  q?: string;
+  offset?: number;
+}): Promise<CourseStudentChunk> {
+  const admin = await requireAdminApi();
+  if (!admin) return deniedStudents();
+
+  const courseId = Number(input?.courseId);
+  if (!Number.isInteger(courseId) || courseId <= 0) return invalidStudents();
+
+  const offset = input?.offset ?? 0;
+  if (!isValidOffset(offset)) return invalidStudents();
+
+  const groupId =
+    input?.groupId === null || input?.groupId === undefined
+      ? null
+      : Number(input.groupId);
+  if (groupId !== null && (!Number.isInteger(groupId) || groupId <= 0)) {
+    return invalidStudents();
+  }
+
+  return loadCourseStudentsChunk({
+    courseId,
+    groupId,
+    q: normalizeCourseQuery(input?.q),
     offset: normalizeCourseOffset(offset),
   });
 }

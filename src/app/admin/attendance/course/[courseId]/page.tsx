@@ -69,6 +69,7 @@ export default async function AdminCourseAttendancePage({
     rpage?: string;
     aq?: string;
     auditPage?: string;
+    groupId?: string;
   }>;
 }) {
   await requireAdmin();
@@ -78,12 +79,6 @@ export default async function AdminCourseAttendancePage({
   const courseId = Number(rawCourseId);
   if (!Number.isInteger(courseId) || courseId <= 0) notFound();
 
-  const course = await db.course.findUnique({
-    where: { id: courseId },
-    select: { id: true, title: true },
-  });
-  if (!course) notFound();
-
   const query = await searchParams;
   const q = (query.q ?? "").trim();
   const aq = (query.aq ?? "").trim();
@@ -91,16 +86,42 @@ export default async function AdminCourseAttendancePage({
   const recordStatus = parseRecordStatusFilter(query.rstatus);
   const showRecords = Boolean(q || recordStatus);
 
+  const course = await db.course.findUnique({
+    where: { id: courseId },
+    select: {
+      id: true,
+      title: true,
+      groups: {
+        orderBy: [{ letter: "asc" }, { term: "asc" }],
+        select: { id: true, code: true, isActive: true },
+      },
+    },
+  });
+  if (!course) notFound();
+
+  const selectedGroupIdRaw = Number(query.groupId);
+  const selectedGroupId =
+    Number.isInteger(selectedGroupIdRaw) &&
+    selectedGroupIdRaw > 0 &&
+    course.groups.some((group) => group.id === selectedGroupIdRaw)
+      ? selectedGroupIdRaw
+      : null;
+  const groupIds = selectedGroupId
+    ? [selectedGroupId]
+    : course.groups.map((group) => group.id);
+
   const [sessions, counts, records, defaultDuration, auditLog] = await Promise.all([
     listCourseSessions({
       courseId,
+      groupIds,
       status: sessionStatus,
       page: parseServerPage(query.page),
     }),
-    getCourseAttendanceCounts(courseId),
+    getCourseAttendanceCounts(courseId, groupIds),
     showRecords
       ? listCourseRecords({
           courseId,
+          groupIds,
           q,
           status: recordStatus,
           page: parseServerPage(query.rpage),
@@ -131,6 +152,48 @@ export default async function AdminCourseAttendancePage({
         <p className="break-words text-sm font-semibold text-slate-600">{course.title}</p>
       </header>
 
+      <Card className="p-4">
+        <form
+          action={`${BASE_PATH}/course/${courseId}`}
+          className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,220px)_auto]"
+        >
+          <NativeSelect
+            name="groupId"
+            defaultValue={selectedGroupId ?? ""}
+            className="min-h-10"
+            aria-label="فیلتر گروه"
+          >
+            <option value="">همه گروه‌ها</option>
+            {course.groups.map((group) => (
+              <option key={group.id} value={group.id}>
+                {group.code}{group.isActive ? "" : " (غیرفعال)"}
+              </option>
+            ))}
+          </NativeSelect>
+          <input type="hidden" name="status" value={sessionStatus === "all" ? "" : sessionStatus} />
+          <input type="hidden" name="q" value={q} />
+          <input type="hidden" name="rstatus" value={recordStatus ?? ""} />
+          <input type="hidden" name="aq" value={aq} />
+          <div className="flex items-center gap-2">
+            <Button type="submit" variant="outline" className="min-h-10 flex-1">
+              اعمال فیلتر گروه
+            </Button>
+            <Button asChild variant="ghost" size="sm" className="min-h-10">
+              <Link href={`${BASE_PATH}/course/${courseId}`}>حذف</Link>
+            </Button>
+          </div>
+        </form>
+        {selectedGroupId ? (
+          <p className="mt-2 text-[11px] text-slate-500">
+            گروه انتخاب‌شده: {course.groups.find((g) => g.id === selectedGroupId)?.code}
+          </p>
+        ) : (
+          <p className="mt-2 text-[11px] text-slate-500">
+            همه گروه‌های دوره نمایش داده می‌شوند.
+          </p>
+        )}
+      </Card>
+
       <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
         {(["PRESENT", "ABSENT", "LATE", "EXCUSED", "UNRECORDED"] as const).map((status) => (
           <div key={status} className="rounded-xl border border-border bg-card px-4 py-3 shadow-soft">
@@ -157,6 +220,7 @@ export default async function AdminCourseAttendancePage({
             action={`${BASE_PATH}/course/${courseId}`}
             className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-[220px_auto]"
           >
+            <input type="hidden" name="groupId" value={selectedGroupId ?? ""} />
             <NativeSelect name="status" defaultValue={sessionStatus} className="min-h-10">
               <option value="all">همه وضعیت‌ها</option>
               <option value="SCHEDULED">شروع‌نشده</option>
@@ -225,7 +289,10 @@ export default async function AdminCourseAttendancePage({
           )}
           <ServerPagination
             basePath={`${BASE_PATH}/course/${courseId}`}
-            params={{ status: sessionStatus === "all" ? "" : sessionStatus }}
+            params={{
+              status: sessionStatus === "all" ? "" : sessionStatus,
+              groupId: selectedGroupId ? String(selectedGroupId) : "",
+            }}
             page={sessions.page}
             totalPages={sessions.totalPages}
             total={sessions.total}
@@ -241,6 +308,7 @@ export default async function AdminCourseAttendancePage({
           action={`${BASE_PATH}/course/${courseId}`}
           className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4"
         >
+          <input type="hidden" name="groupId" value={selectedGroupId ?? ""} />
           <Input
             name="q"
             defaultValue={q}
@@ -339,6 +407,7 @@ export default async function AdminCourseAttendancePage({
                 q,
                 rstatus: recordStatus ?? "",
                 status: sessionStatus === "all" ? "" : sessionStatus,
+                groupId: selectedGroupId ? String(selectedGroupId) : "",
               }}
               page={records.page}
               totalPages={records.totalPages}
@@ -388,6 +457,7 @@ export default async function AdminCourseAttendancePage({
             action={`${BASE_PATH}/course/${courseId}`}
             className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_auto]"
           >
+            <input type="hidden" name="groupId" value={selectedGroupId ?? ""} />
             <Input
               name="aq"
               defaultValue={aq}

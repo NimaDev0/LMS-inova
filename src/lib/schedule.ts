@@ -37,6 +37,7 @@ export const SCHEDULE_DAY_LABELS = WEEKDAY_NAMES;
 
 export interface ScheduleCandidate {
   courseId: number;
+  groupId?: number | null;
   teacherId: number;
   weekday: number;
   startMinutes: number;
@@ -51,6 +52,8 @@ export interface ScheduleCandidate {
 export interface ScheduleView {
   id: number;
   courseId: number;
+  groupId: number | null;
+  groupCode: string | null;
   courseTitle: string;
   teacherId: number;
   teacherName: string;
@@ -79,6 +82,7 @@ export interface ScheduleConflict {
 
 export const SCHEDULE_SLOT_INCLUDE = {
   course: { select: { id: true, title: true, isActive: true } },
+  group: { select: { id: true, code: true } },
   teacher: { select: { id: true, fullName: true } },
 } as const;
 
@@ -148,7 +152,9 @@ export async function findScheduleConflicts(
       orderBy: { startMinutes: "asc" },
     }),
     client.scheduleSlot.findMany({
-      where: { ...base, courseId: input.courseId },
+      where: input.groupId
+        ? { ...base, groupId: input.groupId }
+        : { ...base, courseId: input.courseId },
       include: slotInclude,
       orderBy: { startMinutes: "asc" },
     }),
@@ -197,6 +203,8 @@ export function toScheduleView(slot: SlotWithRelations, today?: Date): ScheduleV
   return {
     id: slot.id,
     courseId: slot.courseId,
+    groupId: slot.groupId,
+    groupCode: slot.group?.code ?? null,
     courseTitle: slot.course.title,
     teacherId: slot.teacherId,
     teacherName: slot.teacher.fullName,
@@ -235,7 +243,15 @@ export async function getWeeklyScheduleForUser(
     where.isActive = true;
   } else if (actor.role === "STUDENT") {
     where.isActive = true;
-    where.course = { enrollments: { some: { studentId: actor.id } } };
+    // برنامه گروه (ترم) خود هنرجو؛ برنامه‌های قدیمی بدون گروه هم نمایش داده می‌شوند
+    where.AND = [
+      {
+        OR: [
+          { groupId: null },
+          { group: { enrollments: { some: { studentId: actor.id } } } },
+        ],
+      },
+    ];
   }
 
   if (!options.includeInactive && actor.role === "ADMIN") {
@@ -257,11 +273,12 @@ export async function getWeeklyScheduleForUser(
 
 /** مدرس‌های تخصیص‌یافته به یک دوره (برای انتخاب در فرم ادمین) */
 export async function getCourseTeachers(): Promise<
-  { courseId: number; teacherId: number; teacherName: string }[]
+  { courseId: number; groupId: number | null; teacherId: number; teacherName: string }[]
 > {
   const rows = await db.teacherCourse.findMany({
     select: {
       courseId: true,
+      groupId: true,
       teacherId: true,
       teacher: { select: { fullName: true, isActive: true, role: true } },
     },
@@ -271,6 +288,7 @@ export async function getCourseTeachers(): Promise<
     .filter((row) => row.teacher.isActive && row.teacher.role === "TEACHER")
     .map((row) => ({
       courseId: row.courseId,
+      groupId: row.groupId,
       teacherId: row.teacherId,
       teacherName: row.teacher.fullName,
     }));
@@ -282,10 +300,11 @@ export async function getCourseTeachers(): Promise<
 
 export async function getScheduleAudience(
   courseId: number,
-  teacherIds: number[]
+  teacherIds: number[],
+  groupId?: number | null
 ): Promise<{ teacherIds: number[]; studentIds: number[] }> {
   const students = await db.courseEnrollment.findMany({
-    where: { courseId },
+    where: { courseId, ...(groupId ? { groupId } : {}) },
     select: { studentId: true },
   });
   return {
@@ -337,10 +356,11 @@ export async function notifyScheduleOperation(input: {
   previousTeacherId?: number | null;
 }): Promise<void> {
   const { slot, action, opKey, previousTeacherId } = input;
-  const audience = await getScheduleAudience(slot.courseId, [
-    slot.teacherId,
-    ...(previousTeacherId ? [previousTeacherId] : []),
-  ]);
+  const audience = await getScheduleAudience(
+    slot.courseId,
+    [slot.teacherId, ...(previousTeacherId ? [previousTeacherId] : [])],
+    slot.groupId
+  );
 
   const title = ACTION_TITLES[action](slot.course.title);
   const hrefForTeacher = "/teacher/schedule";

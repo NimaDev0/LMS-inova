@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { db } from "@/lib/db";
 import { requireTeacher } from "@/lib/guards";
+import { getTeacherCourseGroupIds } from "@/lib/course-groups";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ActiveBadge } from "@/components/shared/status-badges";
@@ -30,24 +31,40 @@ export default async function TeacherCourseDetailPage({
   if (!Number.isInteger(courseId) || courseId <= 0) notFound();
 
   // کنترل دسترسی: فقط دوره‌های تخصیص‌یافته به این مدرس (غیرمجاز → 404)
+  const teacherGroupIds = await getTeacherCourseGroupIds(teacher.id, courseId);
+  if (teacherGroupIds.length === 0) notFound();
+
   const course = await db.course.findFirst({
     where: {
       id: courseId,
       teacherCourses: { some: { teacherId: teacher.id } },
     },
     include: {
+      groups: {
+        where: { id: { in: teacherGroupIds } },
+        orderBy: [{ letter: "asc" }, { term: "asc" }],
+        select: { id: true, code: true, isActive: true },
+      },
       sessions: {
+        where: { groupId: { in: teacherGroupIds } },
         orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
         take: 5,
-        select: { id: true, title: true },
+        select: { id: true, title: true, group: { select: { code: true } } },
       },
       enrollments: {
+        where: { groupId: { in: teacherGroupIds } },
         include: {
+          group: { select: { code: true } },
           // شماره تماس عمداً انتخاب نمی‌شود — مدرس هرگز آن را نمی‌بیند
           student: { select: { id: true, fullName: true, username: true, isActive: true } },
         },
       },
-      _count: { select: { sessions: true } },
+      _count: {
+        select: {
+          sessions: { where: { groupId: { in: teacherGroupIds } } },
+          enrollments: { where: { groupId: { in: teacherGroupIds } } },
+        },
+      },
     },
   });
   if (!course) notFound();
@@ -73,6 +90,15 @@ export default async function TeacherCourseDetailPage({
         <div className="space-y-1.5">
           <div className="flex items-center gap-3">
             <h1 className="text-2xl font-extrabold text-slate-900">{course.title}</h1>
+            {course.groups.map((group) => (
+              <span
+                key={group.id}
+                className="rounded-full bg-blue-50 px-2.5 py-1 text-[11px] font-bold text-blue-700"
+              >
+                {group.code}
+                {group.isActive ? "" : " (غیرفعال)"}
+              </span>
+            ))}
             <ActiveBadge isActive={course.isActive} />
           </div>
           {course.description ? (

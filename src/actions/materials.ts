@@ -34,11 +34,11 @@ export async function addVideoLinkAction(
 
   const session = await db.session.findUnique({
     where: { id: sessionId },
-    select: { id: true, courseId: true },
+    select: { id: true, courseId: true, groupId: true },
   });
   if (!session) return { error: "جلسه موردنظر پیدا نشد." };
 
-  const user = await requireCourseManager(session.courseId);
+  const user = await requireCourseManager(session.courseId, session.groupId);
   if (!user) return { error: "شما اجازه مدیریت محتوای این دوره را ندارید." };
 
   const parsed = videoLinkSchema.safeParse({
@@ -74,11 +74,11 @@ export async function updateMaterialAction(
 
   const material = await db.material.findUnique({
     where: { id },
-    include: { session: { select: { id: true, courseId: true } } },
+    include: { session: { select: { id: true, courseId: true, groupId: true } } },
   });
   if (!material) return { error: "محتوای موردنظر پیدا نشد." };
 
-  const user = await requireCourseManager(material.session.courseId);
+  const user = await requireCourseManager(material.session.courseId, material.session.groupId);
   if (!user) return { error: "شما اجازه مدیریت محتوای این دوره را ندارید." };
 
   const parsed = materialMetaSchema.safeParse({
@@ -119,11 +119,11 @@ export async function updateMaterialAction(
 export async function deleteMaterialAction(id: number): Promise<ActionState> {
   const material = await db.material.findUnique({
     where: { id },
-    include: { session: { select: { id: true, courseId: true } } },
+    include: { session: { select: { id: true, courseId: true, groupId: true } } },
   });
   if (!material) return { error: "محتوای موردنظر پیدا نشد." };
 
-  const user = await requireCourseManager(material.session.courseId);
+  const user = await requireCourseManager(material.session.courseId, material.session.groupId);
   if (!user) return { error: "شما اجازه مدیریت محتوای این دوره را ندارید." };
 
   await db.material.delete({ where: { id } });

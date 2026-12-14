@@ -35,14 +35,20 @@ export default async function AdminNewAssignmentPage() {
       <AssignmentForm
         mode="create"
         basePath="/admin/assignments"
-        courses={courses.map((course) => ({
-          id: course.id,
-          title: course.title,
-          students: course.enrollments.map((enrollment) => ({
-            id: enrollment.student.id,
-            fullName: enrollment.student.fullName,
-          })),
-        }))}
+                  courses={courses.map((course) => ({
+            id: course.id,
+            title: course.title,
+            groups: course.groups.map((group) => ({
+              id: group.id,
+              code: group.code,
+              isActive: group.isActive,
+            })),
+            students: course.enrollments.map((enrollment) => ({
+              id: enrollment.student.id,
+              fullName: enrollment.student.fullName,
+              groupId: enrollment.groupId,
+            })),
+          }))}
       />
     </div>
   );

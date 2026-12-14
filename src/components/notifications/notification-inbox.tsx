@@ -9,6 +9,7 @@ import {
   markNotificationReadFormAction,
 } from "@/actions/notifications";
 import { cn, faNumber, formatJalaliDateTime } from "@/lib/utils";
+import { notificationTypeLabel } from "@/lib/validation";
 
 export interface InboxItem {
   id: number;
@@ -18,6 +19,8 @@ export interface InboxItem {
   href: string | null;
   isRead: boolean;
   createdAtISO: string;
+  /** آپدیت ۲۶ — «دوره - گروه» برای اعلان‌های گروهی */
+  contextLabel?: string | null;
 }
 
 /**
@@ -103,7 +106,12 @@ export function NotificationInbox({
                     <p className="mt-0.5 text-xs leading-relaxed text-slate-500">{item.body}</p>
                   ) : null}
                   <p className="mt-1 text-[11px] text-slate-400">
-                    {formatJalaliDateTime(item.createdAtISO)} — {item.type}
+                    {item.contextLabel ? (
+                      <span className="me-1.5 rounded-full bg-violet-50 px-2 py-0.5 font-bold text-violet-700">
+                        {item.contextLabel}
+                      </span>
+                    ) : null}
+                    {formatJalaliDateTime(item.createdAtISO)} — {notificationTypeLabel(item.type)}
                   </p>
                 </div>
                 <div className="flex items-center gap-1">

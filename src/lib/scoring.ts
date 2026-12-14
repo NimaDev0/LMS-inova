@@ -63,6 +63,7 @@ export async function applyEvaluation(
               id: true,
               title: true,
               courseId: true,
+              groupId: true,
               maxScore: true,
               isArchived: true,
               scoresExcluded: true,
@@ -146,6 +147,7 @@ export async function applyEvaluation(
           create: {
             studentId: submission.studentId,
             courseId: submission.assignment.courseId,
+            groupId: submission.assignment.groupId,
             assignmentId: submission.assignmentId,
             submissionId: submission.id,
             evaluationId: evaluation.id,
@@ -172,6 +174,7 @@ export async function applyEvaluation(
           data: {
             studentId: submission.studentId,
             courseId: submission.assignment.courseId,
+            groupId: submission.assignment.groupId,
             assignmentId: submission.assignmentId,
             previousScore: previousScore?.score ?? null,
             newScore: input.score,
@@ -260,7 +263,7 @@ export async function adjustStudentScore(input: {
   const scoreRow = await db.studentScore.findUnique({
     where: { id: input.studentScoreId },
     include: {
-      assignment: { select: { title: true, maxScore: true, courseId: true, isArchived: true } },
+      assignment: { select: { title: true, maxScore: true, courseId: true, groupId: true, isArchived: true } },
     },
   });
   if (!scoreRow) return { ok: false, error: "رکورد امتیاز پیدا نشد." };
@@ -318,6 +321,7 @@ export async function adjustStudentScore(input: {
         data: {
           studentId: scoreRow.studentId,
           courseId: scoreRow.courseId,
+          groupId: scoreRow.assignment.groupId,
           assignmentId: scoreRow.assignmentId,
           previousScore: scoreRow.score,
           newScore: input.score,
@@ -372,13 +376,20 @@ export async function setAssignmentScoresExcluded(input: {
 }): Promise<void> {
   const assignment = await db.assignment.findUnique({
     where: { id: input.assignmentId },
-    select: { id: true, title: true, courseId: true },
+    select: { id: true, title: true, courseId: true, groupId: true },
   });
   if (!assignment) return;
 
   const scores = await db.studentScore.findMany({
     where: { assignmentId: assignment.id },
-    select: { id: true, studentId: true, courseId: true, score: true, monthKey: true },
+    select: {
+      id: true,
+      studentId: true,
+      courseId: true,
+      groupId: true,
+      score: true,
+      monthKey: true,
+    },
   });
 
   await db.$transaction([
@@ -395,6 +406,7 @@ export async function setAssignmentScoresExcluded(input: {
         data: {
           studentId: score.studentId,
           courseId: score.courseId,
+          groupId: score.groupId ?? assignment.groupId,
           assignmentId: assignment.id,
           previousScore: score.score,
           newScore: input.exclude ? null : score.score,
@@ -439,7 +451,7 @@ export async function recalculateAllScores(actor: AuditActor): Promise<{
   const submissions = await db.submission.findMany({
     include: {
       assignment: {
-        select: { id: true, courseId: true, maxScore: true, isArchived: true, scoresExcluded: true },
+        select: { id: true, courseId: true, groupId: true, maxScore: true, isArchived: true, scoresExcluded: true },
       },
       evaluations: { orderBy: { evaluatedAt: "desc" } },
       versions: { orderBy: { versionNo: "desc" }, select: { id: true, submittedAt: true } },
@@ -494,6 +506,7 @@ export async function recalculateAllScores(actor: AuditActor): Promise<{
     const desired = {
       studentId: submission.studentId,
       courseId: submission.assignment.courseId,
+      groupId: submission.assignment.groupId,
       assignmentId: submission.assignmentId,
       submissionId: submission.id,
       evaluationId: approved.id,

@@ -30,6 +30,8 @@ import {
 export interface ScheduleClassView {
   id: number;
   courseId: number;
+  groupId?: number | null;
+  groupCode?: string | null;
   courseTitle: string;
   teacherId: number;
   teacherName: string;
@@ -225,7 +227,9 @@ function ClassDetails({
                 <span
                   className={cn("mt-1.5 size-2.5 shrink-0 rounded-full", toneFor(item.courseId).dot)}
                 />
-                <span className="break-words">{item.courseTitle}</span>
+                <span className="break-words">
+                  {item.groupCode ? `${item.courseTitle} - ${item.groupCode}` : item.courseTitle}
+                </span>
               </DialogTitle>
               <DialogDescription>
                 {WEEKDAY_NAMES[item.weekday]} — {formatClock(item.startMinutes)} تا{" "}
@@ -310,7 +314,7 @@ function ClassGroupDialog({
                       />
                       <span className="min-w-0 flex-1 space-y-1.5">
                         <span className="block break-words text-sm font-extrabold leading-snug text-slate-900">
-                          {item.courseTitle}
+                          {item.groupCode ? `${item.courseTitle} - ${item.groupCode}` : item.courseTitle}
                         </span>
                         <ClassMeta item={item} detailed />
                         <span className="flex items-center gap-1 text-[11px] font-bold text-violet-700">
@@ -565,7 +569,7 @@ export function WeeklySchedule({
                                   {formatClock(item.startMinutes)}–{formatClock(item.endMinutes)}
                                 </span>
                                 <span className="mt-0.5 block ps-2 text-[11px] font-extrabold leading-tight text-slate-900 [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:2] overflow-hidden break-words">
-                                  {item.courseTitle}
+                                  {item.groupCode ? `${item.courseTitle} - ${item.groupCode}` : item.courseTitle}
                                 </span>
                                 {cardHeight >= 76 ? (
                                   <span className="mt-0.5 block ps-2 text-[10px] font-semibold leading-tight text-slate-600 [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:2] overflow-hidden break-words">
@@ -712,7 +716,7 @@ export function WeeklySchedule({
                           ) : null}
                         </span>
                         <span className="mt-1.5 block break-words text-sm font-extrabold leading-snug text-slate-900">
-                          {item.courseTitle}
+                          {item.groupCode ? `${item.courseTitle} - ${item.groupCode}` : item.courseTitle}
                         </span>
                         <span className="mt-0.5 flex items-center gap-1 text-[11px] font-semibold text-slate-600">
                           <UserRound className="size-3 shrink-0" />

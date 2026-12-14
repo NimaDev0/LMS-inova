@@ -241,6 +241,44 @@ export const courseSchema = z.object({
   isActive: z.boolean(),
 });
 
+// ---------- گروه‌های دوره (ترم‌ها) ----------
+// حرف A-Z الزامی است و ترم اختیاری؛ code از ترکیب آن‌ها ساخته می‌شود (A، A1، B2).
+export const GROUP_LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+
+export const courseGroupSchema = z.object({
+  letter: z
+    .string()
+    .trim()
+    .transform((value) => value.toUpperCase())
+    .pipe(
+      z
+        .string()
+        .regex(/^[A-Z]$/, "حرف گروه باید یک حرف انگلیسی A تا Z باشد")
+    ),
+  term: z
+    .number({ invalid_type_error: "شماره ترم باید عدد باشد" })
+    .int("شماره ترم باید عدد صحیح باشد")
+    .min(1, "شماره ترم حداقل ۱ است")
+    .max(99, "شماره ترم حداکثر ۹۹ است")
+    .nullable(),
+});
+
+/** آپدیت ۲۸ — انتقال گروهی هنرجویان (انتخاب چندتایی) */
+export const bulkGroupTransferSchema = z.object({
+  studentIds: z
+    .array(z.number({ invalid_type_error: "شناسه هنرجو نامعتبر است" }).int().positive())
+    .min(1, "حداقل یک هنرجو را انتخاب کنید")
+    .max(200, "حداکثر ۲۰۰ هنرجو در هر انتقال قابل انتخاب است"),
+  courseId: z
+    .number({ invalid_type_error: "دوره را انتخاب کنید" })
+    .int()
+    .positive("دوره را انتخاب کنید"),
+  groupId: z
+    .number({ invalid_type_error: "گروه مقصد را انتخاب کنید" })
+    .int()
+    .positive("گروه مقصد را انتخاب کنید"),
+});
+
 export const sessionSchema = z.object({
   title: z
     .string()
@@ -1102,6 +1140,80 @@ export const deactivationInputSchema = z.object({
 });
 
 export type DeactivationInput = z.infer<typeof deactivationInputSchema>;
+
+// ---------- آپدیت ۲۶: اعلان به گروه ----------
+export const GROUP_NOTIFICATION_TYPE = "GROUP_ANNOUNCEMENT";
+
+/**
+ * برچسب فارسی کوتاه برای نوع اعلان — برای نمایش در صندوق اعلان‌ها.
+ * نوع ناشناخته با «اعلان» نمایش داده می‌شود.
+ */
+export const NOTIFICATION_TYPE_LABELS: Record<string, string> = {
+  ASSIGNMENT_PUBLISHED: "تکلیف جدید",
+  SUBMISSION_RECEIVED: "پاسخ جدید",
+  REVISION_REQUESTED: "درخواست اصلاح",
+  SUBMISSION_RESUBMITTED: "پاسخ اصلاح‌شده",
+  ASSIGNMENT_EVALUATED: "ارزیابی تکلیف",
+  SCORE_RECORDED: "ثبت نمره",
+  BADGE_EARNED: "نشان جدید",
+  RANK_PROMOTED: "ارتقای رتبه",
+  MONTHLY_TOP: "برتر ماه",
+  ATTENDANCE_SESSION_STARTED: "شروع حضور",
+  ATTENDANCE_SESSION_ENDED: "پایان حضور",
+  ATTENDANCE_RECORDED: "ثبت حضور",
+  ATTENDANCE_NOT_RECORDED: "عدم ثبت حضور",
+  SCHEDULE_CREATED: "برنامه جدید",
+  SCHEDULE_UPDATED: "برنامه به‌روز",
+  SCHEDULE_CANCELLED: "لغو برنامه",
+  SCHEDULE_REACTIVATED: "برنامه فعال",
+  COMPETITION_PUBLISHED: "مسابقه جدید",
+  COMPETITION_STARTING_SOON: "شروع نزدیک",
+  COMPETITION_STARTED: "شروع مسابقه",
+  COMPETITION_ENDING_SOON: "پایان نزدیک",
+  COMPETITION_SUBMISSION_RECEIVED: "پاسخ مسابقه",
+  COMPETITION_SUBMISSION_REPLACED: "جایگزینی پاسخ",
+  COMPETITION_ENDED: "پایان مسابقه",
+  COMPETITION_JUDGED: "داوری مسابقه",
+  COMPETITION_SCORE_RECORDED: "نمره مسابقه",
+  COMPETITION_CANCELLED: "لغو مسابقه",
+  COMPETITION_SCHEDULE_CHANGED: "تغییر زمان",
+  TICKET_MESSAGE: "پیام تیکت",
+  GROUP_ANNOUNCEMENT: "اعلان گروهی",
+  GENERAL: "اعلان عمومی",
+  INFO: "اطلاعیه",
+};
+
+export function notificationTypeLabel(type: string): string {
+  return NOTIFICATION_TYPE_LABELS[type] ?? "اعلان";
+}
+export const GROUP_NOTIFICATION_TITLE_MAX = 120;
+export const GROUP_NOTIFICATION_BODY_MAX = 1000;
+
+/** ورودی فرم اعلان گروهی — عنوان و متن اجباری و محدود به طول مشخص */
+export const groupNotificationSchema = z.object({
+  courseId: z
+    .number({ invalid_type_error: "دوره انتخاب‌شده معتبر نیست" })
+    .int("دوره انتخاب‌شده معتبر نیست")
+    .positive("دوره انتخاب‌شده معتبر نیست"),
+  groupIds: z
+    .array(z.number().int().positive(), { invalid_type_error: "گروه انتخاب‌شده معتبر نیست" })
+    .min(1, "حداقل یک گروه را انتخاب کنید.")
+    .max(100, "تعداد گروه‌های انتخاب‌شده بیش از حد مجاز است."),
+  title: z
+    .string()
+    .trim()
+    .min(3, "عنوان اعلان حداقل ۳ کاراکتر است")
+    .max(GROUP_NOTIFICATION_TITLE_MAX, `عنوان اعلان حداکثر ${GROUP_NOTIFICATION_TITLE_MAX} کاراکتر است`),
+  body: z
+    .string()
+    .trim()
+    .min(1, "متن اعلان را وارد کنید")
+    .max(GROUP_NOTIFICATION_BODY_MAX, `متن اعلان حداکثر ${GROUP_NOTIFICATION_BODY_MAX} کاراکتر است`),
+  requestId: z
+    .string()
+    .trim()
+    .uuid("درخواست ارسال معتبر نیست؛ صفحه را دوباره باز کنید."),
+});
 
 /** تنظیمات قابل تغییر مسابقه پس از شروع (فقط ادمین) */
 export const competitionScheduleChangeSchema = z.object({

@@ -40,14 +40,18 @@ export async function POST(request: Request) {
   if (!parsed.ok) return jsonError(parsed.error, 400);
   const data = parsed.data;
 
-  // ---------- کنترل دسترسی برگزارکننده ----------
+  // ---------- کنترل دسترسی برگزارکننده (دوره + گروه) ----------
   if (data.audienceType === "COURSE") {
-    if (!user.role || !("role" in user)) return jsonError("دسترسی نامعتبر است.", 403);
-    if (user.role !== "ADMIN") {
-      const allowed = data.courseId ? await canManageCourse(user, data.courseId) : false;
-      if (!allowed) {
-        return jsonError("شما اجازه ایجاد مسابقه برای این دوره را ندارید.", 403);
-      }
+    if (!data.courseId || !data.groupId) {
+      return jsonError("گروه مسابقه را انتخاب کنید.", 400);
+    }
+    const group = await db.courseGroup.findFirst({
+      where: { id: data.groupId, courseId: data.courseId },
+      select: { id: true },
+    });
+    if (!group) return jsonError("گروه انتخاب‌شده برای این دوره معتبر نیست.", 400);
+    if (!(await canManageCourse(user, data.courseId, data.groupId))) {
+      return jsonError("شما اجازه ایجاد مسابقه برای این گروه را ندارید.", 403);
     }
   }
 
@@ -63,21 +67,21 @@ export async function POST(request: Request) {
     if (user.role === "ADMIN") {
       recipientIds = candidateIds;
     } else {
-      const courseIds = (
+      const groupIds = (
         await db.teacherCourse.findMany({
-          where: { teacherId: user.id },
-          select: { courseId: true },
+          where: { teacherId: user.id, groupId: { not: null } },
+          select: { groupId: true },
         })
-      ).map((r) => r.courseId);
+      ).map((r) => r.groupId!);
 
-      if (courseIds.length === 0) {
+      if (groupIds.length === 0) {
         return jsonError(
-          "برای انتخاب هنرجو، ابتدا باید دوره‌ای به شما اختصاص یافته باشد.",
+          "برای انتخاب هنرجو، ابتدا باید گروهی به شما اختصاص یافته باشد.",
           403
         );
       }
       const enrolled = await db.courseEnrollment.findMany({
-        where: { courseId: { in: courseIds }, studentId: { in: candidateIds } },
+        where: { groupId: { in: groupIds }, studentId: { in: candidateIds } },
         select: { studentId: true },
       });
       recipientIds = Array.from(new Set(enrolled.map((e) => e.studentId)));
@@ -117,6 +121,7 @@ export async function POST(request: Request) {
           organizerRole: user.role,
           audienceType: data.audienceType,
           courseId: data.audienceType === "COURSE" ? data.courseId : null,
+          groupId: data.groupId,
           startsAt: data.startsAt,
           endsAt: data.endsAt,
           status,
@@ -168,6 +173,7 @@ export async function POST(request: Request) {
         endsAt: competition.endsAt,
         audienceType: competition.audienceType,
         courseId: competition.courseId,
+        groupId: competition.groupId,
       });
     }
 

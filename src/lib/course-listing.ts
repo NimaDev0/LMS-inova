@@ -20,6 +20,9 @@ import {
   type CourseChunk,
   type CourseListRow,
   type StudentCourseListRow,
+  type CourseStudentListRow,
+  type CourseStudentChunk,
+  COURSE_STUDENT_PAGE_SIZE,
 } from "@/lib/course-listing-types";
 
 export { COURSE_PAGE_SIZE } from "@/lib/course-listing-types";
@@ -29,19 +32,38 @@ export type {
   StudentCourseListRow,
 } from "@/lib/course-listing-types";
 
-const courseSelect = {
-  id: true,
-  title: true,
-  description: true,
-  isActive: true,
-  _count: { select: { sessions: true, enrollments: true } },
-} as const;
+/**
+ * انتخاب دوره؛ برای مدرس فقط گروه‌های تخصیص‌یافته به خودش نمایش داده می‌شود
+ * تا نشانگر «دوره - گروه» گروه دیگران را لو ندهد.
+ */
+function courseSelect(teacherId?: number) {
+  return {
+    id: true,
+    title: true,
+    description: true,
+    isActive: true,
+    groups: {
+      where: teacherId ? { teacherCourses: { some: { teacherId } } } : {},
+      orderBy: [{ letter: "asc" as const }, { term: "asc" as const }],
+      select: { code: true },
+    },
+    _count: teacherId
+      ? {
+          select: {
+            sessions: { where: { group: { teacherCourses: { some: { teacherId } } } } },
+            enrollments: { where: { group: { teacherCourses: { some: { teacherId } } } } },
+          },
+        }
+      : { select: { sessions: true, enrollments: true } },
+  } satisfies Prisma.CourseSelect;
+}
 
 type CourseSelectResult = {
   id: number;
   title: string;
   description: string;
   isActive: boolean;
+  groups: { code: string }[];
   _count: { sessions: number; enrollments: number };
 };
 
@@ -53,6 +75,7 @@ function toCourseRow(course: CourseSelectResult): CourseListRow {
     isActive: course.isActive,
     sessionCount: course._count.sessions,
     enrollmentCount: course._count.enrollments,
+    groupCodes: course.groups.map((group) => group.code),
   };
 }
 
@@ -65,6 +88,7 @@ function courseSearchWhere(query: string): Prisma.CourseWhereInput {
 async function loadCourseRows(input: {
   where: Prisma.CourseWhereInput;
   offset: number;
+  teacherId?: number;
 }): Promise<CourseChunk<CourseListRow>> {
   const offset = normalizeCourseOffset(input.offset);
 
@@ -76,7 +100,7 @@ async function loadCourseRows(input: {
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       skip: offset,
       take: COURSE_PAGE_SIZE,
-      select: courseSelect,
+      select: courseSelect(input.teacherId),
     }),
   ]);
 
@@ -106,6 +130,7 @@ export function loadTeacherCoursesChunk(input: {
   return loadCourseRows({
     where: { teacherCourses: { some: { teacherId: input.teacherId } } },
     offset: input.offset ?? 0,
+    teacherId: input.teacherId,
   });
 }
 
@@ -132,6 +157,10 @@ export async function loadStudentCoursesChunk(input: {
         title: true,
         description: true,
         coverImage: true,
+        enrollments: {
+          where: { studentId: input.studentId },
+          select: { groupId: true, group: { select: { code: true } } },
+        },
         _count: { select: { sessions: true } },
       },
     }),
@@ -143,6 +172,8 @@ export async function loadStudentCoursesChunk(input: {
     description: course.description,
     coverImage: course.coverImage,
     sessionCount: course._count.sessions,
+    groupId: course.enrollments[0]?.groupId ?? null,
+    groupCode: course.enrollments[0]?.group?.code ?? null,
   }));
 
   return {
@@ -151,3 +182,67 @@ export async function loadStudentCoursesChunk(input: {
     nextOffset: nextCourseOffset(offset, items.length, total),
   };
 }
+
+/**
+ * هنرجویان ثبت‌نام‌شده در یک دوره (برای جزئیات دوره ادمین)
+ * - فیلتر اختیاری بر اساس گروه
+ * - جست‌وجو روی نام/نام کاربری
+ * - صفحه‌بندی ۱۰ موردی سمت سرور
+ */
+export async function loadCourseStudentsChunk(input: {
+  courseId: number;
+  groupId?: number | null;
+  q?: string;
+  offset?: number;
+}): Promise<CourseStudentChunk> {
+  const offset = normalizeCourseOffset(input.offset);
+  const query = normalizeCourseQuery(input.q);
+
+  const where: Prisma.CourseEnrollmentWhereInput = {
+    courseId: input.courseId,
+    ...(input.groupId ? { groupId: input.groupId } : {}),
+    ...(query
+      ? {
+          student: {
+            OR: [
+              { fullName: { contains: query } },
+              { username: { contains: query } },
+            ],
+          },
+        }
+      : {}),
+  };
+
+  const [total, rows] = await Promise.all([
+    db.courseEnrollment.count({ where }),
+    db.courseEnrollment.findMany({
+      where,
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      skip: offset,
+      take: COURSE_STUDENT_PAGE_SIZE,
+      select: {
+        groupId: true,
+        group: { select: { code: true } },
+        student: {
+          select: { id: true, fullName: true, username: true, isActive: true },
+        },
+      },
+    }),
+  ]);
+
+  const items: CourseStudentListRow[] = rows.map((row) => ({
+    id: row.student.id,
+    fullName: row.student.fullName,
+    username: row.student.username,
+    isActive: row.student.isActive,
+    groupId: row.groupId,
+    groupCode: row.group?.code ?? null,
+  }));
+
+  return {
+    rows: items,
+    total,
+    nextOffset: nextCourseOffset(offset, items.length, total),
+  };
+}
+

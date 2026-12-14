@@ -6,6 +6,7 @@ import { requireAdminApi } from "@/lib/guards";
 import { writeAudit } from "@/lib/audit";
 import { fdBool, fdString, firstZodError, scheduleFormSchema } from "@/lib/validation";
 import { timeInputToMinutes } from "@/lib/jalali";
+import { findCourseGroup, findDefaultGroupId } from "@/lib/course-groups";
 import type { ActionState } from "@/actions/students";
 import {
   describeConflicts,
@@ -31,6 +32,7 @@ function refreshSchedulePages() {
 
 interface ParsedSchedule {
   courseId: number;
+  groupId: number | null;
   teacherId: number;
   weekday: number;
   startMinutes: number;
@@ -71,6 +73,7 @@ function parseScheduleForm(
   return {
     input: {
       courseId: parsed.data.courseId,
+      groupId: Number(fdString(formData, "groupId")) || null,
       teacherId: parsed.data.teacherId,
       weekday: parsed.data.weekday,
       startMinutes: parsed.data.startMinutes,
@@ -99,7 +102,8 @@ function describeSlot(slot: {
 async function validateCourseTeacher(
   tx: Prisma.TransactionClient,
   courseId: number,
-  teacherId: number
+  teacherId: number,
+  groupId?: number | null
 ): Promise<string | null> {
   const course = await tx.course.findUnique({
     where: { id: courseId },
@@ -115,11 +119,12 @@ async function validateCourseTeacher(
   if (!teacher || teacher.role !== "TEACHER") return "مدرس انتخاب‌شده معتبر نیست.";
   if (!teacher.isActive) return "حساب مدرس انتخاب‌شده غیرفعال است.";
 
-  const assigned = await tx.teacherCourse.findUnique({
-    where: { teacherId_courseId: { teacherId, courseId } },
+  // تخصیص باید برای همین گروه باشد (نه فقط کل دوره)
+  const assigned = await tx.teacherCourse.findFirst({
+    where: groupId ? { teacherId, courseId, groupId } : { teacherId, courseId },
     select: { id: true },
   });
-  if (!assigned) return "مدرس انتخاب‌شده به این دوره تخصیص نیافته است.";
+  if (!assigned) return "مدرس انتخاب‌شده به این گروه تخصیص نیافته است.";
 
   return null;
 }
@@ -144,16 +149,32 @@ export async function createScheduleAction(
   try {
     slot = await withScheduleLock(() =>
       db.$transaction(async (tx) => {
-        const relationError = await validateCourseTeacher(tx, input.courseId, input.teacherId);
+        const relationError = await validateCourseTeacher(
+          tx,
+          input.courseId,
+          input.teacherId,
+          input.groupId
+        );
         if (relationError) throw new ScheduleConflictError(relationError);
 
-        const conflicts = await findScheduleConflicts(tx, input);
+        // برنامه باید به یک گروه معتبر از همین دوره تعلق داشته باشد
+        const groupId = input.groupId ?? (await findDefaultGroupId(input.courseId));
+        if (input.groupId) {
+          const group = await tx.courseGroup.findFirst({
+            where: { id: input.groupId, courseId: input.courseId },
+            select: { id: true },
+          });
+          if (!group) throw new ScheduleConflictError("گروه انتخاب‌شده برای این دوره معتبر نیست.");
+        }
+
+        const conflicts = await findScheduleConflicts(tx, { ...input, groupId });
         const conflictMessage = describeConflicts(conflicts);
         if (conflictMessage) throw new ScheduleConflictError(conflictMessage);
 
         return tx.scheduleSlot.create({
           data: {
             courseId: input.courseId,
+            groupId,
             teacherId: input.teacherId,
             weekday: input.weekday,
             startMinutes: input.startMinutes,
@@ -222,10 +243,24 @@ export async function updateScheduleAction(
         if (!existing) throw new ScheduleConflictError("برنامه موردنظر پیدا نشد.");
         previousTeacherId = existing.teacherId;
 
-        const relationError = await validateCourseTeacher(tx, input.courseId, input.teacherId);
+        const relationError = await validateCourseTeacher(
+          tx,
+          input.courseId,
+          input.teacherId,
+          input.groupId
+        );
         if (relationError) throw new ScheduleConflictError(relationError);
 
-        const conflicts = await findScheduleConflicts(tx, input, id);
+        const groupId = input.groupId ?? (await findDefaultGroupId(input.courseId));
+        if (input.groupId) {
+          const group = await tx.courseGroup.findFirst({
+            where: { id: input.groupId, courseId: input.courseId },
+            select: { id: true },
+          });
+          if (!group) throw new ScheduleConflictError("گروه انتخاب‌شده برای این دوره معتبر نیست.");
+        }
+
+        const conflicts = await findScheduleConflicts(tx, { ...input, groupId }, id);
         const conflictMessage = describeConflicts(conflicts);
         if (conflictMessage) throw new ScheduleConflictError(conflictMessage);
 
@@ -233,6 +268,7 @@ export async function updateScheduleAction(
           where: { id },
           data: {
             courseId: input.courseId,
+            groupId,
             teacherId: input.teacherId,
             weekday: input.weekday,
             startMinutes: input.startMinutes,

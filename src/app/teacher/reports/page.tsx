@@ -9,7 +9,7 @@ import {
   Users,
 } from "lucide-react";
 import { requireTeacher } from "@/lib/guards";
-import { getManagedCourseIds } from "@/lib/assignments";
+import { getTeacherGroupPairs } from "@/lib/course-groups";
 import { buildReportOverview, listReportStudents, REPORT_STUDENT_PAGE_SIZE } from "@/lib/reports";
 import { parseServerPage } from "@/lib/pagination";
 import { formatMonthKeyFa } from "@/lib/validation";
@@ -43,25 +43,33 @@ const BASE_PATH = "/teacher/reports";
 export default async function TeacherReportsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ courseId?: string; month?: string; page?: string }>;
+  searchParams: Promise<{ courseId?: string; groupId?: string; month?: string; page?: string }>;
 }) {
   const teacher = await requireTeacher();
   const params = await searchParams;
-  const courseIds = await getManagedCourseIds(teacher);
 
-  const courses = await db.course.findMany({
-    where: { id: { in: courseIds } },
-    orderBy: { title: "asc" },
-    select: { id: true, title: true },
-  });
+  // آپدیت ۲۴ — دامنه گزارش فقط گروه‌های تخصیص‌یافته به همین مدرس
+  const groupPairs = await getTeacherGroupPairs(teacher.id);
+  const allGroupIds = groupPairs.map((pair) => pair.groupId);
+  const courseIds = [...new Set(groupPairs.map((pair) => pair.courseId))];
+
+  const courses = Array.from(
+    new Map(groupPairs.map((pair) => [pair.courseId, pair.courseTitle])).entries()
+  ).map(([id, title]) => ({ id, title }));
 
   const courseIdRaw = Number(params.courseId);
   const courseId =
     Number.isInteger(courseIdRaw) && courseIds.includes(courseIdRaw) ? courseIdRaw : null;
+  const groupIdRaw = Number(params.groupId);
+  const groupId =
+    Number.isInteger(groupIdRaw) && groupPairs.some((pair) => pair.groupId === groupIdRaw)
+      ? groupIdRaw
+      : null;
+  const groupIds = groupId ? [groupId] : allGroupIds;
   const month =
     params.month && /^\d{4}-\d{2}$/.test(params.month) ? params.month : null;
 
-  const filters = { courseIds, courseId, monthKey: month };
+  const filters = { courseIds, courseId, monthKey: month, groupIds };
   const [overview, studentsPage] = await Promise.all([
     buildReportOverview(filters),
     listReportStudents({ ...filters, page: parseServerPage(params.page) }),
@@ -69,10 +77,12 @@ export default async function TeacherReportsPage({
 
   const query = new URLSearchParams();
   if (courseId) query.set("courseId", String(courseId));
+  if (groupId) query.set("groupId", String(groupId));
   if (month) query.set("month", month);
   const exportHref = `/api/reports/export${query.toString() ? `?${query.toString()}` : ""}`;
   const pageParams = {
     courseId: courseId ? String(courseId) : "",
+    groupId: groupId ? String(groupId) : "",
     month: month ?? "",
   };
 
@@ -97,12 +107,20 @@ export default async function TeacherReportsPage({
       </header>
 
       <Card className="p-4">
-        <form className="grid gap-3 sm:grid-cols-[1fr_220px_auto_auto]" action={BASE_PATH}>
+        <form className="grid gap-3 sm:grid-cols-[1fr_1fr_220px_auto_auto]" action={BASE_PATH}>
           <NativeSelect name="courseId" defaultValue={courseId ? String(courseId) : ""}>
             <option value="">همه دوره‌های من</option>
             {courses.map((course) => (
               <option key={course.id} value={course.id}>
                 {course.title}
+              </option>
+            ))}
+          </NativeSelect>
+          <NativeSelect name="groupId" defaultValue={groupId ? String(groupId) : ""}>
+            <option value="">همه گروه‌های من</option>
+            {groupPairs.map((pair) => (
+              <option key={pair.groupId} value={pair.groupId}>
+                {pair.courseTitle} - {pair.code}
               </option>
             ))}
           </NativeSelect>
@@ -173,7 +191,7 @@ export default async function TeacherReportsPage({
                   <TableHeader>
                     <TableRow>
                       <TableHead>هنرجو</TableHead>
-                      <TableHead>دوره</TableHead>
+                      <TableHead>دوره - گروه</TableHead>
                       <TableHead>ارسال</TableHead>
                       <TableHead>موفق</TableHead>
                       <TableHead>در انتظار</TableHead>
@@ -188,7 +206,11 @@ export default async function TeacherReportsPage({
                         <TableCell className="font-semibold text-slate-800">
                           {row.studentName}
                         </TableCell>
-                        <TableCell className="text-xs text-slate-500">{row.courseTitle}</TableCell>
+                        <TableCell className="text-xs text-slate-500">
+                          {row.groupCode
+                            ? `${row.courseTitle} - ${row.groupCode}`
+                            : row.courseTitle}
+                        </TableCell>
                         <TableCell className="text-xs">{faNumber(row.submitted)}</TableCell>
                         <TableCell className="text-xs text-emerald-600">
                           {faNumber(row.successful)}
@@ -226,7 +248,7 @@ export default async function TeacherReportsPage({
           <div className="grid gap-4 lg:grid-cols-2">
             <Card>
               <CardHeader>
-                <CardTitle className="text-sm">خلاصه دوره‌ها</CardTitle>
+                <CardTitle className="text-sm">عملکرد دوره - گروه</CardTitle>
               </CardHeader>
               <CardContent className="space-y-2">
                 {overview.courses.map((course) => (

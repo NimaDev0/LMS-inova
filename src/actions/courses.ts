@@ -28,7 +28,13 @@ export async function createCourseAction(
   });
   if (!parsed.success) return { error: firstZodError(parsed.error) };
 
-  const course = await db.course.create({ data: parsed.data });
+  // هر دوره از ابتدا یک گروه پیش‌فرض «A» دارد تا همه داده‌ها groupId داشته باشند
+  const course = await db.course.create({
+    data: {
+      ...parsed.data,
+      groups: { create: { letter: "A", term: null, code: "A" } },
+    },
+  });
 
   refreshCourses();
   revalidatePath(`/admin/courses/${course.id}`);
@@ -120,6 +126,8 @@ export async function deleteCourseAction(id: number): Promise<ActionState> {
     db.session.deleteMany({ where: { courseId: id } }),
     db.courseEnrollment.deleteMany({ where: { courseId: id } }),
     db.teacherCourse.deleteMany({ where: { courseId: id } }),
+    // گروه‌ها پیش از دوره حذف می‌شوند؛ فرزندان باقی‌مانده با Cascade پاک می‌شوند
+    db.courseGroup.deleteMany({ where: { courseId: id } }),
     db.message.updateMany({
       where: { courseId: id },
       data: { courseId: null, sessionId: null },
@@ -165,16 +173,29 @@ export async function setCourseStudentsAction(
     .map((v) => Number(v))
     .filter((n) => Number.isInteger(n) && n > 0);
 
+  // گروه هر هنرجو از فرم؛ گروه باید متعلق به همین دوره و فعال باشد
+  const groups = await db.courseGroup.findMany({
+    where: { courseId, isActive: true },
+    orderBy: [{ letter: "asc" }, { term: "asc" }, { id: "asc" }],
+    select: { id: true },
+  });
+  const allowedGroupIds = new Set(groups.map((group) => group.id));
+  const defaultGroupId = groups[0]?.id ?? null;
+
   const validStudents = await db.user.findMany({
     where: { id: { in: studentIds }, role: "STUDENT" },
     select: { id: true },
   });
 
+  const rows = validStudents.map((student) => {
+    const raw = Number(fdString(formData, `group_${student.id}`));
+    const groupId = allowedGroupIds.has(raw) ? raw : defaultGroupId;
+    return groupId ? { studentId: student.id, courseId, groupId } : null;
+  }).filter((row): row is { studentId: number; courseId: number; groupId: number } => row !== null);
+
   await db.$transaction([
     db.courseEnrollment.deleteMany({ where: { courseId } }),
-    db.courseEnrollment.createMany({
-      data: validStudents.map((s) => ({ studentId: s.id, courseId })),
-    }),
+    ...(rows.length > 0 ? [db.courseEnrollment.createMany({ data: rows })] : []),
   ]);
 
   revalidatePath(`/admin/courses/${courseId}`);

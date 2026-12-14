@@ -63,10 +63,13 @@ export function BulkUserActions({
   selected,
   role,
   onClear,
+  extraActions,
 }: {
   selected: { id: number; fullName: string }[];
   role: "STUDENT" | "TEACHER";
   onClear: () => void;
+  /** اکشن‌های اختصاصی صفحه (مثل انتقال گروه هنرجویان) — آپدیت ۲۸ */
+  extraActions?: React.ReactNode;
 }) {
   const router = useRouter();
   const ids = React.useMemo(() => selected.map((item) => item.id), [selected]);
@@ -174,6 +177,7 @@ export function BulkUserActions({
           </span>
 
           <div className="ms-auto flex flex-wrap items-center gap-1.5">
+            {extraActions}
             <Button variant="outline" size="sm" onClick={() => openMode("deactivate")}>
               <Ban />
               غیرفعال‌سازی

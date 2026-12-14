@@ -32,13 +32,30 @@ export default async function StudentBadgesPage() {
         .filter((value): value is number => value !== null)
     )
   );
-  const courses = awardCourseIds.length
-    ? await db.course.findMany({
-        where: { id: { in: awardCourseIds } },
-        select: { id: true, title: true },
-      })
-    : [];
+  const awardGroupIds = Array.from(
+    new Set(
+      overview.badges
+        .map((badge) => badge.groupId)
+        .filter((value): value is number => value !== null)
+    )
+  );
+  const [courses, groups] = await Promise.all([
+    awardCourseIds.length
+      ? db.course.findMany({
+          where: { id: { in: awardCourseIds } },
+          select: { id: true, title: true },
+        })
+      : Promise.resolve([]),
+    // آپدیت ۲۶ — نشان رتبه اول گروه با کد گروه نمایش داده می‌شود
+    awardGroupIds.length
+      ? db.courseGroup.findMany({
+          where: { id: { in: awardGroupIds } },
+          select: { id: true, code: true },
+        })
+      : Promise.resolve([]),
+  ]);
   const courseTitleById = new Map(courses.map((course) => [course.id, course.title]));
+  const groupCodeById = new Map(groups.map((group) => [group.id, group.code]));
   const successCount = overview.successCount;
 
   const firstAwardByBadge = new Map<number, (typeof overview.badges)[number]>();
@@ -75,7 +92,11 @@ export default async function StudentBadgesPage() {
 
     let context: string | null = null;
     if (award?.monthKey) context = formatMonthKeyFa(award.monthKey);
-    else if (award?.courseId) context = courseTitleById.get(award.courseId) ?? null;
+    else if (award?.courseId) {
+      const courseTitle = courseTitleById.get(award.courseId) ?? null;
+      const groupCode = award.groupId ? groupCodeById.get(award.groupId) ?? null : null;
+      context = courseTitle ? (groupCode ? `${courseTitle} - ${groupCode}` : courseTitle) : null;
+    }
 
     return {
       id: badge.id,

@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ChevronLeft, CalendarPlus } from "lucide-react";
 import { db } from "@/lib/db";
 import { requireTeacher } from "@/lib/guards";
+import { getTeacherCourseGroupIds } from "@/lib/course-groups";
 import { EmptyState } from "@/components/shared/empty-state";
 import { CreateSessionDialog, SessionRow } from "@/components/course-management/sessions-ui";
 
@@ -21,15 +22,27 @@ export default async function TeacherSessionsPage({
   if (!Number.isInteger(courseId) || courseId <= 0) notFound();
 
   // کنترل دسترسی: فقط دوره‌های تخصیص‌یافته به این مدرس
+  const teacherGroupIds = await getTeacherCourseGroupIds(teacher.id, courseId);
+  if (teacherGroupIds.length === 0) notFound();
+
   const course = await db.course.findFirst({
     where: {
       id: courseId,
       teacherCourses: { some: { teacherId: teacher.id } },
     },
     include: {
+      groups: {
+        where: { id: { in: teacherGroupIds } },
+        orderBy: [{ letter: "asc" }, { term: "asc" }, { id: "asc" }],
+        select: { id: true, code: true, isActive: true },
+      },
       sessions: {
+        where: { groupId: { in: teacherGroupIds } },
         orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
-        include: { _count: { select: { materials: true } } },
+        include: {
+          _count: { select: { materials: true } },
+          group: { select: { code: true } },
+        },
       },
     },
   });
@@ -61,6 +74,7 @@ export default async function TeacherSessionsPage({
         </div>
         <CreateSessionDialog
           courseId={course.id}
+          groups={course.groups}
           categories={[
             ...new Set(
               course.sessions
@@ -91,6 +105,8 @@ export default async function TeacherSessionsPage({
                 title: session.title,
                 description: session.description,
                 category: session.category,
+                groupId: session.groupId,
+                groupCode: session.group?.code ?? null,
                 materialsCount: session._count.materials,
                 createdAt: session.createdAt.toISOString(),
               }}

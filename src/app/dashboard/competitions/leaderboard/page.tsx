@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, Crown, Trophy } from "lucide-react";
 import { requireStudent } from "@/lib/guards";
+import { db } from "@/lib/db";
 import { listStudentCompetitions } from "@/lib/competitions";
 import {
   computeCompetitionLeaderboard,
@@ -30,9 +31,24 @@ export default async function StudentCompetitionLeaderboardPage({
   const params = await searchParams;
   const requestedId = Number(params.competition) || null;
 
+  // آپدیت ۲۶ — لیدربورد هنرجو فقط بین گروه‌های خودش محاسبه می‌شود
+  const enrollmentGroups = await db.courseEnrollment.findMany({
+    where: { studentId: student.id, groupId: { not: null } },
+    select: { groupId: true },
+  });
+  const myGroupIds = Array.from(
+    new Set(
+      enrollmentGroups
+        .map((row) => row.groupId)
+        .filter((value): value is number => value !== null)
+    )
+  );
+
   const [competitions, overall] = await Promise.all([
     listStudentCompetitions(student.id),
-    computeCompetitionLeaderboard(),
+    computeCompetitionLeaderboard({
+      groupIds: myGroupIds.length > 0 ? myGroupIds : undefined,
+    }),
   ]);
 
   const selected =
@@ -44,16 +60,21 @@ export default async function StudentCompetitionLeaderboardPage({
   const [selectedResults, historyJudgments] = await Promise.all([
     // آپدیت ۱۳ — اطلاعات پایه مسابقه از فهرست همین صفحه پاس می‌شود (بدون کوئری تکراری)
     selected && "maxScore" in selected
-      ? computeCompetitionResults(selected.id, {
-          id: selected.id,
-          title: selected.title,
-          maxScore: selected.maxScore,
-          isArchived: selected.isArchived,
-        })
+      ? computeCompetitionResults(
+          selected.id,
+          {
+            id: selected.id,
+            title: selected.title,
+            maxScore: selected.maxScore,
+            isArchived: selected.isArchived,
+          },
+          { groupIds: myGroupIds.length > 0 ? myGroupIds : undefined }
+        )
       : Promise.resolve({ rows: [] }),
     competitions.length > 0
       ? loadCompetitionJudgments({
           competitionIds: competitions.map((competition) => competition.id),
+          groupIds: myGroupIds.length > 0 ? myGroupIds : undefined,
         })
       : Promise.resolve([]),
   ]);

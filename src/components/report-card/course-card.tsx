@@ -40,6 +40,11 @@ export function ReportCourseCard({
             <div className="min-w-0">
               <p className="break-words text-sm font-bold leading-snug text-foreground">
                 {course.title}
+                {course.groupCode ? (
+                  <span className="ms-1.5 rounded-full bg-blue-50 px-2 py-0.5 align-middle text-[10px] font-bold text-blue-700">
+                    {course.groupCode}
+                  </span>
+                ) : null}
               </p>
               {course.teacherNames.length > 0 ? (
                 <p className="mt-0.5 flex items-center gap-1 text-[11px] font-medium text-muted-foreground">

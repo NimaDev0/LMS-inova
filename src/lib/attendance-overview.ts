@@ -111,7 +111,10 @@ export async function getAttendanceStats(input: {
 }
 
 /** شمارش وضعیت‌های حضور در محدوده یک دوره — حداکثر ۵ ردیف تجمیعی */
-export async function getCourseAttendanceCounts(courseId: number): Promise<Record<string, number>> {
+export async function getCourseAttendanceCounts(
+  courseId: number,
+  groupIds?: number[]
+): Promise<Record<string, number>> {
   const counts: Record<string, number> = {
     PRESENT: 0,
     ABSENT: 0,
@@ -121,7 +124,7 @@ export async function getCourseAttendanceCounts(courseId: number): Promise<Recor
   };
   const grouped = await db.attendanceRecord.groupBy({
     by: ["status"],
-    where: { courseId },
+    where: { courseId, ...(groupIds ? { groupId: { in: groupIds } } : {}) },
     _count: { _all: true },
   });
   for (const row of grouped) {
@@ -154,12 +157,16 @@ export interface CourseSessionListResult {
  */
 export async function listCourseSessions(input: {
   courseId: number;
+  groupIds?: number[];
   status?: AttendanceSessionStatusFilter;
   page?: number;
 }): Promise<CourseSessionListResult> {
   const status = input.status ?? "all";
 
-  const where: Prisma.SessionWhereInput = { courseId: input.courseId };
+  const where: Prisma.SessionWhereInput = {
+    courseId: input.courseId,
+    ...(input.groupIds ? { groupId: { in: input.groupIds } } : {}),
+  };
   if (status === "SCHEDULED") {
     where.OR = [{ attendance: { is: null } }, { attendance: { is: { status: "SCHEDULED" } } }];
   } else if (status !== "all") {
@@ -227,6 +234,7 @@ export interface CourseRecordListResult {
 /** سوابق هنرجویان یک دوره — جست‌وجو و فیلتر وضعیت، ۱۰ رکورد هر صفحه */
 export async function listCourseRecords(input: {
   courseId: number;
+  groupIds?: number[];
   q?: string;
   status?: string | null;
   page?: number;
@@ -235,6 +243,7 @@ export async function listCourseRecords(input: {
 
   const where: Prisma.AttendanceRecordWhereInput = {
     courseId: input.courseId,
+    ...(input.groupIds && input.groupIds.length > 0 ? { groupId: { in: input.groupIds } } : {}),
     ...(input.status ? { status: input.status } : {}),
     ...(q ? { student: { fullName: { contains: q } } } : {}),
   };
@@ -340,19 +349,17 @@ export interface TeacherAttendanceStats {
 export async function getTeacherAttendanceStats(
   teacherId: number
 ): Promise<TeacherAttendanceStats> {
-  const courseScope: Prisma.CourseWhereInput = {
-    teacherCourses: { some: { teacherId } },
-  };
+  const groupScope: Prisma.CourseGroupWhereInput = { teacherCourses: { some: { teacherId } } };
 
   const [sessionGroups, attendanceGroups] = await Promise.all([
     db.session.groupBy({
       by: ["courseId"],
-      where: { course: courseScope },
+      where: { group: groupScope },
       _count: { _all: true },
     }),
     db.attendanceSession.groupBy({
       by: ["status"],
-      where: { course: courseScope },
+      where: { group: groupScope },
       _count: { _all: true },
     }),
   ]);
@@ -399,7 +406,7 @@ export async function listTeacherSessions(input: {
   total?: number;
 }): Promise<TeacherSessionListResult> {
   const where: Prisma.SessionWhereInput = {
-    course: { teacherCourses: { some: { teacherId: input.teacherId } } },
+    group: { teacherCourses: { some: { teacherId: input.teacherId } } },
   };
 
   const total = input.total ?? (await db.session.count({ where }));

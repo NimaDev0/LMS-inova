@@ -48,8 +48,21 @@ export async function POST(request: Request) {
   if (!Number.isInteger(courseId) || courseId <= 0) {
     return jsonError("دوره را انتخاب کنید.", 400);
   }
-  if (!(await canManageCourse(user, courseId))) {
-    return jsonError("شما اجازه ایجاد تکلیف برای این دوره را ندارید.", 403);
+  // گروه (ترم) تکلیف الزامی است
+  const rawGroupId = Number(form.get("groupId"));
+  if (!Number.isInteger(rawGroupId) || rawGroupId <= 0) {
+    return jsonError("گروه مربوطه را انتخاب کنید.", 400);
+  }
+  const group = await db.courseGroup.findFirst({
+    where: { id: rawGroupId, courseId },
+    select: { id: true },
+  });
+  if (!group) return jsonError("گروه انتخاب‌شده برای این دوره معتبر نیست.", 400);
+  const groupId = group.id;
+
+  // دسترسی فقط برای همان گروه (نه کل دوره)
+  if (!(await canManageCourse(user, courseId, groupId))) {
+    return jsonError("شما اجازه ایجاد تکلیف برای این گروه را ندارید.", 403);
   }
 
   const parsed = assignmentInputSchema.safeParse({
@@ -73,7 +86,11 @@ export async function POST(request: Request) {
   const enrolled =
     data.studentIds.length > 0
       ? await db.courseEnrollment.findMany({
-          where: { courseId, studentId: { in: data.studentIds } },
+          where: {
+            courseId,
+            ...(groupId ? { groupId } : {}),
+            studentId: { in: data.studentIds },
+          },
           select: { studentId: true },
         })
       : [];
@@ -127,6 +144,7 @@ export async function POST(request: Request) {
       const created = await tx.assignment.create({
         data: {
           courseId,
+          groupId,
           title: data.title,
           description: data.description ?? "",
           maxScore: data.maxScore,
@@ -180,7 +198,11 @@ export async function POST(request: Request) {
       const targets = data.audienceAll
         ? (
             await db.courseEnrollment.findMany({
-              where: { courseId, student: { isActive: true } },
+              where: {
+                courseId,
+                ...(groupId ? { groupId } : {}),
+                student: { isActive: true },
+              },
               select: { studentId: true },
             })
           ).map((e) => e.studentId)
@@ -203,6 +225,7 @@ export async function POST(request: Request) {
       details: {
         title: data.title,
         courseId,
+        groupId,
         maxScore: data.maxScore,
         audienceAll: data.audienceAll,
         recipients: data.audienceAll ? "ALL" : recipientIds.length,

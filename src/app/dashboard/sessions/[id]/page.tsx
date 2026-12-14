@@ -31,6 +31,11 @@ export async function generateMetadata({
   const session = await db.session.findFirst({
     where: {
       id: sessionId,
+      // فقط جلسه گروه خود هنرجو (جلسه بدون گروه برای سازگاری با داده قدیمی)
+      OR: [
+        { groupId: null },
+        { group: { enrollments: { some: { studentId: student.id } } } },
+      ],
       course: {
         isActive: true,
         enrollments: { some: { studentId: student.id } },
@@ -55,6 +60,10 @@ export default async function StudentSessionPage({
   const session = await db.session.findFirst({
     where: {
       id: sessionId,
+      OR: [
+        { groupId: null },
+        { group: { enrollments: { some: { studentId: student.id } } } },
+      ],
       course: {
         isActive: true,
         enrollments: { some: { studentId: student.id } },

@@ -38,6 +38,11 @@ export default async function StudentTicketDetailPage({
   });
   if (!ticket) notFound();
 
+  await db.notification.updateMany({
+    where: { userId: student.id, isRead: false, dedupeKey: { startsWith: `notif:ticket:${ticketId}:` } },
+    data: { isRead: true, readAt: new Date() },
+  });
+
   const messages: TicketMessageView[] = ticket.messages.map((m) => ({
     id: m.id,
     senderName: m.senderName,

@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "تکلیف جدید" };
 export default async function NewAssignmentPage() {
   const teacher = await requireTeacher();
   const courseIds = await getManagedCourseIds(teacher);
-  const courses = await getCoursesWithStudents(courseIds);
+  const courses = await getCoursesWithStudents(courseIds, teacher.id);
 
   return (
     <div className="space-y-6">
@@ -47,9 +47,15 @@ export default async function NewAssignmentPage() {
           courses={courses.map((course) => ({
             id: course.id,
             title: course.title,
+            groups: course.groups.map((group) => ({
+              id: group.id,
+              code: group.code,
+              isActive: group.isActive,
+            })),
             students: course.enrollments.map((enrollment) => ({
               id: enrollment.student.id,
               fullName: enrollment.student.fullName,
+              groupId: enrollment.groupId,
             })),
           }))}
         />

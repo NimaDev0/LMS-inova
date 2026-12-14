@@ -17,6 +17,9 @@ import { removeCourseCoverAction } from "@/actions/courses";
 import { EditCourseDialog } from "../course-dialogs";
 import { CoverManager } from "./cover-manager";
 import { CourseStudentsManager } from "./course-students";
+import { CourseStudentsView } from "./course-students-view";
+import { CourseGroupsManager } from "./group-manager";
+import { loadCourseGroups } from "@/lib/course-groups";
 import { faNumber } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -41,7 +44,7 @@ export default async function AdminCourseDetailPage({
         take: 5,
         select: { id: true, title: true },
       },
-      enrollments: { select: { studentId: true } },
+      enrollments: { select: { studentId: true, groupId: true } },
       teacherCourses: {
         include: { teacher: { select: { id: true, fullName: true, isActive: true } } },
       },
@@ -49,16 +52,25 @@ export default async function AdminCourseDetailPage({
   });
   if (!course) notFound();
 
-  const [students, sessionsCount] = await Promise.all([
+  const [students, sessionsCount, groups, teachers] = await Promise.all([
     db.user.findMany({
       where: { role: "STUDENT" },
       orderBy: { fullName: "asc" },
       select: { id: true, fullName: true, username: true, isActive: true },
     }),
     db.session.count({ where: { courseId } }),
+    loadCourseGroups(courseId),
+    db.user.findMany({
+      where: { role: "TEACHER", isActive: true },
+      orderBy: { fullName: "asc" },
+      select: { id: true, fullName: true },
+    }),
   ]);
 
   const enrolledIds = course.enrollments.map((e) => e.studentId);
+  const enrollmentGroups = Object.fromEntries(
+    course.enrollments.map((row) => [row.studentId, row.groupId])
+  );
 
   return (
     <div className="space-y-6">
@@ -115,6 +127,25 @@ export default async function AdminCourseDetailPage({
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-sm">
+                <Layers className="size-4 text-violet-500" />
+                گروه‌ها و ترم‌ها
+              </CardTitle>
+              <CardDescription>
+                عنوان دوره مشترک است؛ هر گروه داده‌های مستقل خود را دارد
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <CourseGroupsManager
+                courseId={course.id}
+                groups={groups}
+                teachers={teachers}
+              />
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-sm">
                 <BookOpen className="size-4 text-violet-500" />
                 تصویر کاور
               </CardTitle>
@@ -162,26 +193,33 @@ export default async function AdminCourseDetailPage({
               ) : null}
               <div className="border-t border-border pt-3">
                 <p className="mb-2 text-xs font-bold text-slate-400">مدرس‌های تخصیص‌یافته:</p>
-                {course.teacherCourses.length === 0 ? (
-                  <p className="text-xs text-slate-400">
-                    هنوز مدرسی تخصیص نیافته — تخصیص از بخش «مدرس‌ها» انجام می‌شود.
-                  </p>
-                ) : (
-                  <div className="flex flex-wrap gap-1.5">
-                    {course.teacherCourses.map((tc) => (
-                      <span
-                        key={tc.teacher.id}
-                        className={
-                          tc.teacher.isActive
-                            ? "rounded-full bg-blue-50 px-2.5 py-1 text-[11px] font-semibold text-blue-700"
-                            : "rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-400"
-                        }
-                      >
-                        {tc.teacher.fullName}
-                      </span>
-                    ))}
-                  </div>
-                )}
+                {(() => {
+                  const uniqueTeachers = Array.from(
+                    new Map(
+                      course.teacherCourses.map((tc) => [tc.teacher.id, tc.teacher])
+                    ).values()
+                  );
+                  return uniqueTeachers.length === 0 ? (
+                    <p className="text-xs text-slate-400">
+                      هنوز مدرسی تخصیص نیافته — تخصیص از بخش «مدرس‌ها» انجام می‌شود.
+                    </p>
+                  ) : (
+                    <div className="flex flex-wrap gap-1.5">
+                      {uniqueTeachers.map((teacher) => (
+                        <span
+                          key={teacher.id}
+                          className={
+                            teacher.isActive
+                              ? "rounded-full bg-blue-50 px-2.5 py-1 text-[11px] font-semibold text-blue-700"
+                              : "rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-400"
+                          }
+                        >
+                          {teacher.fullName}
+                        </span>
+                      ))}
+                    </div>
+                  );
+                })()}
               </div>
             </CardContent>
           </Card>
@@ -203,7 +241,20 @@ export default async function AdminCourseDetailPage({
               courseId={course.id}
               students={students}
               enrolledIds={enrolledIds}
+              groups={groups.map((group) => ({
+                id: group.id,
+                code: group.code,
+                isActive: group.isActive,
+              }))}
+              enrollmentGroups={enrollmentGroups}
             />
+
+            <div className="mt-6">
+              <CourseStudentsView
+                courseId={course.id}
+                groups={groups.map((group) => ({ id: group.id, code: group.code }))}
+              />
+            </div>
           </CardContent>
         </Card>
       </div>

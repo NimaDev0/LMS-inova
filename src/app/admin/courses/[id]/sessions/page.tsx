@@ -21,9 +21,16 @@ export default async function AdminSessionsPage({
   const course = await db.course.findUnique({
     where: { id: courseId },
     include: {
+      groups: {
+        orderBy: [{ letter: "asc" }, { term: "asc" }, { id: "asc" }],
+        select: { id: true, code: true, isActive: true },
+      },
       sessions: {
         orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
-        include: { _count: { select: { materials: true } } },
+        include: {
+          _count: { select: { materials: true } },
+          group: { select: { code: true } },
+        },
       },
     },
   });
@@ -53,7 +60,7 @@ export default async function AdminSessionsPage({
             ساخت جلسات، چینش ترتیب و مدیریت محتوای آموزشی هر جلسه
           </p>
         </div>
-        <CreateSessionDialog courseId={course.id} />
+        <CreateSessionDialog courseId={course.id} groups={course.groups} />
       </header>
 
       {course.sessions.length === 0 ? (
@@ -75,6 +82,9 @@ export default async function AdminSessionsPage({
                 id: session.id,
                 title: session.title,
                 description: session.description,
+                category: session.category,
+                groupId: session.groupId,
+                groupCode: session.group?.code ?? null,
                 materialsCount: session._count.materials,
                 createdAt: session.createdAt.toISOString(),
               }}

@@ -32,6 +32,7 @@ import {
   markGlobalNotificationsReadAction,
 } from "@/actions/notifications";
 import { cn, faNumber, formatJalaliDateTime } from "@/lib/utils";
+import { notificationTypeLabel } from "@/lib/validation";
 
 export interface GlobalNotificationRow {
   id: number;
@@ -371,7 +372,7 @@ export function AdminGlobalNotifications({
                         {item.roleLabel}
                       </span>
                       <span className="rounded-full bg-violet-50 px-2 py-0.5 font-semibold text-violet-600">
-                        {item.type}
+                        {notificationTypeLabel(item.type)}
                       </span>
                       <span>{formatJalaliDateTime(item.createdAtISO)}</span>
                       <span

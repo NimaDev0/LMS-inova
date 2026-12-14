@@ -21,7 +21,8 @@ const ACCEPT = ".jpg,.jpeg,.png,.pdf,.docx,.pptx";
 export interface AssignmentCourseOption {
   id: number;
   title: string;
-  students: { id: number; fullName: string }[];
+  groups: { id: number; code: string; isActive?: boolean }[];
+  students: { id: number; fullName: string; groupId?: number | null }[];
 }
 
 export interface AssignmentFormValues {
@@ -29,6 +30,7 @@ export interface AssignmentFormValues {
   title: string;
   description: string;
   courseId: number;
+  groupId?: number | null;
   maxScore: number;
   publishedAt: string; // ISO
   dueAt: string; // ISO
@@ -59,6 +61,9 @@ export function AssignmentForm({
   const [courseId, setCourseId] = React.useState<number | "">(
     initial?.courseId ?? courses[0]?.id ?? ""
   );
+  const [groupId, setGroupId] = React.useState<number | "">(
+    initial?.groupId ?? ""
+  );
   const [title, setTitle] = React.useState(initial?.title ?? "");
   const [description, setDescription] = React.useState(initial?.description ?? "");
   const [maxScore, setMaxScore] = React.useState(String(initial?.maxScore ?? 20));
@@ -78,7 +83,14 @@ export function AssignmentForm({
   const [error, setError] = React.useState<string | null>(null);
 
   const selectedCourse = courses.find((c) => c.id === courseId);
+  const groups = selectedCourse?.groups ?? [];
   const students = selectedCourse?.students ?? [];
+
+  React.useEffect(() => {
+    if (groups.length === 1 && groupId === "") {
+      setGroupId(groups[0]!.id);
+    }
+  }, [groups, groupId]);
 
   function addFiles(list: FileList | null) {
     if (!list) return;
@@ -101,6 +113,7 @@ export function AssignmentForm({
     setError(null);
 
     if (!courseId) return setError("دوره مربوطه را انتخاب کنید.");
+    if (!groupId) return setError("گروه مربوطه را انتخاب کنید.");
     if (title.trim().length < 2) return setError("عنوان تکلیف را وارد کنید (حداقل ۲ کاراکتر).");
     const score = Number(maxScore);
     if (!Number.isFinite(score) || score <= 0) return setError("سقف امتیاز معتبر نیست.");
@@ -120,6 +133,7 @@ export function AssignmentForm({
     try {
       const form = new FormData();
       form.append("courseId", String(courseId));
+      if (typeof groupId === "number") form.append("groupId", String(groupId));
       form.append("title", title.trim());
       form.append("description", description.trim());
       form.append("maxScore", String(score));
@@ -176,6 +190,7 @@ export function AssignmentForm({
               value={courseId === "" ? "" : String(courseId)}
               onChange={(e) => {
                 setCourseId(e.target.value === "" ? "" : Number(e.target.value));
+                setGroupId("");
                 setSelectedStudents([]);
               }}
               disabled={mode === "edit"}
@@ -189,6 +204,26 @@ export function AssignmentForm({
             </NativeSelect>
             {mode === "edit" ? (
               <p className="text-[11px] text-slate-400">دوره تکلیف پس از ایجاد قابل تغییر نیست.</p>
+            ) : null}
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="assignment-group">گروه (ترم)</Label>
+            <NativeSelect
+              id="assignment-group"
+              value={groupId === "" ? "" : String(groupId)}
+              onChange={(e) => setGroupId(e.target.value === "" ? "" : Number(e.target.value))}
+              disabled={mode === "edit" && false}
+            >
+              <option value="">— انتخاب گروه —</option>
+              {groups.map((group) => (
+                <option key={group.id} value={group.id}>
+                  {group.code}{group.isActive === false ? " (غیرفعال)" : ""}
+                </option>
+              ))}
+            </NativeSelect>
+            {mode === "edit" ? (
+              <p className="text-[11px] text-slate-400">گروه تکلیف قابل تغییر است.</p>
             ) : null}
           </div>
 
@@ -326,13 +361,13 @@ export function AssignmentForm({
 
         {!audienceAll ? (
           <div className="space-y-2 rounded-lg border border-border bg-slate-50/50 p-3">
-            {students.length === 0 ? (
+            {(groupId ? students.filter((s) => s.groupId === groupId || s.groupId == null) : students).length === 0 ? (
               <p className="py-2 text-center text-xs text-slate-400">
                 هنرجویی در این دوره ثبت‌نام نکرده است.
               </p>
             ) : (
               <div className="grid max-h-56 gap-1 overflow-y-auto sm:grid-cols-2">
-                {students.map((student) => (
+                {(groupId ? students.filter((s) => s.groupId === groupId || s.groupId == null) : students).map((student) => (
                   <label
                     key={student.id}
                     className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm text-slate-600 hover:bg-secondary"

@@ -67,9 +67,15 @@ export default async function AdminEditAssignmentPage({
         courses={courses.map((course) => ({
           id: course.id,
           title: course.title,
+          groups: course.groups.map((group) => ({
+            id: group.id,
+            code: group.code,
+            isActive: group.isActive,
+          })),
           students: course.enrollments.map((enrollment) => ({
             id: enrollment.student.id,
             fullName: enrollment.student.fullName,
+            groupId: enrollment.groupId,
           })),
         }))}
         initial={{
@@ -77,6 +83,7 @@ export default async function AdminEditAssignmentPage({
           title: assignment.title,
           description: assignment.description,
           courseId: assignment.courseId,
+          groupId: assignment.groupId,
           maxScore: assignment.maxScore,
           publishedAt: assignment.publishedAt.toISOString(),
           dueAt: assignment.dueAt.toISOString(),

@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { ChevronLeft, BookOpen, GraduationCap } from "lucide-react";
 import { db } from "@/lib/db";
 import { requireTeacher } from "@/lib/guards";
-import { ticketAccessFor } from "@/lib/access";
+import { ticketAccessForAsync } from "@/lib/access";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { TicketStatusBadge } from "@/components/tickets/status-badge";
 import { TicketConversation, type TicketMessageView } from "@/components/tickets/conversation";
@@ -40,11 +40,17 @@ export default async function TeacherTicketDetailPage({
 
   // کنترل دسترسی: فقط تیکت‌های اختصاص‌یافته به این مدرس (غیرمجاز → 404)
   if (!ticket) notFound();
-  const access = ticketAccessFor(teacher, {
+  const access = await ticketAccessForAsync(teacher, {
     studentId: ticket.studentId,
     teacherId: ticket.teacherId,
+    courseId: ticket.courseId,
   });
   if (!access.canView) notFound();
+
+  await db.notification.updateMany({
+    where: { userId: teacher.id, isRead: false, dedupeKey: { startsWith: `notif:ticket:${ticketId}:` } },
+    data: { isRead: true, readAt: new Date() },
+  });
 
   const messages: TicketMessageView[] = ticket.messages.map((m) => ({
     id: m.id,

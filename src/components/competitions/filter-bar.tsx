@@ -9,17 +9,25 @@ export interface FilterCourse {
   title: string;
 }
 
+export interface FilterGroup {
+  id: number;
+  label: string;
+}
+
 /** نوار فیلتر مسابقات (فرم GET — بدون جاوااسکریپت سمت کلاینت) */
 export function CompetitionFilterBar({
   courses,
+  groups,
   organizers,
   values,
 }: {
   courses: FilterCourse[];
+  groups?: FilterGroup[];
   organizers?: FilterCourse[];
   values: {
     status?: string;
     courseId?: string;
+    groupId?: string;
     organizerId?: string;
     from?: string;
     to?: string;
@@ -59,6 +67,22 @@ export function CompetitionFilterBar({
           ))}
         </NativeSelect>
       </div>
+
+      {groups && groups.length > 0 ? (
+        <div className="min-w-36 flex-1 space-y-1">
+          <Label htmlFor="filter-group" className="text-[11px]">
+            گروه
+          </Label>
+          <NativeSelect id="filter-group" name="groupId" defaultValue={values.groupId ?? ""}>
+            <option value="">همه گروه‌ها</option>
+            {groups.map((group) => (
+              <option key={group.id} value={group.id}>
+                {group.label}
+              </option>
+            ))}
+          </NativeSelect>
+        </div>
+      ) : null}
 
       {organizers ? (
         <div className="min-w-36 flex-1 space-y-1">

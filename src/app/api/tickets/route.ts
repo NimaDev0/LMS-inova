@@ -3,6 +3,8 @@ import { db } from "@/lib/db";
 import { getStorage, randomName } from "@/lib/storage";
 import { isSameOrigin, jsonError } from "@/lib/http";
 import { requireUserApi } from "@/lib/guards";
+import { teacherTicketGroupAccess } from "@/lib/access";
+import { notifyTicketMessage } from "@/lib/notifications";
 import { validateUpload, sniffMatchesExtension } from "@/lib/files";
 import {
   ticketCreateSchema,
@@ -73,6 +75,15 @@ export async function POST(request: Request) {
   });
   if (!teacher) {
     return jsonError("مدرس انتخاب‌شده به این دوره تخصیص نیافته است.", 403);
+  }
+
+  // گروه‌محور: مدرس باید مدرسِ گروه هنرجو باشد
+  const groupOk = await teacherTicketGroupAccess(teacher.id, {
+    studentId: user.id,
+    courseId,
+  });
+  if (!groupOk) {
+    return jsonError("مدرس انتخاب‌شده به گروه شما تخصیص نیافته است.", 403);
   }
 
   // ---------- اعتبارسنجی پیوست‌ها ----------
@@ -161,6 +172,14 @@ export async function POST(request: Request) {
       }
 
       return ticket;
+    });
+
+    await notifyTicketMessage({
+      ticketId: ticket.id,
+      studentId: user.id,
+      teacherId: teacher.id,
+      courseId,
+      sender: user,
     });
 
     revalidatePath("/dashboard/tickets");

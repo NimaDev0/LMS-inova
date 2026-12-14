@@ -13,6 +13,7 @@ export function StudentCourseCard({
     description: string;
     coverImage: string | null;
     sessionsCount: number;
+    groupCode?: string | null;
     teacherName?: string | null;
   };
   index?: number;
@@ -47,7 +48,14 @@ export function StudentCourseCard({
       </div>
 
       <div className="flex flex-1 flex-col gap-2.5 p-4">
-        <h3 className="break-words text-[15px] font-bold leading-snug text-foreground">{course.title}</h3>
+        <h3 className="break-words text-[15px] font-bold leading-snug text-foreground">
+          {course.title}
+          {course.groupCode ? (
+            <span className="ms-1.5 rounded-full bg-blue-50 px-2 py-0.5 align-middle text-[11px] font-bold text-blue-700">
+              {course.groupCode}
+            </span>
+          ) : null}
+        </h3>
         {course.teacherName ? (
           <p className="flex items-center gap-1.5 text-[11px] font-semibold text-muted-foreground">
             <UserRound className="size-3.5 text-primary" aria-hidden="true" />

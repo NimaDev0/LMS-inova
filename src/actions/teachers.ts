@@ -222,7 +222,10 @@ export async function deleteTeacherAction(id: number): Promise<ActionState> {
   };
 }
 
-/** تخصیص دوره‌ها به مدرس (جایگزینی کامل فهرست) */
+/**
+ * تخصیص «دوره + گروه» به مدرس (جایگزینی کامل فهرست).
+ * هر مقدار فرم به شکل `courseId:groupId` است؛ انتخاب گروه اجباری است.
+ */
 export async function setTeacherCoursesAction(
   _prev: ActionState | null,
   formData: FormData
@@ -236,20 +239,45 @@ export async function setTeacherCoursesAction(
   const teacher = await db.user.findFirst({ where: { id, role: "TEACHER" } });
   if (!teacher) return { error: "مدرس موردنظر پیدا نشد." };
 
-  const courseIds = formData
-    .getAll("courseIds")
-    .map((v) => Number(v))
-    .filter((n) => Number.isInteger(n) && n > 0);
+  const pairs = formData
+    .getAll("assignments")
+    .map((value) => String(value).split(":"))
+    .map(([courseId, groupId]) => ({ courseId: Number(courseId), groupId: Number(groupId) }))
+    .filter(
+      (pair) =>
+        Number.isInteger(pair.courseId) &&
+        pair.courseId > 0 &&
+        Number.isInteger(pair.groupId) &&
+        pair.groupId > 0
+    );
 
-  const validCourses = await db.course.findMany({
-    where: { id: { in: courseIds } },
-    select: { id: true },
+  if (pairs.length === 0) {
+    return { error: "حداقل یک گروه را برای این مدرس انتخاب کنید." };
+  }
+
+  // فقط گروه‌هایی که واقعاً به همین دوره تعلق دارند پذیرفته می‌شوند
+  const groups = await db.courseGroup.findMany({
+    where: {
+      id: { in: pairs.map((p) => p.groupId) },
+      OR: pairs.map((p) => ({ id: p.groupId, courseId: p.courseId })),
+    },
+    select: { id: true, courseId: true },
   });
+  const validGroupIds = new Set(groups.map((g) => g.id));
+  const validPairs = pairs.filter((p) => validGroupIds.has(p.groupId));
+
+  if (validPairs.length !== pairs.length) {
+    return { error: "گروه انتخاب‌شده با دوره‌اش هم‌خوانی ندارد." };
+  }
 
   await db.$transaction([
     db.teacherCourse.deleteMany({ where: { teacherId: id } }),
     db.teacherCourse.createMany({
-      data: validCourses.map((c) => ({ teacherId: id, courseId: c.id })),
+      data: groups.map((group) => ({
+        teacherId: id,
+        courseId: group.courseId,
+        groupId: group.id,
+      })),
     }),
   ]);
 
@@ -257,8 +285,6 @@ export async function setTeacherCoursesAction(
   revalidatePath("/admin/courses");
   revalidatePath("/teacher");
   return {
-    success: validCourses.length
-      ? `${validCourses.length} دوره به این مدرس تخصیص یافت.`
-      : "هیچ دوره‌ای به این مدرس تخصیص نیافت.",
+    success: `${groups.length} گروه به این مدرس تخصیص یافت.`,
   };
 }

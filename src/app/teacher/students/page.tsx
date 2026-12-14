@@ -36,7 +36,7 @@ export default async function TeacherStudentsPage({
       <header className="space-y-1">
         <h1 className="text-2xl font-extrabold text-slate-900">هنرجویان من</h1>
         <p className="text-sm text-slate-500">
-          هنرجویان ثبت‌نام‌شده در دوره‌های تخصیص‌یافته به شما ({faNumber(result.total)} نفر)
+          هنرجویان عضو گروه‌های تخصیص‌یافته به شما ({faNumber(result.total)} نفر)
         </p>
       </header>
 

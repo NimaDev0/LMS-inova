@@ -174,6 +174,18 @@ export function AdminCoursesGrid({ initial }: { initial: CourseChunk<CourseListR
                   </h2>
                   <ActiveBadge isActive={course.isActive} />
                 </div>
+                {course.groupCodes.length > 0 ? (
+                  <div className="flex flex-wrap gap-1">
+                    {course.groupCodes.map((code) => (
+                      <span
+                        key={code}
+                        className="rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700"
+                      >
+                        گروه {code}
+                      </span>
+                    ))}
+                  </div>
+                ) : null}
 
                 {course.description ? (
                   <p className="text-sm leading-relaxed text-slate-500">

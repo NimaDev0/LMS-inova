@@ -52,10 +52,12 @@ export interface ScheduleCourseOption {
   id: number;
   title: string;
   isActive: boolean;
+  groups?: { id: number; code: string; isActive: boolean }[];
 }
 
 export interface CourseTeacherOption {
   courseId: number;
+  groupId?: number | null;
   teacherId: number;
   teacherName: string;
 }
@@ -143,6 +145,7 @@ function ScheduleFormFields({
   const [courseId, setCourseId] = React.useState<number>(
     slot?.courseId ?? courses.find((course) => course.isActive)?.id ?? 0
   );
+  const [groupId, setGroupId] = React.useState<number>(slot?.groupId ?? 0);
 
   const selectableCourses = React.useMemo(() => {
     const active = courses.filter((course) => course.isActive);
@@ -153,9 +156,17 @@ function ScheduleFormFields({
     return active;
   }, [courses, slot]);
 
+  const groups = React.useMemo(
+    () => (courses.find((course) => course.id === courseId)?.groups ?? []).filter((g) => g.isActive),
+    [courses, courseId]
+  );
   const teachers = React.useMemo(
-    () => courseTeachers.filter((item) => item.courseId === courseId),
-    [courseTeachers, courseId]
+    () =>
+      courseTeachers.filter(
+        (item) =>
+          item.courseId === courseId && (!item.groupId || !groupId || item.groupId === groupId)
+      ),
+    [courseTeachers, courseId, groupId]
   );
 
   const validFrom = slot ? storageDateToJalaliString(new Date(slot.validFromISO)) : defaults.from;
@@ -170,7 +181,10 @@ function ScheduleFormFields({
             id={`${idPrefix}-course`}
             name="courseId"
             value={courseId}
-            onChange={(event) => setCourseId(Number(event.target.value))}
+            onChange={(event) => {
+              setCourseId(Number(event.target.value));
+              setGroupId(0);
+            }}
             required
           >
             <option value={0} disabled>
@@ -180,6 +194,27 @@ function ScheduleFormFields({
               <option key={course.id} value={course.id}>
                 {course.title}
                 {course.isActive ? "" : " (غیرفعال)"}
+              </option>
+            ))}
+          </NativeSelect>
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor={`${idPrefix}-group`}>گروه</Label>
+          <NativeSelect
+            id={`${idPrefix}-group`}
+            name="groupId"
+            value={groupId}
+            onChange={(event) => setGroupId(Number(event.target.value))}
+            required
+            disabled={groups.length === 0}
+          >
+            <option value={0} disabled>
+              {groups.length === 0 ? "برای این دوره گروهی ثبت نشده" : "انتخاب گروه…"}
+            </option>
+            {groups.map((group) => (
+              <option key={group.id} value={group.id}>
+                {courses.find((course) => course.id === courseId)?.title} - {group.code}
               </option>
             ))}
           </NativeSelect>
@@ -406,7 +441,8 @@ function EditScheduleDialog({
           <DialogHeader>
             <DialogTitle>ویرایش برنامه هفتگی</DialogTitle>
             <DialogDescription>
-              {slot.courseTitle} — {WEEKDAY_NAMES[slot.weekday]}
+              {slot.groupCode ? `${slot.courseTitle} - ${slot.groupCode}` : slot.courseTitle} —{" "}
+              {WEEKDAY_NAMES[slot.weekday]}
             </DialogDescription>
           </DialogHeader>
 
@@ -627,7 +663,9 @@ export function ScheduleManager({
                       )}
                     >
                       <td className="px-4 py-3">
-                        <p className="font-bold text-foreground">{slot.courseTitle}</p>
+                        <p className="font-bold text-foreground">
+                          {slot.groupCode ? `${slot.courseTitle} - ${slot.groupCode}` : slot.courseTitle}
+                        </p>
                         <p className="mt-0.5 flex items-center gap-1 text-[11px] text-muted-foreground">
                           <UserRound className="size-3" />
                           {slot.teacherName}
@@ -680,7 +718,7 @@ export function ScheduleManager({
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="truncate text-sm font-extrabold text-foreground">
-                      {slot.courseTitle}
+                      {slot.groupCode ? `${slot.courseTitle} - ${slot.groupCode}` : slot.courseTitle}
                     </p>
                     <p className="mt-0.5 flex items-center gap-1 text-[11px] font-semibold text-muted-foreground">
                       <UserRound className="size-3" />

@@ -33,6 +33,7 @@ import {
 } from "@/actions/notifications";
 import type { InboxItem } from "@/components/notifications/notification-inbox";
 import { cn, faNumber, formatJalaliDateTime } from "@/lib/utils";
+import { notificationTypeLabel } from "@/lib/validation";
 
 type DeleteScope = "selected" | "all" | "read" | "unread";
 
@@ -333,7 +334,7 @@ export function AdminNotificationManager({ items }: { items: InboxItem[] }) {
                     <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-slate-400">
                       <span>{formatJalaliDateTime(item.createdAtISO)}</span>
                       <span className="rounded-full bg-surface-inset px-1.5 py-0.5 font-semibold">
-                        {item.type}
+                        {notificationTypeLabel(item.type)}
                       </span>
                       <span
                         className={cn(

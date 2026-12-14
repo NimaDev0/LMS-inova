@@ -18,7 +18,15 @@ export default async function AdminSchedulePage() {
     getWeeklyScheduleForUser(admin, { includeInactive: true, includeExpired: true }),
     db.course.findMany({
       orderBy: { title: "asc" },
-      select: { id: true, title: true, isActive: true },
+      select: {
+        id: true,
+        title: true,
+        isActive: true,
+        groups: {
+          orderBy: [{ letter: "asc" }, { term: "asc" }],
+          select: { id: true, code: true, isActive: true },
+        },
+      },
     }),
     getCourseTeachers(),
   ]);

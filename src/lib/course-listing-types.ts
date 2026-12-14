@@ -8,6 +8,9 @@
 /** تعداد دوره در هر بار بارگذاری — طبق نیاز آپدیت ۲۰ */
 export const COURSE_PAGE_SIZE = 6;
 
+/** تعداد هنرجو در هر بار بارگذاری در جزئیات دوره (پیش‌فرض ۱۰) */
+export const COURSE_STUDENT_PAGE_SIZE = 10;
+
 /** سقف شروع مجاز؛ از پرش‌های بزرگ و اسکن بی‌دلیل دیتابیس جلوگیری می‌کند */
 export const COURSE_MAX_OFFSET = 100_000;
 
@@ -22,6 +25,8 @@ export interface CourseListRow {
   isActive: boolean;
   sessionCount: number;
   enrollmentCount: number;
+  /** کد گروه‌های این دوره (A، A1، ...) برای نمایش کنار عنوان */
+  groupCodes: string[];
 }
 
 /** ردیف دوره در پنل هنرجو */
@@ -31,6 +36,9 @@ export interface StudentCourseListRow {
   description: string;
   coverImage: string | null;
   sessionCount: number;
+  /** گروه (ترم) هنرجو در این دوره */
+  groupId: number | null;
+  groupCode: string | null;
 }
 
 /** یک بازه از فهرست دوره‌ها به‌همراه شماره شروع بعدی */
@@ -38,6 +46,23 @@ export interface CourseChunk<T> {
   rows: T[];
   total: number;
   /** شروع درخواست بعدی؛ `null` یعنی پایان فهرست */
+  nextOffset: number | null;
+  error?: string;
+}
+
+/** ردیف هنرجوی ثبت‌نام‌شده در یک دوره (برای جزئیات دوره) */
+export interface CourseStudentListRow {
+  id: number;
+  fullName: string;
+  username: string;
+  isActive: boolean;
+  groupId: number | null;
+  groupCode: string | null;
+}
+
+export interface CourseStudentChunk {
+  rows: CourseStudentListRow[];
+  total: number;
   nextOffset: number | null;
   error?: string;
 }

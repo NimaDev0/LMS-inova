@@ -6,6 +6,7 @@ import {
   ArrowLeft,
   BookOpen,
   CalendarCheck,
+  Layers,
   Loader2,
   RotateCcw,
   Users2,
@@ -188,6 +189,12 @@ export function AssignedCoursesDialog({
                             <Users2 className="size-3" aria-hidden="true" />
                             {faNumber(course.studentsCount)} هنرجو
                           </span>
+                          {course.groupCodes && course.groupCodes.length > 0 ? (
+                            <span className="flex items-center gap-1">
+                              <Layers className="size-3" aria-hidden="true" />
+                              گروه {course.groupCodes.join("، ")}
+                            </span>
+                          ) : null}
                           {course.teacherNames ? (
                             <span className="flex items-center gap-1">
                               <UserRoundCheck className="size-3" aria-hidden="true" />

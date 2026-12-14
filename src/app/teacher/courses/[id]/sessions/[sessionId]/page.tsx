@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ChevronLeft, FolderOpen } from "lucide-react";
 import { db } from "@/lib/db";
 import { requireTeacher } from "@/lib/guards";
+import { isTeacherOfGroup } from "@/lib/course-groups";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { EmptyState } from "@/components/shared/empty-state";
 import { getMaxUploadBytes } from "@/lib/validation";
@@ -46,6 +47,7 @@ export default async function TeacherSessionMaterialsPage({
   ]);
 
   if (!course || !session || session.courseId !== courseId) notFound();
+  if (session.groupId && !(await isTeacherOfGroup(teacher.id, courseId, session.groupId))) notFound();
 
   const maxMb = Math.floor(getMaxUploadBytes() / (1024 * 1024));
   const materials: MaterialItem[] = session.materials.map((m) => ({

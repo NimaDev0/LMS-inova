@@ -60,7 +60,14 @@ export function CourseReportDetail({
               بازگشت به کارنامه
             </Link>
           </Button>
-          <h1 className="break-words text-2xl font-extrabold text-foreground">{course.title}</h1>
+          <h1 className="break-words text-2xl font-extrabold text-foreground">
+            {course.title}
+            {course.groupCode ? (
+              <span className="ms-2 rounded-full bg-blue-50 px-2.5 py-1 align-middle text-xs font-bold text-blue-700">
+                گروه {course.groupCode}
+              </span>
+            ) : null}
+          </h1>
           <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold text-muted-foreground">
             <ReportStatusBadge status={course.status} />
             {course.teacherNames.length > 0 ? (

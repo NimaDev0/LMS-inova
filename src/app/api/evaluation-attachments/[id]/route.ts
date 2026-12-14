@@ -28,7 +28,7 @@ export async function GET(
           submission: {
             select: {
               studentId: true,
-              assignment: { select: { courseId: true } },
+              assignment: { select: { courseId: true, groupId: true } },
             },
           },
         },
@@ -43,7 +43,7 @@ export async function GET(
       return jsonError("شما به این فایل دسترسی ندارید.", 403);
     }
   } else if (user.role === "TEACHER") {
-    if (!(await canManageCourse(user, submission.assignment.courseId))) {
+    if (!(await canManageCourse(user, submission.assignment.courseId, submission.assignment.groupId))) {
       return jsonError("شما به این فایل دسترسی ندارید.", 403);
     }
   } else if (user.role !== "ADMIN") {

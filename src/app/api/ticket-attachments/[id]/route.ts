@@ -1,6 +1,6 @@
 import { db } from "@/lib/db";
 import { requireUserApi } from "@/lib/guards";
-import { ticketAccessFor } from "@/lib/access";
+import { ticketAccessForAsync } from "@/lib/access";
 import { jsonError } from "@/lib/http";
 import { getStorage } from "@/lib/storage";
 
@@ -30,14 +30,16 @@ export async function GET(
     where: { id: attachmentId },
     include: {
       ticketMessage: {
-        select: { ticket: { select: { id: true, studentId: true, teacherId: true } } },
+        select: {
+          ticket: { select: { id: true, studentId: true, teacherId: true, courseId: true } },
+        },
       },
     },
   });
   if (!attachment) return jsonError("فایل موردنظر پیدا نشد.", 404);
 
   // کنترل دسترسی سمت سرور به تیکتِ صاحب فایل
-  const access = ticketAccessFor(user, attachment.ticketMessage.ticket);
+  const access = await ticketAccessForAsync(user, attachment.ticketMessage.ticket);
   if (!access.canView) return jsonError("شما به این فایل دسترسی ندارید.", 403);
 
   const data = await getStorage().get(attachment.filePath);

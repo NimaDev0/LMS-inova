@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useActionState } from "react";
 import { Users, UserRoundPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Checkbox, FieldError } from "@/components/ui/inputs";
+import { Checkbox, FieldError, NativeSelect } from "@/components/ui/inputs";
 import type { ActionState } from "@/actions/students";
 import { setCourseStudentsAction } from "@/actions/courses";
 import { cn, faNumber } from "@/lib/utils";
@@ -24,10 +24,14 @@ export function CourseStudentsManager({
   courseId,
   students,
   enrolledIds,
+  groups,
+  enrollmentGroups,
 }: {
   courseId: number;
   students: StudentOption[];
   enrolledIds: number[];
+  groups: { id: number; code: string; isActive: boolean }[];
+  enrollmentGroups: Record<string, number | null>;
 }) {
   const router = useRouter();
   const [query, setQuery] = React.useState("");
@@ -41,6 +45,8 @@ export function CourseStudentsManager({
   }, [state, router]);
 
   const enrolled = new Set(enrolledIds);
+  const activeGroups = groups.filter((group) => group.isActive);
+  const defaultGroupId = activeGroups[0]?.id ?? groups[0]?.id ?? 0;
   const filtered = query.trim()
     ? students.filter(
         (s) =>
@@ -53,7 +59,11 @@ export function CourseStudentsManager({
     <form action={formAction} className="space-y-4">
       <input type="hidden" name="courseId" value={courseId} />
 
-      {students.length === 0 ? (
+      {groups.length === 0 ? (
+        <p className="rounded-lg bg-amber-50 px-4 py-3 text-sm font-medium text-amber-700">
+          ابتدا یک گروه برای این دوره بسازید؛ ثبت‌نام هنرجو بدون گروه ممکن نیست.
+        </p>
+      ) : students.length === 0 ? (
         <p className="rounded-lg bg-amber-50 px-4 py-3 text-sm font-medium text-amber-700">
           هنوز هنرجویی در سامانه ثبت نشده است.
         </p>
@@ -103,6 +113,23 @@ export function CourseStudentsManager({
                       {student.username}
                     </span>
                   </span>
+                  <NativeSelect
+                    name={`group_${student.id}`}
+                    aria-label={`گروه ${student.fullName}`}
+                    className="h-8 w-24 text-xs"
+                    defaultValue={
+                      enrolled.has(student.id)
+                        ? enrollmentGroups[String(student.id)] ?? defaultGroupId
+                        : defaultGroupId
+                    }
+                    disabled={!enrolled.has(student.id)}
+                  >
+                    {groups.map((group) => (
+                      <option key={group.id} value={group.id}>
+                        {group.code}{group.isActive ? "" : " (غیرفعال)"}
+                      </option>
+                    ))}
+                  </NativeSelect>
                   {!student.isActive ? (
                     <span className="text-[11px] font-bold text-amber-600">حساب غیرفعال</span>
                   ) : null}

@@ -1,6 +1,8 @@
 import { requireUserApi } from "@/lib/guards";
+import { db } from "@/lib/db";
 import { jsonError } from "@/lib/http";
 import { getManagedCourseIds } from "@/lib/assignments";
+import { getTeacherGroupPairs } from "@/lib/course-groups";
 import { buildReport } from "@/lib/reports";
 import { buildXlsx, type SheetRow } from "@/lib/excel";
 import { formatMonthKeyFa } from "@/lib/validation";
@@ -21,10 +23,44 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const courseIdRaw = url.searchParams.get("courseId");
   const courseId = courseIdRaw ? Number(courseIdRaw) : null;
+  const groupIdRaw = url.searchParams.get("groupId");
+  const groupId = groupIdRaw ? Number(groupIdRaw) : null;
+  if (groupIdRaw && (!Number.isInteger(groupId) || (groupId ?? 0) <= 0)) {
+    return jsonError("شناسه گروه نامعتبر است.", 400);
+  }
   const monthRaw = url.searchParams.get("month");
   const monthKey = monthRaw && /^\d{4}-\d{2}$/.test(monthRaw) ? monthRaw : null;
 
-  const allowedCourseIds = await getManagedCourseIds(user);
+  let allowedCourseIds = await getManagedCourseIds(user);
+  let groupIds: number[] | null = null;
+
+  if (user.role === "TEACHER") {
+    // دامنه مدرس فقط گروه‌های تخصیص‌یافته؛ گروه خارج از دامنه = ۴۰۳
+    const pairs = await getTeacherGroupPairs(user.id);
+    allowedCourseIds = [...new Set(pairs.map((pair) => pair.courseId))];
+    const allowedGroupIds = pairs.map((pair) => pair.groupId);
+    if (groupId !== null && !allowedGroupIds.includes(groupId)) {
+      return jsonError("شما به گزارش این گروه دسترسی ندارید.", 403);
+    }
+    groupIds = groupId !== null ? [groupId] : allowedGroupIds;
+  } else if (groupId !== null) {
+    const group = await db.courseGroup.findUnique({ where: { id: groupId }, select: { id: true } });
+    if (!group) return jsonError("گروه موردنظر پیدا نشد.", 404);
+    groupIds = [groupId];
+  }
+
+  // نام نمایشی گروه برای عنوان فایل Excel
+  const groupCodes = new Map<number, { code: string; courseTitle: string }>();
+  if (groupIds && groupIds.length > 0) {
+    const rows = await db.courseGroup.findMany({
+      where: { id: { in: groupIds } },
+      select: { id: true, code: true, course: { select: { title: true } } },
+    });
+    for (const row of rows) {
+      groupCodes.set(row.id, { code: row.code, courseTitle: row.course.title });
+    }
+  }
+
   if (courseId !== null && !allowedCourseIds.includes(courseId)) {
     return jsonError("شما به گزارش این دوره دسترسی ندارید.", 403);
   }
@@ -33,15 +69,24 @@ export async function GET(request: Request) {
     courseIds: allowedCourseIds,
     courseId,
     monthKey,
+    groupIds,
   });
 
   const periodLabel = monthKey ? formatMonthKeyFa(monthKey) : "کل دوره";
 
+  // آپدیت ۲۶ — نام گروه در عنوان فایل و ستون «دوره - گروه»
+  const groupLabel = groupId !== null
+    ? (() => {
+        const group = groupCodes.get(groupId);
+        return group ? `${group.courseTitle} - ${group.code}` : null;
+      })()
+    : null;
+
   const studentRows: SheetRow[] = [
-    ["هنرجو", "دوره", "ارسال‌شده", "تکلیف موفق", "در انتظار", "نیازمند اصلاح", "مجموع امتیاز", "میانگین درصد", "مقام"],
+    ["هنرجو", "دوره - گروه", "ارسال‌شده", "تکلیف موفق", "در انتظار", "نیازمند اصلاح", "مجموع امتیاز", "میانگین درصد", "مقام"],
     ...report.students.map((row) => [
       row.studentName,
-      row.courseTitle,
+      row.groupCode ? `${row.courseTitle} - ${row.groupCode}` : row.courseTitle,
       row.submitted,
       row.successful,
       row.pending,
@@ -112,8 +157,9 @@ export async function GET(request: Request) {
 
   const buffer = buildXlsx(sheets);
   const stamp = new Date().toISOString().slice(0, 10);
-  const fileName = `inova-report-${stamp}.xlsx`;
-  const asciiFallback = `inova-report-${stamp}.xlsx`;
+  const fileSuffix = groupLabel ? `-${groupLabel.replace(/\s+/g, "_")}` : "";
+  const fileName = `inova-report${fileSuffix}-${stamp}.xlsx`;
+  const asciiFallback = `inova-report-${groupId ?? "all"}-${stamp}.xlsx`;
 
   return new Response(new Uint8Array(buffer), {
     status: 200,

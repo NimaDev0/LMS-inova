@@ -24,7 +24,16 @@ export default async function StudentAttendanceScanPage({
     where: {
       status: "ACTIVE",
       expiresAt: { gt: new Date() },
-      course: { enrollments: { some: { studentId: student.id } } },
+      // فقط جلسه گروه خود هنرجو
+      AND: [
+        {
+          OR: [
+            { groupId: null },
+            { group: { enrollments: { some: { studentId: student.id } } } },
+          ],
+        },
+        { course: { enrollments: { some: { studentId: student.id } } } },
+      ],
     },
     orderBy: { startedAt: "desc" },
     take: 5,

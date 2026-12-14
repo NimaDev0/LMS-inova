@@ -34,12 +34,12 @@ export async function POST(request: Request) {
 
   const session = await db.session.findUnique({
     where: { id: sessionId },
-    select: { id: true, courseId: true },
+    select: { id: true, courseId: true, groupId: true },
   });
   if (!session) return jsonError("جلسه موردنظر پیدا نشد.", 404);
 
   // کنترل دسترسی سمت سرور: ادمین یا مدرسِ همین دوره
-  const user = await requireCourseManager(session.courseId);
+  const user = await requireCourseManager(session.courseId, session.groupId);
   if (!user) return jsonError("شما اجازه بارگذاری فایل در این دوره را ندارید.", 403);
 
   const meta = materialMetaSchema.safeParse({

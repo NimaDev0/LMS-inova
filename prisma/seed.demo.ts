@@ -371,6 +371,7 @@ async function main() {
   await prisma.session.deleteMany();
   await prisma.courseEnrollment.deleteMany();
   await prisma.teacherCourse.deleteMany();
+  await prisma.courseGroup.deleteMany();
   await prisma.course.deleteMany();
   await prisma.authSession.deleteMany();
   await prisma.user.deleteMany();
@@ -438,7 +439,8 @@ async function main() {
   console.log(`• ۵۰ کاربر فیک ساخته شد (${teachers.length} مدرس + ${students.length} دانشجو) + مدیر «${adminUsername}».`);
 
   // ---- ۴) دوره‌ها + کاورها + جلسات + محتواها ----
-  const courses = [];
+  const courses: { id: number }[] = [];
+  const courseGroups: { id: number; code: string }[][] = [];
   for (let ci = 0; ci < COURSES.length; ci++) {
     const c = COURSES[ci];
     const teacher = teachers[ci % teachers.length];
@@ -461,16 +463,46 @@ async function main() {
     });
     courses.push(course);
 
-    await prisma.teacherCourse.create({
-      data: { teacherId: teacher.id, courseId: course.id },
-    });
+    // گروه‌های دوره (ترم‌ها) — هر دوره ۲ یا ۳ گروه
+    const groupDefs =
+      ci < 3
+        ? [
+            { letter: "A", term: null as number | null },
+            { letter: "A", term: 1 },
+            { letter: "B", term: 1 },
+          ]
+        : [
+            { letter: "A", term: null as number | null },
+            { letter: "B", term: 1 },
+          ];
+    const groups: { id: number; code: string }[] = [];
+    for (const gd of groupDefs) {
+      const code =
+        gd.term && gd.term > 0 ? `${gd.letter}${gd.term}` : gd.letter;
+      const group = await prisma.courseGroup.create({
+        data: {
+          courseId: course.id,
+          letter: gd.letter,
+          term: gd.term,
+          code,
+        },
+      });
+      groups.push({ id: group.id, code: group.code });
+      // تخصیص مدرس به همین گروه (دسترسی گروهی دقیق)
+      await prisma.teacherCourse.create({
+        data: { teacherId: teacher.id, courseId: course.id, groupId: group.id },
+      });
+    }
+    courseGroups.push(groups);
 
     // جلسات
     for (let si = 0; si < c.sessions.length; si++) {
       const s = c.sessions[si];
+      const group = groups[si % groups.length];
       const session = await prisma.session.create({
         data: {
           courseId: course.id,
+          groupId: group.id,
           title: s.title,
           description: s.description,
           sortOrder: si,
@@ -534,16 +566,25 @@ async function main() {
 
   // ---- ۵) ثبت‌نام دانشجوها ----
   const enrolled = new Set<string>();
-  const enroll = async (studentId: number, courseId: number) => {
+  const groupsOfCourse = (courseId: number) =>
+    courseGroups[courses.findIndex((c) => c.id === courseId)] ?? [];
+  const enroll = async (studentId: number, courseId: number, groupId?: number) => {
     const k = `${studentId}:${courseId}`;
     if (enrolled.has(k)) return;
     enrolled.add(k);
-    await prisma.courseEnrollment.create({ data: { studentId, courseId } });
+    const groups = groupsOfCourse(courseId);
+    const chosenGroup =
+      groupId ?? (groups.length ? groups[Math.floor(rand() * groups.length)].id : null);
+    await prisma.courseEnrollment.create({
+      data: { studentId, courseId, groupId: chosenGroup },
+    });
   };
   for (let i = 0; i < students.length; i++) {
     for (let ci = 0; ci < courses.length; ci++) {
       if ((i + ci) % 7 === 0 || (i * 5 + ci) % 13 === 0) {
-        await enroll(students[i].id, courses[ci].id);
+        const groups = courseGroups[ci];
+        const chosenGroup = groups[Math.floor(rand() * groups.length)].id;
+        await enroll(students[i].id, courses[ci].id, chosenGroup);
       }
     }
   }
@@ -575,7 +616,12 @@ async function main() {
       },
       select: { id: true },
     });
-    await enroll(student.id, course.id);
+    const ticketGroups = groupsOfCourse(course.id);
+    await enroll(
+      student.id,
+      course.id,
+      ticketGroups.length ? ticketGroups[0].id : undefined
+    );
 
     const t = teacherId ? teachers.find((x) => x.id === teacherId) : null;
 
@@ -657,9 +703,10 @@ async function main() {
   console.log(`• ${TICKET_SUBJECTS.length} تیکت با مکالمات و ${attachmentsCreated} پیوست ساخته شد.`);
 
   // ---- ۷) خلاصه نهایی ----
-  const [u, c, s, m, e, t, tm, ta] = await Promise.all([
+  const [u, c, g, s, m, e, t, tm, ta] = await Promise.all([
     prisma.user.count(),
     prisma.course.count(),
+    prisma.courseGroup.count(),
     prisma.session.count(),
     prisma.material.count(),
     prisma.courseEnrollment.count(),
@@ -671,6 +718,7 @@ async function main() {
   console.log("\n─────────────── خلاصه دیتاست دمو ───────────────");
   console.log(`  کاربرها:        ${u}  (۱ مدیر + ۶ مدرس + ۴۴ دانشجو)`);
   console.log(`  دوره‌ها:         ${c}`);
+  console.log(`  گروه‌ها:         ${g}`);
   console.log(`  جلسات:          ${s}`);
   console.log(`  محتوای آموزشی:  ${m}`);
   console.log(`  ثبت‌نام‌ها:      ${e}`);

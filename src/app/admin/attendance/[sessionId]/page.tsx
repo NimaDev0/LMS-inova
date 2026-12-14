@@ -76,7 +76,10 @@ export default async function AdminAttendanceSessionPage({
       },
     }),
     db.courseEnrollment.findMany({
-      where: { courseId: attendance.courseId },
+      where: {
+        courseId: attendance.courseId,
+        ...(attendance.groupId ? { groupId: attendance.groupId } : {}),
+      },
       orderBy: { student: { fullName: "asc" } },
       select: { student: { select: { id: true, fullName: true } } },
     }),

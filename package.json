@@ -16,6 +16,7 @@
     "db:purge-sessions": "node scripts/purge-expired-sessions.mjs",
     "audit:data-quality": "node scripts/audit-data-quality.mjs",
     "seed": "prisma db seed",
+    "seed.demo": "tsx prisma/seed.demo.ts",
     "postinstall": "prisma generate",
     "test:attendance": "tsx scripts/test-attendance.ts",
     "test:notifications-global": "tsx scripts/test-update08-notifications.ts",
@@ -35,6 +36,9 @@
     "bench:update19": "tsx scripts/update19-bench.ts",
     "test:update20": "tsx scripts/test-update20.ts",
     "test:update21": "tsx scripts/test-update21-competition-cycle.ts",
+    "test:update28": "tsx scripts/test-update28-group-transfer.ts",
+    "test:update29": "tsx scripts/test-update29-student-filters.ts",
+    "test:update29-integration": "tsx scripts/test-update29-integration.ts",
     "bench:update20": "tsx scripts/update20-bench.ts",
     "bench:update18": "tsx scripts/update18-bench.ts"
   },

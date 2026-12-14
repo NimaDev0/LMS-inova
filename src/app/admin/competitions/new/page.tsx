@@ -44,6 +44,11 @@ export default async function AdminNewCompetitionPage() {
           id: course.id,
           title: course.title,
           students: course.enrollments.map((enrollment) => enrollment.student),
+          groups: course.groups.map((group) => ({
+            id: group.id,
+            code: group.code,
+            students: group.enrollments.map((enrollment) => enrollment.student),
+          })),
         }))}
         initial={{
           startsAt: window.startsAt.toISOString(),

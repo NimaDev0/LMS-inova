@@ -37,6 +37,7 @@ export default async function TeacherSubmissionPage({
           id: true,
           title: true,
           courseId: true,
+          groupId: true,
           maxScore: true,
           isArchived: true,
           allowLate: true,
@@ -63,7 +64,8 @@ export default async function TeacherSubmissionPage({
   });
 
   if (!submission || submission.assignmentId !== assignmentId) notFound();
-  if (!(await canManageCourse(teacher, submission.assignment.courseId))) notFound();
+  if (!(await canManageCourse(teacher, submission.assignment.courseId, submission.assignment.groupId)))
+    notFound();
 
   const latestEvaluation = submission.evaluations[0] ?? null;
   const latestVersion = submission.versions[0] ?? null;

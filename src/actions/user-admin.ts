@@ -83,6 +83,7 @@ export interface AssignedCourseItem {
   sessionsCount: number;
   studentsCount: number;
   teacherNames: string;
+  groupCodes: string[];
 }
 
 export interface AssignedCoursesResult {
@@ -120,13 +121,15 @@ export async function loadUserCoursesAction(userIdInput: unknown): Promise<Assig
       enrollments: {
         orderBy: { createdAt: "asc" },
         select: {
+          groupId: true,
+          group: { select: { code: true } },
           course: {
             select: {
               id: true,
               title: true,
               isActive: true,
               _count: { select: { sessions: true, enrollments: true } },
-              teacherCourses: { select: { teacher: { select: { fullName: true } } } },
+              teacherCourses: { select: { teacher: { select: { id: true, fullName: true } } } },
             },
           },
         },
@@ -134,13 +137,15 @@ export async function loadUserCoursesAction(userIdInput: unknown): Promise<Assig
       teacherCourses: {
         orderBy: { createdAt: "asc" },
         select: {
+          groupId: true,
+          group: { select: { code: true } },
           course: {
             select: {
               id: true,
               title: true,
               isActive: true,
               _count: { select: { sessions: true, enrollments: true } },
-              teacherCourses: { select: { teacher: { select: { fullName: true } } } },
+              teacherCourses: { select: { teacher: { select: { id: true, fullName: true } }, group: { select: { code: true } } } },
             },
           },
         },
@@ -150,21 +155,74 @@ export async function loadUserCoursesAction(userIdInput: unknown): Promise<Assig
 
   if (!user) return { error: "کاربر موردنظر پیدا نشد." };
 
-  const source =
-    user.role === "TEACHER"
-      ? user.teacherCourses.map((row) => row.course)
-      : user.enrollments.map((row) => row.course);
+  // هر دوره فقط یک‌بار نمایش داده شود؛ برای مدرس، گروه‌های متعدد همان دوره جمع می‌شوند
+  type CourseAgg = {
+    id: number;
+    title: string;
+    isActive: boolean;
+    sessionsCount: number;
+    studentsCount: number;
+    teacherIds: Set<number>;
+    teacherNames: string[];
+    groupCodes: Set<string>;
+  };
+  const byCourse = new Map<number, CourseAgg>();
 
-  const courses: AssignedCourseItem[] = source.map((course) => ({
-    id: course.id,
-    title: course.title,
-    isActive: course.isActive,
-    sessionsCount: course._count.sessions,
-    studentsCount: course._count.enrollments,
-    teacherNames: course.teacherCourses
-      .map((tc) => tc.teacher.fullName)
-      .filter(Boolean)
-      .join("، "),
+  if (user.role === "TEACHER") {
+    for (const row of user.teacherCourses) {
+      const course = row.course;
+      const agg = byCourse.get(course.id) ?? {
+        id: course.id,
+        title: course.title,
+        isActive: course.isActive,
+        sessionsCount: course._count.sessions,
+        studentsCount: course._count.enrollments,
+        teacherIds: new Set<number>(),
+        teacherNames: [],
+        groupCodes: new Set<string>(),
+      };
+      if (row.group?.code) agg.groupCodes.add(row.group.code);
+      for (const tc of course.teacherCourses) {
+        if (tc.teacher?.id && !agg.teacherIds.has(tc.teacher.id)) {
+          agg.teacherIds.add(tc.teacher.id);
+          if (tc.teacher.fullName) agg.teacherNames.push(tc.teacher.fullName);
+        }
+        if (tc.group?.code) agg.groupCodes.add(tc.group.code);
+      }
+      byCourse.set(course.id, agg);
+    }
+  } else {
+    for (const row of user.enrollments) {
+      const course = row.course;
+      const agg = byCourse.get(course.id) ?? {
+        id: course.id,
+        title: course.title,
+        isActive: course.isActive,
+        sessionsCount: course._count.sessions,
+        studentsCount: course._count.enrollments,
+        teacherIds: new Set<number>(),
+        teacherNames: [],
+        groupCodes: new Set<string>(),
+      };
+      if (row.group?.code) agg.groupCodes.add(row.group.code);
+      for (const tc of course.teacherCourses) {
+        if (tc.teacher?.id && !agg.teacherIds.has(tc.teacher.id)) {
+          agg.teacherIds.add(tc.teacher.id);
+          if (tc.teacher.fullName) agg.teacherNames.push(tc.teacher.fullName);
+        }
+      }
+      byCourse.set(course.id, agg);
+    }
+  }
+
+  const courses: AssignedCourseItem[] = [...byCourse.values()].map((agg) => ({
+    id: agg.id,
+    title: agg.title,
+    isActive: agg.isActive,
+    sessionsCount: agg.sessionsCount,
+    studentsCount: agg.studentsCount,
+    teacherNames: agg.teacherNames.join("، "),
+    groupCodes: [...agg.groupCodes],
   }));
 
   return {
