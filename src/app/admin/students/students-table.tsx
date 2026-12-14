@@ -2,7 +2,6 @@
 
 import * as React from "react";
 import {
-  Search,
   UserRoundSearch,
   Phone,
   Eye,
@@ -15,6 +14,7 @@ import {
   UserX,
   UserCheck,
   ArrowLeftRight,
+  ListChecks,
 } from "lucide-react";
 import {
   Table,
@@ -25,7 +25,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
-import { Input, Checkbox } from "@/components/ui/inputs";
+import { Checkbox } from "@/components/ui/inputs";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ActiveBadge } from "@/components/shared/status-badges";
 import { ConfirmActionButton } from "@/components/shared/confirm-action";
@@ -33,8 +33,6 @@ import { AssignedCoursesDialog } from "@/components/admin/assigned-courses-dialo
 import { BulkUserActions } from "@/components/admin/bulk-user-actions";
 import { BulkGroupTransfer } from "@/components/admin/bulk-group-transfer";
 import { DeactivateStudentDialog } from "@/components/admin/deactivate-student-dialog";
-import { LoadMoreButton } from "@/components/shared/load-more-button";
-import { loadMoreAdminStudentsAction } from "@/actions/admin-people";
 import {
   deleteStudentAction,
   reactivateStudentAction,
@@ -42,7 +40,6 @@ import {
 import { avatarSrc } from "@/lib/avatar-url";
 import { formatJalaliDate, cn, faNumber } from "@/lib/utils";
 import {
-  CreateStudentDialog,
   EditStudentDialog,
   ResetPasswordDialog,
   StudentDetailsDialog,
@@ -52,49 +49,51 @@ import {
   type CourseOption,
 } from "./student-dialogs";
 
+/**
+ * آپدیت ۲۹ — جدول هنرجویان با فیلتر سمت سرور
+ *
+ * فقط ۱۰ ردیف همین صفحه از سرور می‌آید؛ جست‌وجو و فیلتر دوره/گروه در دیتابیس
+ * انجام می‌شود. انتخاب‌ها مخصوص همین صفحه‌اند و با تغییر فیلتر یا صفحه پاک
+ * می‌شوند تا انتقال گروهی ناخواسته رخ ندهد.
+ */
 export function StudentsTable({
-  initialStudents,
-  initialTotal,
-  initialNextOffset,
+  students,
   courses,
+  filterKey,
+  hasFilters,
+  defaultCourseId,
 }: {
-  initialStudents: StudentRow[];
-  initialTotal: number;
-  initialNextOffset: number | null;
+  students: StudentRow[];
   courses: CourseOption[];
+  filterKey: string;
+  hasFilters: boolean;
+  defaultCourseId: number | null;
 }) {
-  const [query, setQuery] = React.useState("");
   const [selected, setSelected] = React.useState<Set<number>>(new Set());
-  // آپدیت ۱۹ — فهرست به‌صورت تدریجی کامل می‌شود؛ حذف/فیلتر/انتخاب ردیف‌های قبلی حفظ می‌شود
-  const [students, setStudents] = React.useState<StudentRow[]>(initialStudents);
-  const [total, setTotal] = React.useState(initialTotal);
-  const [nextOffset, setNextOffset] = React.useState<number | null>(initialNextOffset);
-  const [loadError, setLoadError] = React.useState<string | null>(null);
-  const [loadingMore, startLoadMore] = React.useTransition();
+  // نگه‌داشتن ردیف انتخاب‌شده تا وقتی کاربر پنجره انتقال را می‌بندد؛ پس از انتقال،
+  // هنرجو از نتیجه فیلتر فعلی خارج می‌شود و ردیفش از فهرست تازه حذف می‌گردد.
+  const pickedRef = React.useRef(new Map<number, StudentRow>());
 
-  // پس از هر تغییر سمت سرور (ایجاد/ویرایش/حذف + router.refresh) فهرست با داده تازه هم‌گام می‌شود
+  // تغییر فیلتر یا صفحه → انتخاب‌های صفحه قبلی پاک می‌شود
   React.useEffect(() => {
-    setStudents(initialStudents);
-    setTotal(initialTotal);
-    setNextOffset(initialNextOffset);
-    setLoadError(null);
-  }, [initialStudents, initialTotal, initialNextOffset]);
-
-  const normalizedQuery = query.trim().toLowerCase();
-  const filtered = normalizedQuery
-    ? students.filter(
-        (s) =>
-          s.fullName.toLowerCase().includes(normalizedQuery) ||
-          s.username.toLowerCase().includes(normalizedQuery) ||
-          (s.nationalId ?? "").includes(normalizedQuery)
-      )
-    : students;
+    pickedRef.current.clear();
+    setSelected(new Set());
+  }, [filterKey]);
 
   const allSelected =
-    filtered.length > 0 && filtered.every((student) => selected.has(student.id));
-  const selectedRows = students.filter((student) => selected.has(student.id));
+    students.length > 0 && students.every((student) => selected.has(student.id));
+  const selectedRows = React.useMemo(
+    () =>
+      [...selected]
+        .map((id) => students.find((row) => row.id === id) ?? pickedRef.current.get(id))
+        .filter((row): row is StudentRow => Boolean(row)),
+    [selected, students]
+  );
 
   function toggleOne(id: number, checked: boolean) {
+    const row = students.find((student) => student.id === id);
+    if (checked && row) pickedRef.current.set(id, row);
+    else pickedRef.current.delete(id);
     setSelected((prev) => {
       const next = new Set(prev);
       if (checked) next.add(id);
@@ -104,9 +103,13 @@ export function StudentsTable({
   }
 
   function toggleAll(checked: boolean) {
+    for (const student of students) {
+      if (checked) pickedRef.current.set(student.id, student);
+      else pickedRef.current.delete(student.id);
+    }
     setSelected((prev) => {
       const next = new Set(prev);
-      for (const student of filtered) {
+      for (const student of students) {
         if (checked) next.add(student.id);
         else next.delete(student.id);
       }
@@ -114,67 +117,48 @@ export function StudentsTable({
     });
   }
 
-  /** فقط ۱۰ رکورد بعدی خوانده و به فهرست اضافه می‌شود (رکوردهای قبلی دوباره دریافت نمی‌شوند) */
-  function loadMore() {
-    if (nextOffset === null || loadingMore) return;
-    setLoadError(null);
-    startLoadMore(async () => {
-      const chunk = await loadMoreAdminStudentsAction(nextOffset);
-      if (chunk.error) {
-        setLoadError(chunk.error);
-        return;
-      }
-      setStudents((prev) => {
-        const seen = new Set(prev.map((row) => row.id));
-        const additions = chunk.rows.filter((row) => !seen.has(row.id));
-        return additions.length > 0 ? [...prev, ...additions] : prev;
-      });
-      setTotal(chunk.total);
-      setNextOffset(chunk.nextOffset);
-    });
+  function clearSelection() {
+    pickedRef.current.clear();
+    setSelected(new Set());
   }
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="relative w-full sm:max-w-xs">
-          <Search className="absolute start-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
-          <Input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="جست‌وجو بر اساس نام، نام کاربری یا کد ملی…"
-            className="ps-9"
-            aria-label="جست‌وجوی هنرجو"
-          />
-        </div>
-        <CreateStudentDialog />
-      </div>
-
       <BulkUserActions
         selected={selectedRows.map((student) => ({ id: student.id, fullName: student.fullName }))}
         role="STUDENT"
-        onClear={() => setSelected(new Set())}
+        onClear={clearSelection}
         extraActions={
           <BulkGroupTransfer
             students={selectedRows}
             courses={courses}
-            onDone={() => setSelected(new Set())}
+            defaultCourseId={defaultCourseId}
+            onDone={clearSelection}
           />
         }
       />
 
-      {total === 0 ? (
-        <EmptyState
-          icon={GraduationCap}
-          title="هنوز هنرجویی ثبت نشده است"
-          description="اولین هنرجوی مرکز را بسازید تا بتوانید دوره‌ها و جزوه‌ها را در اختیارش بگذارید."
-        />
-      ) : filtered.length === 0 ? (
-        <EmptyState
-          icon={UserRoundSearch}
-          title="نتیجه‌ای پیدا نشد"
-          description={`برای «${query}» هنرجویی یافت نشد.`}
-        />
+      {selected.size > 0 ? (
+        <p className="text-[11px] font-semibold leading-relaxed text-muted-foreground">
+          انتخاب‌ها فقط شامل هنرجویان همین صفحه و فیلتر فعلی است؛ با تغییر دوره، گروه،
+          جست‌وجو یا صفحه، انتخاب‌ها پاک می‌شوند.
+        </p>
+      ) : null}
+
+      {students.length === 0 ? (
+        hasFilters ? (
+          <EmptyState
+            icon={UserRoundSearch}
+            title="هنرجویی با این فیلترها یافت نشد"
+            description="دوره یا گروه دیگری را انتخاب کنید یا با دکمه «پاک کردن»، فیلترها را بردارید."
+          />
+        ) : (
+          <EmptyState
+            icon={GraduationCap}
+            title="هنوز هنرجویی ثبت نشده است"
+            description="اولین هنرجوی مرکز را بسازید تا بتوانید دوره‌ها و جزوه‌ها را در اختیارش بگذارید."
+          />
+        )
       ) : (
         <>
           <div className="hidden md:block">
@@ -185,7 +169,7 @@ export function StudentsTable({
                 <Checkbox
                   checked={allSelected}
                   onCheckedChange={(value) => toggleAll(value === true)}
-                  aria-label="انتخاب همه هنرجویان این صفحه"
+                  aria-label="انتخاب همه نتایج این صفحه"
                 />
               </TableHead>
               <TableHead className="sticky start-0 z-20 bg-surface-inset">هنرجو</TableHead>
@@ -199,7 +183,7 @@ export function StudentsTable({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {filtered.map((student) => {
+            {students.map((student) => {
               const avatar = avatarSrc(student.id, student.avatarKey);
               return (
                 <TableRow
@@ -419,7 +403,28 @@ export function StudentsTable({
 
           {/* نمای کارتی موبایل — همه ستون‌های مهم بدون اسکرول افقی */}
           <div className="space-y-3 md:hidden">
-            {filtered.map((student) => {
+            <div className="flex items-center justify-between gap-2 rounded-xl bg-surface-inset px-3 py-2">
+              <label className="flex items-center gap-2 text-[11px] font-bold text-foreground">
+                <Checkbox
+                  checked={allSelected}
+                  onCheckedChange={(value) => toggleAll(value === true)}
+                  aria-label="انتخاب همه نتایج این صفحه"
+                />
+                <ListChecks className="size-3.5 text-primary" aria-hidden="true" />
+                انتخاب همه نتایج این صفحه ({faNumber(students.length)})
+              </label>
+              {selected.size > 0 ? (
+                <button
+                  type="button"
+                  onClick={clearSelection}
+                  className="text-[11px] font-bold text-violet-700"
+                >
+                  پاک کردن
+                </button>
+              ) : null}
+            </div>
+
+            {students.map((student) => {
               const avatar = avatarSrc(student.id, student.avatarKey);
               return (
                 <article
@@ -583,17 +588,6 @@ export function StudentsTable({
           </div>
         </>
       )}
-
-      {total > 0 && nextOffset !== null ? (
-        <LoadMoreButton
-          loaded={students.length}
-          total={total}
-          loading={loadingMore}
-          onClick={loadMore}
-          error={loadError}
-          label="بارگذاری هنرجویان بیشتر"
-        />
-      ) : null}
     </div>
   );
 }

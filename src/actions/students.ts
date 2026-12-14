@@ -6,6 +6,7 @@ import { hashPassword } from "@/lib/password";
 import { getStorage } from "@/lib/storage";
 import { requireAdminApi } from "@/lib/guards";
 import { writeAudit } from "@/lib/audit";
+import { faNumber } from "@/lib/utils";
 import { resolveEnrollmentGrouping } from "@/lib/course-groups";
 import {
   runGroupTransfer,
@@ -649,10 +650,10 @@ export async function bulkTransferStudentGroupAction(
 
   const skippedNote =
     outcome.skipped.length > 0
-      ? ` ${outcome.skipped.length} هنرجو از قبل در این گروه بود و تغییری نکرد.`
+      ? ` ${faNumber(outcome.skipped.length)} هنرجو از قبل در این گروه بود و تغییری نکرد.`
       : "";
   return {
-    success: `${outcome.moved.length} هنرجو از دوره «${outcome.courseTitle}» به گروه «${outcome.target.code}» منتقل شدند.${skippedNote}`,
+    success: `${faNumber(outcome.moved.length)} هنرجو از دوره «${outcome.courseTitle}» به گروه «${outcome.target.code}» منتقل شدند.${skippedNote}`,
     movedCount: outcome.moved.length,
     moved: outcome.moved,
     skipped: outcome.skipped,

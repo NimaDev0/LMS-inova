@@ -54,6 +54,13 @@ export interface AdminTeacherRow {
   }[];
 }
 
+/** آپدیت ۲۹ — فیلتر سمت سرور فهرست هنرجویان */
+export interface AdminStudentFilters {
+  q?: string;
+  courseId?: number | null;
+  groupId?: number | null;
+}
+
 /** خروجی یک بار بارگذاری (صفحه بعد) */
 export interface AdminPeopleChunk<T> {
   rows: T[];

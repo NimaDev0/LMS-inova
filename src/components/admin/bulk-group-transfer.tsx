@@ -46,10 +46,13 @@ export interface BulkTransferCourse {
 export function BulkGroupTransfer({
   students,
   courses,
+  defaultCourseId,
   onDone,
 }: {
   students: BulkTransferStudent[];
   courses: BulkTransferCourse[];
+  /** دوره فیلترشده در صفحه هنرجویان — به‌عنوان دوره پیش‌فرض انتقال */
+  defaultCourseId?: number | null;
   onDone: () => void;
 }) {
   const router = useRouter();
@@ -79,22 +82,19 @@ export function BulkGroupTransfer({
   const enrolled = selected?.enrolled ?? [];
 
   React.useEffect(() => {
+    if (!open) return;
     setStage("choose");
     setError(null);
     setResult(null);
-    setCourseId(0);
     setGroupId(0);
+    // دوره پیش‌فرض: دوره فیلتر فعلی صفحه؛ در غیر این صورت دوره‌ای با بیشترین هنرجو
+    const preferred =
+      defaultCourseId && options.some((row) => row.course.id === defaultCourseId)
+        ? defaultCourseId
+        : (options[0]?.course.id ?? 0);
+    setCourseId(preferred);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
-
-  React.useEffect(() => {
-    // انتخاب پیش‌فرض: دوره‌ای که بیشترین هنرجوی انتخاب‌شده را دارد
-    if (!open) return;
-    setCourseId((current) =>
-      current > 0 && options.some((row) => row.course.id === current)
-        ? current
-        : (options[0]?.course.id ?? 0)
-    );
-  }, [open, options]);
 
   function groupIdOf(student: BulkTransferStudent): number | null {
     return student.courses.find((row) => row.id === course?.id)?.groupId ?? null;
@@ -141,7 +141,6 @@ export function BulkGroupTransfer({
       }
       setResult(res);
       setStage("done");
-      router.refresh();
     } catch {
       setError("انتقال گروهی ناموفق بود؛ هیچ تغییری ثبت نشد.");
       setStage("choose");
@@ -154,10 +153,17 @@ export function BulkGroupTransfer({
     if (busy) return;
     const finished = stage === "done";
     setOpen(false);
-    if (finished) onDone();
+    // فهرست پس از بستن پنجره تازه می‌شود تا پیام موفقیت پیش از حذف ردیف‌های
+    // منتقل‌شده از نتیجه فیلتر، نمایش داده شود.
+    if (finished) {
+      onDone();
+      router.refresh();
+    }
   }
 
-  if (students.length === 0) return null;
+  // پس از انتقال، هنرجویان ممکن است از نتیجه فیلتر فعلی خارج شوند؛ تا وقتی
+  // پنجره باز است (برای نمایش پیام موفقیت) نباید حذف شود.
+  if (students.length === 0 && !open) return null;
 
   return (
     <>
