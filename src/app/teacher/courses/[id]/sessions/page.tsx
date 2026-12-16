@@ -1,52 +1,66 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronLeft, CalendarPlus } from "lucide-react";
-import { db } from "@/lib/db";
+import { ChevronLeft } from "lucide-react";
 import { requireTeacher } from "@/lib/guards";
-import { getTeacherCourseGroupIds } from "@/lib/course-groups";
-import { EmptyState } from "@/components/shared/empty-state";
-import { CreateSessionDialog, SessionRow } from "@/components/course-management/sessions-ui";
+import {
+  loadGroupSessionsInitial,
+  loadSessionGroupOverview,
+} from "@/lib/group-sessions";
+import { parsePositiveInt } from "@/lib/group-sessions-types";
+import { GroupSessionsWorkspace } from "@/components/course-management/group-sessions-workspace";
+import { faNumber } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "مدیریت جلسات" };
 
+/**
+ * مدیریت جلسات مدرس — گروه‌محور
+ *
+ * - ابتدا فقط گروه‌های تخصیص‌یافته به همین مدرس نمایش داده می‌شوند.
+ * - انتخاب گروه در آدرس (`?group=`) می‌ماند؛ Refresh همان گروه را حفظ می‌کند.
+ * - گروه غیرمجاز یا متعلق به مدرس دیگر با URL مستقیم → 404.
+ * - جلسات فقط پس از انتخاب گروه و حداکثر ۶ مورد در بار اول خوانده می‌شوند.
+ */
 export default async function TeacherSessionsPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ group?: string | string[] }>;
 }) {
   const teacher = await requireTeacher();
   const { id } = await params;
   const courseId = Number(id);
   if (!Number.isInteger(courseId) || courseId <= 0) notFound();
 
-  // کنترل دسترسی: فقط دوره‌های تخصیص‌یافته به این مدرس
-  const teacherGroupIds = await getTeacherCourseGroupIds(teacher.id, courseId);
-  if (teacherGroupIds.length === 0) notFound();
-
-  const course = await db.course.findFirst({
-    where: {
-      id: courseId,
-      teacherCourses: { some: { teacherId: teacher.id } },
-    },
-    include: {
-      groups: {
-        where: { id: { in: teacherGroupIds } },
-        orderBy: [{ letter: "asc" }, { term: "asc" }, { id: "asc" }],
-        select: { id: true, code: true, isActive: true },
-      },
-      sessions: {
-        where: { groupId: { in: teacherGroupIds } },
-        orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
-        include: {
-          _count: { select: { materials: true } },
-          group: { select: { code: true } },
-        },
-      },
-    },
+  const overview = await loadSessionGroupOverview({
+    courseId,
+    teacherId: teacher.id,
   });
-  if (!course) notFound();
+  // مدرس بدون گروه تخصیص‌یافته در این دوره به این صفحه دسترسی ندارد.
+  if (!overview || overview.groups.length === 0) notFound();
+
+  const query = await searchParams;
+  const rawGroup = Array.isArray(query.group) ? query.group[0] : query.group;
+  const requestedGroupId = rawGroup ? parsePositiveInt(rawGroup) : null;
+  if (rawGroup && requestedGroupId === null) notFound();
+
+  const selectedGroup = requestedGroupId
+    ? overview.groups.find((group) => group.id === requestedGroupId)
+    : null;
+  // گروه دیگرِ همین دوره یا گروه دوره دیگر برای این مدرس مجاز نیست.
+  if (requestedGroupId && !selectedGroup) notFound();
+
+  const initial = selectedGroup
+    ? await loadGroupSessionsInitial({ courseId, groupId: selectedGroup.id })
+    : null;
+
+  const totalSessions = overview.groups.reduce(
+    (sum, group) => sum + group.sessionCount,
+    0
+  );
+  const basePath = `/teacher/courses/${courseId}/sessions`;
 
   return (
     <div className="space-y-6">
@@ -56,71 +70,43 @@ export default async function TeacherSessionsPage({
         </Link>
         <ChevronLeft className="size-4" />
         <Link
-          href={`/teacher/courses/${course.id}`}
+          href={`/teacher/courses/${courseId}`}
           className="transition-colors hover:text-violet-600"
         >
-          {course.title}
+          {overview.course.title}
         </Link>
         <ChevronLeft className="size-4" />
         <span className="text-slate-700">جلسات</span>
       </nav>
 
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-extrabold text-slate-900">جلسات دوره</h1>
-          <p className="text-sm text-slate-500">
-            ساخت جلسات، چینش ترتیب و مدیریت محتوای آموزشی هر جلسه
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 space-y-1">
+          <h1 className="text-2xl font-extrabold text-foreground">مدیریت جلسات</h1>
+          <p className="text-sm text-muted-foreground">
+            دوره {overview.course.title} — ابتدا گروه را انتخاب کنید؛ جلسات هر گروه
+            جداگانه مدیریت می‌شود.
           </p>
         </div>
-        <CreateSessionDialog
-          courseId={course.id}
-          groups={course.groups}
-          categories={[
-            ...new Set(
-              course.sessions
-                .map((session) => session.category)
-                .filter((value): value is string => Boolean(value))
-            ),
-          ]}
-        />
+        <div className="flex flex-wrap gap-2 text-xs font-bold">
+          <span className="rounded-full bg-violet-50 px-3 py-1 text-violet-700">
+            {faNumber(overview.groups.length)} گروه
+          </span>
+          <span className="rounded-full bg-slate-100 px-3 py-1 text-slate-600">
+            {faNumber(totalSessions)} جلسه
+          </span>
+        </div>
       </header>
 
-      {course.sessions.length === 0 ? (
-        <EmptyState
-          icon={CalendarPlus}
-          title="این دوره هنوز جلسه‌ای ندارد"
-          description="نخستین جلسه را بسازید تا بتوانید جزوه‌ها و ویدیوهای آن را بارگذاری کنید."
-        />
-      ) : (
-        <div className="space-y-3">
-          {course.sessions.map((session, index) => (
-            <SessionRow
-              key={session.id}
-              courseId={course.id}
-              basePath={`/teacher/courses/${course.id}/sessions`}
-              index={index}
-              total={course.sessions.length}
-              session={{
-                id: session.id,
-                title: session.title,
-                description: session.description,
-                category: session.category,
-                groupId: session.groupId,
-                groupCode: session.group?.code ?? null,
-                materialsCount: session._count.materials,
-                createdAt: session.createdAt.toISOString(),
-              }}
-              categories={[
-                ...new Set(
-                  course.sessions
-                    .map((row) => row.category)
-                    .filter((value): value is string => Boolean(value))
-                ),
-              ]}
-            />
-          ))}
-        </div>
-      )}
+      <GroupSessionsWorkspace
+        courseId={courseId}
+        basePath={basePath}
+        groups={overview.groups}
+        selectedGroup={selectedGroup ?? null}
+        initial={initial}
+        groupsTitle="گروه‌های شما"
+        hintTitle="یک گروه را انتخاب کنید"
+        hintDescription="با انتخاب هر گروه، فقط جلسات همان گروه نمایش داده می‌شود و می‌توانید جلسه بسازید، ویرایش کنید یا ترتیب را تغییر دهید."
+      />
     </div>
   );
 }

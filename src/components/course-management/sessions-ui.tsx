@@ -51,11 +51,14 @@ export function CreateSessionDialog({
   courseId,
   categories = [],
   groups,
+  lockedGroupId,
 }: {
   courseId: number;
   /** آپدیت ۱۹ — پیشنهاد دسته‌بندی‌های موجود همین دوره */
   categories?: string[];
   groups: GroupOption[];
+  /** در نمای گروه‌محور، گروه جلسه ثابت است و قابل تغییر نیست */
+  lockedGroupId?: number;
 }) {
   const router = useRouter();
   const [open, setOpen] = React.useState(false);
@@ -88,6 +91,7 @@ export function CreateSessionDialog({
           courseId={courseId}
           categories={categories}
           groups={groups}
+          lockedGroupId={lockedGroupId}
         />
       </DialogContent>
     </Dialog>
@@ -101,6 +105,7 @@ function SessionForm({
   courseId,
   categories = [],
   groups,
+  lockedGroupId,
 }: {
   formAction: (formData: FormData) => void;
   pending: boolean;
@@ -108,25 +113,43 @@ function SessionForm({
   courseId: number;
   categories?: string[];
   groups: GroupOption[];
+  lockedGroupId?: number;
 }) {
+  const lockedGroupCode = lockedGroupId
+    ? groups.find((group) => group.id === lockedGroupId)?.code
+    : null;
+
   return (
     <form action={formAction} className="space-y-5">
       <input type="hidden" name="courseId" value={courseId} />
-      <div className="space-y-2">
-        <Label htmlFor="session-group">گروه (ترم)</Label>
-        <NativeSelect
-          id="session-group"
-          name="groupId"
-          required
-          defaultValue={groups.length === 1 ? String(groups[0]!.id) : undefined}
-        >
-          {groups.map((group) => (
-            <option key={group.id} value={group.id}>
-              {group.code}{group.isActive ? "" : " (غیرفعال)"}
-            </option>
-          ))}
-        </NativeSelect>
-      </div>
+      {lockedGroupId ? (
+        <div className="space-y-2">
+          <Label>گروه (ترم)</Label>
+          <input type="hidden" name="groupId" value={lockedGroupId} />
+          <div className="flex items-center gap-2 rounded-xl border border-border bg-surface-inset px-3 py-2 text-sm font-semibold text-foreground">
+            <span className="rounded-md bg-brand-gradient px-2 py-0.5 text-[11px] font-bold text-white">
+              {lockedGroupCode ?? lockedGroupId}
+            </span>
+            جلسه در همین گروه ساخته می‌شود
+          </div>
+        </div>
+      ) : (
+        <div className="space-y-2">
+          <Label htmlFor="session-group">گروه (ترم)</Label>
+          <NativeSelect
+            id="session-group"
+            name="groupId"
+            required
+            defaultValue={groups.length === 1 ? String(groups[0]!.id) : undefined}
+          >
+            {groups.map((group) => (
+              <option key={group.id} value={group.id}>
+                {group.code}{group.isActive ? "" : " (غیرفعال)"}
+              </option>
+            ))}
+          </NativeSelect>
+        </div>
+      )}
       <DialogHeader>
         <DialogTitle>جلسه جدید</DialogTitle>
         <DialogDescription>
@@ -324,6 +347,7 @@ export function SessionRow({
   courseId,
   basePath,
   categories = [],
+  hasMore = false,
 }: {
   session: SessionItem;
   index: number;
@@ -332,6 +356,8 @@ export function SessionRow({
   /** مسیر پایه صفحات جلسات پنل فعال — مثل /admin/courses/1/sessions یا /teacher/courses/1/sessions */
   basePath: string;
   categories?: string[];
+  /** اگر جلسه دیگری در سرور مانده باشد، دکمه «پایین» آخرین ردیف فعال می‌ماند */
+  hasMore?: boolean;
 }) {
   return (
     <div className="group flex items-center gap-4 rounded-xl border border-border bg-card p-4 shadow-soft transition-all hover:border-violet-200">
@@ -373,7 +399,7 @@ export function SessionRow({
           <MoveButton
             action={moveSessionAction.bind(null, session.id, "down")}
             direction="down"
-            disabled={index === total - 1}
+            disabled={index === total - 1 && !hasMore}
           />
         </div>
 

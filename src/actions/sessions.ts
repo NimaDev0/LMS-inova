@@ -99,15 +99,13 @@ export async function updateSessionAction(
   });
   if (!parsed.success) return { error: firstZodError(parsed.error) };
 
-  // انتقال جلسه به گروه دیگر فقط با گروه معتبر همین دوره و دسترسی مدرس به آن گروه مجاز است
+  // جلسه بین گروه‌ها جابه‌جا نمی‌شود؛ گروه جلسه ثابت می‌ماند.
   const rawGroupId = fdString(formData, "groupId");
-  let groupId = existing.groupId ?? undefined;
   if (rawGroupId) {
-    const target = await findCourseGroup(existing.courseId, Number(rawGroupId));
-    if (!target) return { error: "گروه انتخاب‌شده برای این دوره معتبر نیست." };
-    const targetUser = await requireGroupManager(existing.courseId, target.id);
-    if (!targetUser) return { error: "شما اجازه مدیریت جلسات این گروه را ندارید." };
-    groupId = target.id;
+    const requestedGroupId = Number(rawGroupId);
+    if (!Number.isInteger(requestedGroupId) || requestedGroupId !== existing.groupId) {
+      return { error: "جابه‌جایی جلسه بین گروه‌ها مجاز نیست." };
+    }
   }
 
   await db.session.update({
@@ -116,7 +114,6 @@ export async function updateSessionAction(
       title: parsed.data.title,
       description: parsed.data.description ?? "",
       category: normalizeContentCategory(parsed.data.category),
-      groupId,
     },
   });
 
