@@ -17,6 +17,10 @@ export interface SessionGroupRow {
   code: string;
   isActive: boolean;
   sessionCount: number;
+  /** در نمای کلی پنل مدرس: دوره و تعداد جزوه‌های گروه */
+  courseId?: number;
+  courseTitle?: string;
+  materialCount?: number;
 }
 
 /** ردیف جلسه در فهرست گروه انتخاب‌شده */

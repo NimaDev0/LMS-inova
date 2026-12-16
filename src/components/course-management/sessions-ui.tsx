@@ -360,7 +360,7 @@ export function SessionRow({
   hasMore?: boolean;
 }) {
   return (
-    <div className="group flex items-center gap-4 rounded-xl border border-border bg-card p-4 shadow-soft transition-all hover:border-violet-200">
+    <div className="group flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card p-4 shadow-soft transition-all hover:border-violet-200 sm:gap-4">
       {/* شماره جلسه */}
       <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-violet-50 text-base font-extrabold text-violet-600">
         {faNumber(index + 1)}
@@ -389,7 +389,7 @@ export function SessionRow({
         </div>
       </div>
 
-      <div className="flex items-center gap-1">
+      <div className="flex w-full items-center gap-1 sm:w-auto">
         <div className="flex flex-col">
           <MoveButton
             action={moveSessionAction.bind(null, session.id, "up")}

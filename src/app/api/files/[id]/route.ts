@@ -38,20 +38,33 @@ export async function GET(
     return jsonError("فایل موردنظر پیدا نشد.", 404);
   }
 
-  // کنترل دسترسی: هنرجو فقط فایل دوره‌های خودش را می‌گیرد
+  // کنترل دسترسی: مدیر همه فایل‌ها را می‌گیرد
   if (user.role !== "ADMIN") {
-    if (!material.session.course.isActive) {
-      return jsonError("این دوره در حال حاضر غیرفعال است.", 403);
+    if (user.role === "TEACHER") {
+      // مدرس فقط فایل جلسه‌های گروه تخصیص‌یافته خودش را می‌گیرد
+      const assigned = await db.teacherCourse.findFirst({
+        where: {
+          teacherId: user.id,
+          courseId: material.session.course.id,
+          ...(material.session.groupId ? { groupId: material.session.groupId } : {}),
+        },
+        select: { id: true },
+      });
+      if (!assigned) return jsonError("شما به این فایل دسترسی ندارید.", 403);
+    } else {
+      if (!material.session.course.isActive) {
+        return jsonError("این دوره در حال حاضر غیرفعال است.", 403);
+      }
+      // فایل جلسه فقط برای هنرجوی همان گروه (ترم) قابل دریافت است
+      const enrolled = await db.courseEnrollment.findFirst({
+        where: {
+          studentId: user.id,
+          courseId: material.session.course.id,
+          ...(material.session.groupId ? { groupId: material.session.groupId } : {}),
+        },
+      });
+      if (!enrolled) return jsonError("شما به این فایل دسترسی ندارید.", 403);
     }
-    // فایل جلسه فقط برای هنرجوی همان گروه (ترم) قابل دریافت است
-    const enrolled = await db.courseEnrollment.findFirst({
-      where: {
-        studentId: user.id,
-        courseId: material.session.course.id,
-        ...(material.session.groupId ? { groupId: material.session.groupId } : {}),
-      },
-    });
-    if (!enrolled) return jsonError("شما به این فایل دسترسی ندارید.", 403);
   }
 
   const data = await getStorage().get(material.filePath);

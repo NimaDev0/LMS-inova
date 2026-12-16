@@ -50,6 +50,7 @@ export default async function AdminSessionMaterialsPage({
     originalFileName: m.originalFileName,
     externalUrl: m.externalUrl,
     fileSize: m.fileSize,
+    mimeType: m.mimeType,
     createdAt: m.createdAt.toISOString(),
   }));
 

@@ -1,189 +1,121 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ChevronLeft, FileText, FolderOpen, ListOrdered, PlusCircle, Tag, Video } from "lucide-react";
+import { notFound } from "next/navigation";
+import { Layers } from "lucide-react";
 import { requireTeacher } from "@/lib/guards";
+import { loadGroupSessionsInitial } from "@/lib/group-sessions";
+import { loadGroupHandoutsInitial } from "@/lib/group-handouts";
+import { loadTeacherContentGroups } from "@/lib/teacher-content-groups";
+import { parsePositiveInt } from "@/lib/group-sessions-types";
+import { getMaxUploadBytes } from "@/lib/validation";
+import { TeacherContentWorkspace } from "@/components/course-management/teacher-content-workspace";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Button } from "@/components/ui/button";
-import { ServerPagination } from "@/components/shared/server-pagination";
-import { faNumber, cn } from "@/lib/utils";
-import { parseServerPage } from "@/lib/pagination";
-import { normalizeContentCategory, contentCategoryLabel } from "@/lib/content-categories";
-import {
-  TEACHER_CONTENT_PAGE_SIZE,
-  loadTeacherContentCategories,
-  loadTeacherSessionsPage,
-} from "@/lib/teacher-content";
+import { faNumber } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "جلسات و جزوه‌ها" };
 
-const chipClass =
-  "rounded-full border px-3 py-1 text-xs font-semibold transition-colors whitespace-nowrap";
-
 /**
- * آپدیت ۱۹ — نمای یکپارچه جلسات و جزوه‌های مدرس
+ * جلسات و جزوه‌های مدرس — گروه‌محور
  *
- * - صفحه‌بندی سمت سرور: تعداد کل با `count` و فقط ۱۰ مورد همان صفحه با
- *   `skip/take`؛ جزوه‌های هر جلسه فقط برای تفکیک نوع شمارش می‌شوند.
- * - دسته‌بندی: هر جلسه/جزوه می‌تواند دسته داشته باشد؛ فیلتر دسته از آدرس
- *   می‌آید و در لینک صفحه‌بندی حفظ می‌شود (بدون فیلتر سمت کلاینت).
+ * - ابتدا فقط گروه‌های تخصیص‌یافته به همین مدرس، دسته‌بندی‌شده بر اساس دوره
+ *   نمایش داده می‌شوند؛ نام دوره، کد گروه، تعداد جلسات و تعداد جزوه‌ها.
+ * - انتخاب گروه در آدرس (`?group=`) می‌ماند؛ Refresh همان گروه را حفظ می‌کند.
+ * - گروه غیرمجاز یا متعلق به مدرس دیگر با URL مستقیم → 404.
+ * - جلسات و جزوه‌ها فقط پس از انتخاب گروه و حداکثر ۶ مورد در بار اول خوانده
+ *   می‌شوند؛ ادامه با Cursor و «بارگذاری بیشتر» می‌آید.
  */
 export default async function TeacherAllSessionsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string; category?: string }>;
+  searchParams: Promise<{ group?: string | string[] }>;
 }) {
   const teacher = await requireTeacher();
-  const params = await searchParams;
-  const category = normalizeContentCategory(params.category);
+  const query = await searchParams;
+  const rawGroup = Array.isArray(query.group) ? query.group[0] : query.group;
+  const requestedGroupId = rawGroup ? parsePositiveInt(rawGroup) : null;
+  // مقدار نامعتبر گروه در آدرس پذیرفته نیست.
+  if (rawGroup && requestedGroupId === null) notFound();
 
-  const [result, categories] = await Promise.all([
-    loadTeacherSessionsPage({
-      teacherId: teacher.id,
-      page: parseServerPage(params.page),
-      category,
-    }),
-    loadTeacherContentCategories({ teacherId: teacher.id }),
-  ]);
+  const sections = await loadTeacherContentGroups(teacher.id);
+  const allGroups = sections.flatMap((section) => section.groups);
+  const selectedGroup = requestedGroupId
+    ? allGroups.find((group) => group.id === requestedGroupId) ?? null
+    : null;
+  // گروه دوره دیگر یا گروه تخصیص‌یافته به مدرس دیگر → 404.
+  if (requestedGroupId && !selectedGroup) notFound();
+
+  const selectedCourseId = selectedGroup?.courseId ?? null;
+  const [sessionsInitial, handoutsInitial] =
+    selectedGroup && selectedCourseId
+      ? await Promise.all([
+          loadGroupSessionsInitial({
+            courseId: selectedCourseId,
+            groupId: selectedGroup.id,
+          }),
+          loadGroupHandoutsInitial({
+            courseId: selectedCourseId,
+            groupId: selectedGroup.id,
+          }),
+        ])
+      : [null, null];
+
+  const totalSessions = allGroups.reduce(
+    (sum, group) => sum + group.sessionCount,
+    0
+  );
+  const totalHandouts = allGroups.reduce(
+    (sum, group) => sum + (group.materialCount ?? 0),
+    0
+  );
+  const maxMb = Math.floor(getMaxUploadBytes() / (1024 * 1024));
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-extrabold text-slate-900">جلسات و جزوه‌ها</h1>
-          <p className="text-sm text-slate-500">
-            نمای یکپارچه جلسات همه دوره‌های شما و دسترسی سریع به مدیریت محتوای هر جلسه
-            {result.total > 0 ? ` (${faNumber(result.total)} جلسه)` : ""}
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 space-y-1">
+          <h1 className="text-2xl font-extrabold text-foreground">
+            جلسات و جزوه‌ها
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            گروه‌های تخصیص‌یافته به شما؛ ابتدا گروه را انتخاب کنید تا جلسات و
+            جزوه‌های همان گروه را مدیریت کنید.
           </p>
         </div>
-        <Button asChild variant="outline" size="sm">
-          <Link href="/teacher/courses">
-            <PlusCircle />
-            دوره‌های من
-          </Link>
-        </Button>
+        <div className="flex flex-wrap gap-2 text-xs font-bold">
+          <span className="rounded-full bg-violet-50 px-3 py-1 text-violet-700">
+            {faNumber(allGroups.length)} گروه
+          </span>
+          <span className="rounded-full bg-slate-100 px-3 py-1 text-slate-600">
+            {faNumber(totalSessions)} جلسه
+          </span>
+          <span className="rounded-full bg-blue-50 px-3 py-1 text-blue-700">
+            {faNumber(totalHandouts)} جزوه
+          </span>
+        </div>
       </header>
 
-      {categories.length > 0 ? (
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="flex items-center gap-1 text-xs font-bold text-slate-500">
-            <Tag className="size-3.5" />
-            دسته‌بندی:
-          </span>
-          <Link
-            href="/teacher/sessions"
-            className={cn(
-              chipClass,
-              category
-                ? "border-border bg-card text-slate-600 hover:border-violet-300 hover:text-violet-600"
-                : "border-transparent bg-violet-600 text-white"
-            )}
-          >
-            همه
-          </Link>
-          {categories.map((item) => (
-            <Link
-              key={item}
-              href={`/teacher/sessions?category=${encodeURIComponent(item)}`}
-              className={cn(
-                chipClass,
-                category === item
-                  ? "border-transparent bg-violet-600 text-white"
-                  : "border-border bg-card text-slate-600 hover:border-violet-300 hover:text-violet-600"
-              )}
-            >
-              {item}
-            </Link>
-          ))}
-        </div>
-      ) : null}
-
-      {result.total === 0 ? (
+      {allGroups.length === 0 ? (
         <EmptyState
-          icon={ListOrdered}
-          title={
-            category
-              ? `در دسته‌بندی «${category}» جلسه‌ای نیست`
-              : "هنوز جلسه‌ای برای دوره‌های شما ثبت نشده است"
-          }
-          description={
-            category
-              ? "دسته دیگری را انتخاب کنید یا برای دیدن همه محتوا فیلتر را بردارید."
-              : "از صفحه دوره‌های خود، جلسه جدید بسازید و جزوه‌ها و ویدیوهای آن را بارگذاری کنید."
-          }
+          icon={Layers}
+          title="هنوز گروهی به شما تخصیص داده نشده است"
+          description="برای مشاهده جلسات و جزوه‌ها، مدیر باید دست‌کم یک گروه از دوره را به شما تخصیص دهد."
           action={
             <Button asChild variant="gradient" size="sm">
-              <Link href={category ? "/teacher/sessions" : "/teacher/courses"}>
-                {category ? "نمایش همه جلسات" : "رفتن به دوره‌های من"}
-              </Link>
+              <Link href="/teacher/courses">دوره‌های من</Link>
             </Button>
           }
         />
       ) : (
-        <div className="space-y-3">
-          <div className="space-y-2.5">
-            {result.items.map((session) => (
-              <Link
-                key={session.id}
-                href={`/teacher/courses/${session.courseId}/sessions/${session.id}`}
-                className="group flex min-w-0 items-center gap-4 rounded-xl border border-border bg-card p-4 shadow-soft transition-all hover:-translate-y-0.5 hover:border-violet-200 hover:shadow-soft-lg"
-              >
-                <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-violet-50 text-base font-extrabold text-violet-600 transition-colors group-hover:bg-brand-gradient group-hover:text-white">
-                  {faNumber(session.sortOrder + 1)}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="truncate font-bold text-slate-800">{session.title}</h3>
-                    <span className="truncate rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
-                      {session.courseTitle}
-                    </span>
-                    {session.category ? (
-                      <span className="truncate rounded-full bg-violet-50 px-2 py-0.5 text-[11px] font-semibold text-violet-700">
-                        {contentCategoryLabel(session.category)}
-                      </span>
-                    ) : null}
-                  </div>
-                  <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-slate-400">
-                    <span className="flex items-center gap-1">
-                      <FolderOpen className="size-3.5" />
-                      {faNumber(session.materialCount)} محتوای آموزشی
-                    </span>
-                    <span className="flex items-center gap-1">
-                      <FileText className="size-3.5" />
-                      {faNumber(session.fileCount)} جزوه
-                    </span>
-                    <span className="flex items-center gap-1">
-                      <Video className="size-3.5" />
-                      {faNumber(session.videoCount)} ویدیو
-                    </span>
-                  </div>
-                </div>
-                <ChevronLeft className="size-5 shrink-0 text-slate-300 transition-all group-hover:-translate-x-1 group-hover:text-violet-500" />
-              </Link>
-            ))}
-          </div>
-
-          {result.totalPages > 1 ? (
-            <div className="rounded-xl border border-border bg-card">
-              <ServerPagination
-                basePath="/teacher/sessions"
-                params={{ category: category ?? undefined }}
-                page={result.page}
-                totalPages={result.totalPages}
-                total={result.total}
-                pageSize={TEACHER_CONTENT_PAGE_SIZE}
-                itemLabel="جلسه"
-                ariaLabel="صفحه‌بندی جلسات و جزوه‌ها"
-              />
-            </div>
-          ) : null}
-        </div>
+        <TeacherContentWorkspace
+          sections={sections}
+          selectedGroup={selectedGroup}
+          sessionsInitial={sessionsInitial}
+          handoutsInitial={handoutsInitial}
+          maxMb={maxMb}
+        />
       )}
-
-      <p className="flex items-center gap-2 text-xs leading-relaxed text-slate-400">
-        <Tag className="size-3.5" />
-        دسته‌بندی هر جلسه و جزوه را می‌توانید هنگام ایجاد یا ویرایش آن تعیین کنید.
-      </p>
     </div>
   );
 }

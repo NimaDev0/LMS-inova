@@ -10,6 +10,8 @@ import {
   Trash2,
   FileText,
   ExternalLink,
+  Download,
+  Eye,
   Loader2,
 } from "lucide-react";
 import {
@@ -39,6 +41,7 @@ export interface MaterialItem {
   originalFileName: string | null;
   externalUrl: string | null;
   fileSize: number | null;
+  mimeType?: string | null;
   createdAt: string;
 }
 
@@ -47,9 +50,12 @@ export interface MaterialItem {
 export function MaterialUploadForm({
   sessionId,
   maxMb,
+  onUploaded,
 }: {
   sessionId: number;
   maxMb: number;
+  /** پس از بارگذاری موفق (اختیاری) — مثلاً برای بستن پنجره */
+  onUploaded?: () => void;
 }) {
   const router = useRouter();
   const fileRef = React.useRef<HTMLInputElement>(null);
@@ -96,6 +102,7 @@ export function MaterialUploadForm({
       setDone(true);
       setTimeout(() => setDone(false), 2500);
       router.refresh();
+      onUploaded?.();
     } catch (err) {
       setError(err instanceof Error ? err.message : "خطای غیرمنتظره در بارگذاری");
     } finally {
@@ -195,15 +202,29 @@ export function MaterialUploadForm({
 
 // ---------- فرم افزودن لینک ویدیو ----------
 
-export function VideoLinkForm({ sessionId }: { sessionId: number }) {
+export function VideoLinkForm({
+  sessionId,
+  onSuccess,
+}: {
+  sessionId: number;
+  /** پس از ثبت موفق (اختیاری) — مثلاً برای بستن پنجره */
+  onSuccess?: () => void;
+}) {
   const router = useRouter();
+  const onSuccessRef = React.useRef(onSuccess);
+  React.useEffect(() => {
+    onSuccessRef.current = onSuccess;
+  });
   const [state, formAction, pending] = useActionState<ActionState | null, FormData>(
     addVideoLinkAction,
     null
   );
 
   React.useEffect(() => {
-    if (state?.success) router.refresh();
+    if (state?.success) {
+      router.refresh();
+      onSuccessRef.current?.();
+    }
   }, [state, router]);
 
   return (
@@ -341,10 +362,20 @@ export function EditMaterialDialog({
 
 // ---------- کارت محتوا ----------
 
-export function MaterialCard({ material }: { material: MaterialItem }) {
+export function MaterialCard({
+  material,
+  sessionTitle,
+}: {
+  material: MaterialItem;
+  /** در نمای گروه‌محور، عنوان جلسه صاحب این جزوه نمایش داده می‌شود */
+  sessionTitle?: string;
+}) {
   const isVideo = material.type === "VIDEO_LINK";
+  const viewable =
+    !isVideo &&
+    (material.mimeType?.startsWith("image/") || material.mimeType === "application/pdf");
   return (
-    <div className="group flex items-center gap-4 rounded-xl border border-border bg-card p-4 shadow-soft transition-all hover:border-violet-200">
+    <div className="group flex flex-wrap items-center gap-4 rounded-xl border border-border bg-card p-4 shadow-soft transition-all hover:border-violet-200">
       <span
         className={`flex size-11 shrink-0 items-center justify-center rounded-xl ${
           isVideo ? "bg-blue-50 text-blue-600" : "bg-violet-50 text-violet-600"
@@ -353,10 +384,15 @@ export function MaterialCard({ material }: { material: MaterialItem }) {
         {isVideo ? <Video className="size-5" /> : <FileText className="size-5" />}
       </span>
 
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 basis-40 sm:basis-auto">
         <div className="flex flex-wrap items-center gap-2">
           <h4 className="truncate font-bold text-slate-800">{material.title}</h4>
           <MaterialTypeBadge type={material.type} />
+          {sessionTitle ? (
+            <span className="truncate rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700">
+              {sessionTitle}
+            </span>
+          ) : null}
           {material.category ? (
             <span className="truncate rounded-full bg-violet-50 px-2 py-0.5 text-[11px] font-semibold text-violet-700">
               {material.category}
@@ -377,14 +413,33 @@ export function MaterialCard({ material }: { material: MaterialItem }) {
         </div>
       </div>
 
-      <div className="flex items-center gap-1">
+      <div className="ms-auto flex items-center gap-1">
         {isVideo ? (
           <Button asChild variant="ghost" size="iconSm" title="باز کردن لینک">
             <a href={material.externalUrl ?? "#"} target="_blank" rel="noopener noreferrer">
               <ExternalLink />
             </a>
           </Button>
-        ) : null}
+        ) : (
+          <>
+            {viewable ? (
+              <Button asChild variant="ghost" size="iconSm" title="مشاهده فایل">
+                <a
+                  href={`/api/files/${material.id}?mode=inline`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <Eye />
+                </a>
+              </Button>
+            ) : null}
+            <Button asChild variant="ghost" size="iconSm" title="دریافت فایل">
+              <a href={`/api/files/${material.id}`}>
+                <Download />
+              </a>
+            </Button>
+          </>
+        )}
         <EditMaterialDialog
           material={material}
           trigger={

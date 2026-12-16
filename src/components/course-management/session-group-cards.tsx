@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ChevronLeft, ListOrdered, Loader2 } from "lucide-react";
+import { ChevronLeft, FileText, ListOrdered, Loader2 } from "lucide-react";
 import type { SessionGroupRow } from "@/lib/group-sessions-types";
 import { cn, faNumber } from "@/lib/utils";
 
@@ -86,6 +86,11 @@ export function SessionGroupCards({
                   <p className="mt-0.5 truncate text-[11px] font-semibold text-muted-foreground">
                     کد گروه: {group.code}
                   </p>
+                  {group.courseTitle ? (
+                    <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
+                      {group.courseTitle}
+                    </p>
+                  ) : null}
                 </div>
               </div>
               {!group.isActive ? (
@@ -95,10 +100,18 @@ export function SessionGroupCards({
               ) : null}
             </div>
 
-            <div className="flex items-center justify-between gap-2 border-t border-border/70 pt-2 text-xs font-semibold text-muted-foreground">
-              <span className="flex items-center gap-1.5">
-                <ListOrdered className="size-3.5 text-primary" aria-hidden="true" />
-                {faNumber(group.sessionCount)} جلسه
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-2 text-xs font-semibold text-muted-foreground">
+              <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <span className="flex items-center gap-1.5">
+                  <ListOrdered className="size-3.5 text-primary" aria-hidden="true" />
+                  {faNumber(group.sessionCount)} جلسه
+                </span>
+                {typeof group.materialCount === "number" ? (
+                  <span className="flex items-center gap-1.5">
+                    <FileText className="size-3.5 text-blue-500" aria-hidden="true" />
+                    {faNumber(group.materialCount)} جزوه
+                  </span>
+                ) : null}
               </span>
               <span className="flex items-center gap-1 text-primary">
                 {pending ? (
