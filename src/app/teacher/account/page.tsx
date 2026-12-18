@@ -7,7 +7,7 @@ import { ActiveBadge } from "@/components/shared/status-badges";
 import { formatJalaliDate } from "@/lib/utils";
 import { ROLE_LABELS } from "@/lib/validation";
 import { avatarSrc } from "@/lib/avatar";
-import { AvatarManager } from "@/components/account/avatar-manager";
+import { ProfileImageUploader } from "@/components/account/profile-image-uploader";
 import { ChangePasswordForm } from "@/components/account/change-password-form";
 
 export const dynamic = "force-dynamic";
@@ -48,7 +48,7 @@ export default async function TeacherAccountPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <AvatarManager
+          <ProfileImageUploader
             userId={current.id}
             fullName={teacher.fullName}
             avatarUrl={avatarSrc(current.id, teacher.avatarKey)}

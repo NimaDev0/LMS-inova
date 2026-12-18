@@ -48,7 +48,7 @@ const DialogContent = React.forwardRef<
       )}
       {...props}
     >
-      <div className="dialog-scroll flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-4 py-5 sm:px-6 sm:py-6">
+      <div className="dialog-scroll flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-4 sm:px-6">
         {children}
       </div>
       <DialogPrimitive.Close className="absolute inset-e-3 top-3 z-20 rounded-md bg-card/80 p-1 text-slate-400 backdrop-blur transition-colors hover:bg-secondary hover:text-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 sm:inset-e-4 sm:top-4">

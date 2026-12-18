@@ -57,8 +57,16 @@ export async function POST(request: Request) {
 
   revalidatePath(`/admin/courses/${courseId}`);
   revalidatePath("/admin/courses");
+  revalidatePath("/admin");
+  revalidatePath("/teacher");
+  revalidatePath("/teacher/courses");
+  revalidatePath(`/teacher/courses/${courseId}`);
   revalidatePath("/dashboard");
   revalidatePath("/dashboard/courses");
 
-  return Response.json({ ok: true, url: `/api/covers/${courseId}` }, { status: 201 });
+  const version = encodeURIComponent(key.slice(-12));
+  return Response.json(
+    { ok: true, url: `/api/covers/${courseId}?v=${version}` },
+    { status: 201 }
+  );
 }

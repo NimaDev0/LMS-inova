@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { BookOpen, ChevronLeft, Layers, Loader2, Pencil, Search, Trash2, Users } from "lucide-react";
 import { Card } from "@/components/ui/card";
+import { CourseCover } from "@/components/course/course-cover";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/inputs";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -150,50 +151,57 @@ export function AdminCoursesGrid({ initial }: { initial: CourseChunk<CourseListR
           />
         )
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {rows.map((course) => (
             <Card
               key={course.id}
-              className="group flex flex-col overflow-hidden transition-all hover:-translate-y-0.5 hover:shadow-soft-lg"
+              className="group flex min-w-0 flex-col overflow-hidden rounded-2xl transition-all duration-200 hover:-translate-y-0.5 hover:shadow-soft-lg"
             >
-              {/* هدر کارت */}
-              <div className="relative flex h-28 items-center justify-center overflow-hidden bg-brand-gradient">
-                <div className="absolute inset-0 bg-dots" aria-hidden="true" />
-                <BookOpen className="size-9 text-white/80" />
+              {/* هدر کارت — کاور مشترک 16:9 */}
+              <CourseCover
+                courseId={course.id}
+                coverImage={course.coverImage}
+                alt={`کاور دوره ${course.title}`}
+              >
                 {!course.isActive ? (
-                  <span className="absolute start-3 top-3 rounded-full bg-white/20 px-2.5 py-0.5 text-[11px] font-bold text-white backdrop-blur">
+                  <span className="absolute start-3 top-3 rounded-full bg-black/40 px-2.5 py-0.5 text-[11px] font-bold text-white backdrop-blur">
                     غیرفعال
                   </span>
                 ) : null}
-              </div>
-
-              <div className="flex flex-1 flex-col gap-3 p-5">
-                <div className="flex items-start justify-between gap-2">
-                  <h2 className="text-base font-bold leading-snug text-slate-900">
-                    {course.title}
-                  </h2>
-                  <ActiveBadge isActive={course.isActive} />
-                </div>
                 {course.groupCodes.length > 0 ? (
-                  <div className="flex flex-wrap gap-1">
+                  <div className="absolute bottom-3 end-3 flex max-w-[75%] flex-wrap justify-end gap-1">
                     {course.groupCodes.map((code) => (
                       <span
                         key={code}
-                        className="rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700"
+                        className="rounded-full bg-black/35 px-2 py-0.5 text-[10px] font-bold text-white backdrop-blur"
                       >
                         گروه {code}
                       </span>
                     ))}
                   </div>
                 ) : null}
+              </CourseCover>
+
+              <div className="flex flex-1 flex-col gap-3 p-4 sm:p-5">
+                <div className="flex items-start justify-between gap-2">
+                  <h2
+                    className="line-clamp-2 min-h-[2.75rem] min-w-0 break-words text-base font-bold leading-snug text-slate-900"
+                    title={course.title}
+                  >
+                    {course.title}
+                  </h2>
+                  <ActiveBadge isActive={course.isActive} />
+                </div>
 
                 {course.description ? (
-                  <p className="text-sm leading-relaxed text-slate-500">
-                    {excerpt(course.description, 110)}
+                  <p className="line-clamp-2 min-h-[2.5rem] break-words text-sm leading-relaxed text-slate-500">
+                    {excerpt(course.description, 140)}
                   </p>
-                ) : null}
+                ) : (
+                  <p className="min-h-[2.5rem] text-sm text-slate-500">بدون توضیح</p>
+                )}
 
-                <div className="mt-auto flex items-center gap-4 text-xs font-semibold text-slate-500">
+                <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs font-semibold text-slate-500">
                   <span className="flex items-center gap-1.5">
                     <Layers className="size-4 text-violet-500" />
                     {faNumber(course.sessionCount)} جلسه
@@ -204,7 +212,7 @@ export function AdminCoursesGrid({ initial }: { initial: CourseChunk<CourseListR
                   </span>
                 </div>
 
-                <div className="flex items-center justify-between gap-1 border-t border-border pt-3">
+                <div className="flex flex-wrap items-center justify-between gap-1 border-t border-border pt-3">
                   <Button asChild variant="outline" size="sm">
                     <Link href={`/admin/courses/${course.id}`}>
                       مدیریت دوره

@@ -41,6 +41,7 @@ function courseSelect(teacherId?: number) {
     id: true,
     title: true,
     description: true,
+    coverImage: true,
     isActive: true,
     groups: {
       where: teacherId ? { teacherCourses: { some: { teacherId } } } : {},
@@ -62,6 +63,7 @@ type CourseSelectResult = {
   id: number;
   title: string;
   description: string;
+  coverImage: string | null;
   isActive: boolean;
   groups: { code: string }[];
   _count: { sessions: number; enrollments: number };
@@ -72,6 +74,7 @@ function toCourseRow(course: CourseSelectResult): CourseListRow {
     id: course.id,
     title: course.title,
     description: course.description,
+    coverImage: course.coverImage,
     isActive: course.isActive,
     sessionCount: course._count.sessions,
     enrollmentCount: course._count.enrollments,

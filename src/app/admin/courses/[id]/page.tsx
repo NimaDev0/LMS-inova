@@ -121,7 +121,7 @@ export default async function AdminCourseDetailPage({
         </div>
       </header>
 
-      <div className="grid gap-5 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         {/* ستون تنظیمات */}
         <div className="space-y-5">
           <Card>
@@ -149,12 +149,14 @@ export default async function AdminCourseDetailPage({
                 <BookOpen className="size-4 text-violet-500" />
                 تصویر کاور
               </CardTitle>
-              <CardDescription>تصویر نمایش‌داده‌شده در کارت دوره برای هنرجو</CardDescription>
+              <CardDescription>
+                تصویر مشترک کارت دوره در هر سه پنل ادمین، مدرس و هنرجو
+              </CardDescription>
             </CardHeader>
             <CardContent>
               <CoverManager
                 courseId={course.id}
-                coverUrl={course.coverImage ? `/api/covers/${course.id}` : null}
+                coverImage={course.coverImage}
                 onDelete={removeCourseCoverAction.bind(null, course.id)}
               />
             </CardContent>

@@ -96,7 +96,12 @@ export async function removeCourseCoverAction(id: number): Promise<ActionState> 
   }
 
   revalidatePath(`/admin/courses/${id}`);
+  revalidatePath("/admin/courses");
+  revalidatePath("/teacher");
+  revalidatePath("/teacher/courses");
+  revalidatePath(`/teacher/courses/${id}`);
   revalidatePath("/dashboard");
+  revalidatePath("/dashboard/courses");
   return { success: "تصویر کاور حذف شد." };
 }
 

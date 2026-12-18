@@ -5,7 +5,7 @@ import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/guards";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { AvatarManager } from "@/components/account/avatar-manager";
+import { ProfileImageUploader } from "@/components/account/profile-image-uploader";
 import { ChangePasswordForm } from "@/components/account/change-password-form";
 import { avatarSrc } from "@/lib/avatar";
 import { AdminProfileForm } from "./profile-form";
@@ -55,7 +55,7 @@ export default async function AdminAccountPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <AvatarManager
+          <ProfileImageUploader
             userId={admin.id}
             fullName={admin.fullName}
             avatarUrl={avatarSrc(admin.id, admin.avatarKey)}

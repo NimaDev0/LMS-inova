@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" role="img" aria-label="کاور پیش‌فرض دوره‌های اینوا">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7657f6"/>
+      <stop offset="0.55" stop-color="#6a5ff2"/>
+      <stop offset="1" stop-color="#4d8dff"/>
+    </linearGradient>
+    <radialGradient id="glow1" cx="0.15" cy="0.1" r="0.7">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow2" cx="0.9" cy="0.95" r="0.65">
+      <stop offset="0" stop-color="#a99aff" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#a99aff" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dots" width="36" height="36" patternUnits="userSpaceOnUse">
+      <circle cx="4" cy="4" r="2" fill="#ffffff" fill-opacity="0.16"/>
+    </pattern>
+  </defs>
+
+  <rect width="1280" height="720" fill="url(#bg)"/>
+  <rect width="1280" height="720" fill="url(#dots)"/>
+  <rect width="1280" height="720" fill="url(#glow1)"/>
+  <rect width="1280" height="720" fill="url(#glow2)"/>
+
+  <circle cx="1090" cy="120" r="190" fill="#ffffff" fill-opacity="0.07"/>
+  <circle cx="1090" cy="120" r="120" fill="#ffffff" fill-opacity="0.07"/>
+  <circle cx="150" cy="640" r="220" fill="#ffffff" fill-opacity="0.06"/>
+
+  <g transform="translate(640 300)">
+    <rect x="-86" y="-86" width="172" height="172" rx="44" fill="#ffffff" fill-opacity="0.16" stroke="#ffffff" stroke-opacity="0.35" stroke-width="3"/>
+    <path d="M-46 -22 C-30 -34 -14 -34 0 -22 C14 -34 30 -34 46 -22 L46 38 C30 26 14 26 0 38 C-14 26 -30 26 -46 38 Z" fill="#ffffff" fill-opacity="0.95"/>
+    <path d="M0 -22 L0 38" stroke="#6a5ff2" stroke-width="6" stroke-linecap="round"/>
+    <path d="M54 -58 L60 -42 L76 -36 L60 -30 L54 -14 L48 -30 L32 -36 L48 -42 Z" fill="#ffe9a8"/>
+  </g>
+
+  <text x="640" y="512" text-anchor="middle" fill="#ffffff" font-family="Tahoma, Arial, sans-serif" font-size="68" font-weight="700" letter-spacing="10">INOVA</text>
+  <text x="640" y="572" text-anchor="middle" fill="#ffffff" fill-opacity="0.88" font-family="Tahoma, Arial, sans-serif" font-size="32" font-weight="600">مرکز هوش مصنوعی اینوا</text>
+</svg>

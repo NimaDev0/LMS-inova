@@ -6,6 +6,7 @@ import { BookOpen, ChevronLeft, Layers, Users } from "lucide-react";
 import { ActiveBadge } from "@/components/shared/status-badges";
 import { EmptyState } from "@/components/shared/empty-state";
 import { LoadMoreButton } from "@/components/shared/load-more-button";
+import { CourseCover } from "@/components/course/course-cover";
 import { loadMoreTeacherCoursesAction } from "@/actions/course-listing";
 import type { CourseChunk, CourseListRow } from "@/lib/course-listing-types";
 import { excerpt, faNumber } from "@/lib/utils";
@@ -15,6 +16,7 @@ import { excerpt, faNumber } from "@/lib/utils";
  *
  * بار اول ۶ دوره و هر کلیک ۶ دوره بعدی؛ فقط دوره‌های تخصیص‌یافته به همین مدرس
  * (فیلتر در لودر سمت سرور اعمال می‌شود، نه در کلاینت).
+ * کارت‌ها با کاور مشترک 16:9 و چیدمان ریسپانسیو نمایش داده می‌شوند.
  */
 export function TeacherCoursesList({ initial }: { initial: CourseChunk<CourseListRow> }) {
   const [rows, setRows] = React.useState<CourseListRow[]>(initial.rows);
@@ -60,42 +62,53 @@ export function TeacherCoursesList({ initial }: { initial: CourseChunk<CourseLis
   }
 
   return (
-    <div className="space-y-3">
-      <ul className="space-y-3">
+    <div className="space-y-4">
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {rows.map((course) => (
-          <li key={course.id}>
-            <Link
-              href={`/teacher/courses/${course.id}`}
-              className="group flex min-w-0 flex-col gap-3 rounded-xl border border-border bg-card p-4 shadow-soft transition-all hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-soft-lg sm:flex-row sm:items-center sm:gap-4 sm:p-5"
+          <Link
+            key={course.id}
+            href={`/teacher/courses/${course.id}`}
+            className="group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-soft transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-soft-lg"
+          >
+            <CourseCover
+              courseId={course.id}
+              coverImage={course.coverImage}
+              alt={`کاور دوره ${course.title}`}
             >
-              <div className="flex min-w-0 flex-1 items-start gap-3 sm:items-center sm:gap-4">
-                <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand-gradient text-white sm:size-12">
-                  <BookOpen className="size-5 sm:size-6" aria-hidden="true" />
+              {course.groupCodes.length > 0 ? (
+                <div className="absolute bottom-3 end-3 flex max-w-[75%] flex-wrap justify-end gap-1">
+                  {course.groupCodes.map((code) => (
+                    <span
+                      key={code}
+                      className="rounded-full bg-black/35 px-2 py-0.5 text-[10px] font-bold text-white backdrop-blur"
+                    >
+                      گروه {code}
+                    </span>
+                  ))}
                 </div>
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="min-w-0 break-words text-[15px] font-bold leading-snug text-foreground sm:text-base">
-                      {course.title}
-                    </h2>
-                    {course.groupCodes.map((code) => (
-                      <span
-                        key={code}
-                        className="rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700"
-                      >
-                        {code}
-                      </span>
-                    ))}
-                    <ActiveBadge isActive={course.isActive} />
-                  </div>
-                  {course.description ? (
-                    <p className="mt-1 line-clamp-3 break-words text-[13px] leading-relaxed text-muted-foreground sm:line-clamp-2 sm:text-sm">
-                      {excerpt(course.description, 180)}
-                    </p>
-                  ) : null}
-                </div>
+              ) : null}
+            </CourseCover>
+
+            <div className="flex flex-1 flex-col gap-3 p-4 sm:p-5">
+              <div className="flex items-start justify-between gap-2">
+                <h2
+                  className="line-clamp-2 min-h-[2rem] min-w-0 break-words text-base font-bold leading-snug text-foreground"
+                  title={course.title}
+                >
+                  {course.title}
+                </h2>
+                <ActiveBadge isActive={course.isActive} />
               </div>
 
-              <div className="flex items-center justify-between gap-3 border-t border-border/70 pt-3 sm:shrink-0 sm:border-0 sm:pt-0">
+              {course.description ? (
+                <p className="line-clamp-2 min-h-[2.5rem] break-words text-sm leading-relaxed text-muted-foreground">
+                  {excerpt(course.description, 140)}
+                </p>
+              ) : (
+                <p className="min-h-[2.5rem] text-sm text-muted-foreground">بدون توضیح</p>
+              )}
+
+              <div className="mt-auto flex items-center justify-between gap-3 border-t border-border/70 pt-3">
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs font-semibold text-muted-foreground">
                   <span className="flex items-center gap-1.5">
                     <Layers className="size-4 text-primary" aria-hidden="true" />
@@ -111,10 +124,10 @@ export function TeacherCoursesList({ initial }: { initial: CourseChunk<CourseLis
                   aria-hidden="true"
                 />
               </div>
-            </Link>
-          </li>
+            </div>
+          </Link>
         ))}
-      </ul>
+      </div>
 
       {nextOffset !== null ? (
         <LoadMoreButton

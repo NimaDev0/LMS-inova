@@ -9,7 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ActiveBadge } from "@/components/shared/status-badges";
-import { AvatarManager } from "@/components/account/avatar-manager";
+import { ProfileImageUploader } from "@/components/account/profile-image-uploader";
 import { formatJalaliDate } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -63,7 +63,7 @@ export default async function AccountPage() {
           </div>
         </CardHeader>
         <CardContent>
-          <AvatarManager userId={user.id} fullName={user.fullName} avatarUrl={url} />
+          <ProfileImageUploader userId={user.id} fullName={user.fullName} avatarUrl={url} />
         </CardContent>
       </Card>
 

@@ -8,7 +8,7 @@ export const runtime = "nodejs";
 /**
  * نمایش تصویر کاور دوره
  * GET /api/covers/[courseId]
- * دسترسی: مدیر یا هنرجوی دارای ثبت‌نام در دوره
+ * دسترسی: مدیر، مدرس تخصیص‌یافته به دوره، یا هنرجوی دارای ثبت‌نام در دوره
  */
 export async function GET(
   _request: Request,
@@ -32,10 +32,21 @@ export async function GET(
   }
 
   if (user.role !== "ADMIN") {
-    const enrolled = await db.courseEnrollment.findUnique({
-      where: { studentId_courseId: { studentId: user.id, courseId: course.id } },
-    });
-    if (!enrolled) return jsonError("شما به این دوره دسترسی ندارید.", 403);
+    let allowed = false;
+    if (user.role === "TEACHER") {
+      const assigned = await db.teacherCourse.findFirst({
+        where: { teacherId: user.id, courseId: course.id },
+        select: { id: true },
+      });
+      allowed = Boolean(assigned);
+    } else {
+      const enrolled = await db.courseEnrollment.findUnique({
+        where: { studentId_courseId: { studentId: user.id, courseId: course.id } },
+        select: { id: true },
+      });
+      allowed = Boolean(enrolled);
+    }
+    if (!allowed) return jsonError("شما به این دوره دسترسی ندارید.", 403);
   }
 
   const data = await getStorage().get(course.coverImage);

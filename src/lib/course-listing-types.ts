@@ -22,6 +22,8 @@ export interface CourseListRow {
   id: number;
   title: string;
   description: string;
+  /** کلید ذخیره‌سازی کاور مشترک دوره (برای نمایش در کارت هر سه پنل) */
+  coverImage: string | null;
   isActive: boolean;
   sessionCount: number;
   enrollmentCount: number;
