@@ -9,6 +9,7 @@ import {
 import { getStorage, buildSubmissionKey } from "@/lib/storage";
 import { validateUpload, sniffMatchesExtension } from "@/lib/files";
 import { notifyMany, NOTIFICATION_TYPES } from "@/lib/notifications";
+import { resolveSubmissionRecipientTeacherIds } from "@/lib/assignment-notifications";
 import { writeAudit } from "@/lib/audit";
 import {
   submissionNoteSchema,
@@ -50,6 +51,7 @@ export async function POST(request: Request) {
       id: true,
       title: true,
       courseId: true,
+      groupId: true,
       isActive: true,
       isArchived: true,
       publishedAt: true,
@@ -179,13 +181,14 @@ export async function POST(request: Request) {
       return targetId;
     });
 
-    // اعلان به مدرس‌های دوره
-    const teachers = await db.teacherCourse.findMany({
-      where: { courseId: assignment.courseId },
-      select: { teacherId: true },
+    // اعلان فقط به مدرس(های) مجاز همان گروه تکلیف و هنرجو (گروه از دیتابیس)
+    const teacherIds = await resolveSubmissionRecipientTeacherIds({
+      courseId: assignment.courseId,
+      assignmentGroupId: assignment.groupId,
+      studentId: user.id,
     });
     await notifyMany(
-      teachers.map((t) => t.teacherId),
+      teacherIds,
       {
         type: submission
           ? NOTIFICATION_TYPES.SUBMISSION_RESUBMITTED
