@@ -45,7 +45,7 @@ export default async function LoginPage() {
 
           <div className="relative flex items-center gap-2 text-xs font-medium text-violet-100/80">
             <span className="inline-block size-1.5 animate-pulse rounded-full bg-emerald-300" />
-            نسخه ۱٫۰ — اجرای محلی
+            نسخه ۲٫۰ — اجرای محلی
           </div>
         </section>
 
