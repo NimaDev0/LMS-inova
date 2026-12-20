@@ -14,6 +14,8 @@ import {
 import { db } from "@/lib/db";
 import { requireStudent } from "@/lib/guards";
 import { EmptyState } from "@/components/shared/empty-state";
+import { SessionMaterialCard } from "@/components/shared/session-material-card";
+import { Button } from "@/components/ui/button";
 import { formatFileSize, formatJalaliDate } from "@/lib/utils";
 import { EXTENSION_LABELS, getFileExtension } from "@/lib/validation";
 
@@ -108,66 +110,61 @@ export default async function StudentSessionPage({
           icon={FolderOpen}
           title="هنوز محتوایی برای این جلسه منتشر نشده است"
           description="جزوه‌ها و ویدیوهای این جلسه به‌زودی در دسترس قرار می‌گیرند."
+          className="min-h-56"
         />
       ) : (
-        <div className="grid gap-8 lg:grid-cols-2">
+        <div className="grid min-w-0 gap-6 xl:grid-cols-2">
           {/* فایل‌های آموزشی */}
           {files.length > 0 ? (
-            <section className="space-y-3">
+            <section className="min-w-0 space-y-3">
               <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900">
                 <FileText className="size-5 text-violet-500" />
                 فایل‌های آموزشی
               </h2>
-              <div className="space-y-3">
+              <div className="min-w-0 space-y-3">
                 {files.map((file) => {
                   const ext = getFileExtension(file.originalFileName ?? "");
                   const viewable =
                     file.mimeType?.startsWith("image/") || file.mimeType === "application/pdf";
+                  const actionClass = "h-11 flex-1 basis-28 px-3 text-xs @md:h-10 @md:flex-none";
                   return (
-                    <div
+                    <SessionMaterialCard
                       key={file.id}
-                      className="flex items-center gap-4 rounded-xl border border-border bg-card p-4 shadow-soft transition-all hover:border-violet-200"
-                    >
-                      <span className="flex size-12 shrink-0 flex-col items-center justify-center rounded-xl bg-violet-50 text-violet-600">
-                        <FileText className="size-5" />
-                        <span className="mt-0.5 text-[9px] font-extrabold uppercase">
-                          {ext || "file"}
-                        </span>
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <h3 className="truncate font-bold text-slate-800">{file.title}</h3>
-                        {file.description ? (
-                          <p className="mt-0.5 truncate text-xs text-slate-500">
-                            {file.description}
-                          </p>
-                        ) : null}
-                        <div className="mt-1 flex items-center gap-3 text-[11px] text-slate-400">
+                      kind="file"
+                      title={file.title}
+                      description={file.description}
+                      category={file.category}
+                      extension={ext}
+                      meta={
+                        <>
                           <span>{EXTENSION_LABELS[ext] ?? "فایل"}</span>
                           {file.fileSize ? <span>{formatFileSize(file.fileSize)}</span> : null}
                           <span>{formatJalaliDate(file.createdAt)}</span>
-                        </div>
-                      </div>
-                      <div className="flex shrink-0 flex-col gap-1.5">
-                        {viewable ? (
-                          <a
-                            href={`/api/files/${file.id}?mode=inline`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="flex items-center justify-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-bold text-slate-600 transition-colors hover:bg-secondary/60"
-                          >
-                            <Eye className="size-3.5" />
-                            مشاهده
-                          </a>
-                        ) : null}
-                        <a
-                          href={`/api/files/${file.id}`}
-                          className="flex items-center justify-center gap-1.5 rounded-lg bg-brand-gradient px-3 py-1.5 text-xs font-bold text-white transition-opacity hover:opacity-90"
-                        >
-                          <Download className="size-3.5" />
-                          دانلود
-                        </a>
-                      </div>
-                    </div>
+                        </>
+                      }
+                      actions={
+                        <>
+                          {viewable ? (
+                            <Button asChild variant="outline" className={actionClass}>
+                              <a
+                                href={`/api/files/${file.id}?mode=inline`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                              >
+                                <Eye />
+                                مشاهده
+                              </a>
+                            </Button>
+                          ) : null}
+                          <Button asChild variant="gradient" className={actionClass}>
+                            <a href={`/api/files/${file.id}`}>
+                              <Download />
+                              دانلود
+                            </a>
+                          </Button>
+                        </>
+                      }
+                    />
                   );
                 })}
               </div>
@@ -176,39 +173,41 @@ export default async function StudentSessionPage({
 
           {/* ویدیوهای آموزشی */}
           {videos.length > 0 ? (
-            <section className="space-y-3">
+            <section className="min-w-0 space-y-3">
               <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900">
                 <Video className="size-5 text-blue-500" />
                 ویدیوهای آموزشی
               </h2>
-              <div className="space-y-3">
+              <div className="min-w-0 space-y-3">
                 {videos.map((video) => (
-                  <a
+                  <SessionMaterialCard
                     key={video.id}
-                    href={video.externalUrl ?? "#"}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="group flex items-center gap-4 rounded-xl border border-border bg-card p-4 shadow-soft transition-all hover:border-blue-200 hover:shadow-soft-lg"
-                  >
-                    <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 transition-colors group-hover:bg-blue-600 group-hover:text-white">
-                      <Video className="size-5" />
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <h3 className="truncate font-bold text-slate-800">{video.title}</h3>
-                      {video.description ? (
-                        <p className="mt-0.5 truncate text-xs text-slate-500">
-                          {video.description}
-                        </p>
-                      ) : null}
-                      <p
-                        dir="ltr"
-                        className="mt-1 truncate text-start text-[11px] text-slate-400"
-                      >
+                    kind="video"
+                    title={video.title}
+                    description={video.description}
+                    category={video.category}
+                    meta={
+                      <p dir="ltr" className="min-w-0 max-w-full break-all text-start">
                         {video.externalUrl}
                       </p>
-                    </div>
-                    <ExternalLink className="size-5 shrink-0 text-slate-300 transition-colors group-hover:text-blue-500" />
-                  </a>
+                    }
+                    actions={
+                      <Button
+                        asChild
+                        variant="outline"
+                        className="h-11 flex-1 basis-28 px-3 text-xs @md:h-10 @md:flex-none"
+                      >
+                        <a
+                          href={video.externalUrl ?? "#"}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          <ExternalLink />
+                          مشاهده ویدیو
+                        </a>
+                      </Button>
+                    }
+                  />
                 ))}
               </div>
             </section>
@@ -219,6 +218,7 @@ export default async function StudentSessionPage({
               icon={FileQuestion}
               title="محتوای این جلسه هنوز آماده نیست"
               description="به‌زودی جزوه‌ها و ویدیوها اینجا قرار می‌گیرند."
+              className="min-h-56"
             />
           ) : null}
         </div>
