@@ -41,6 +41,8 @@ export interface StudentCourseListRow {
   /** گروه (ترم) هنرجو در این دوره */
   groupId: number | null;
   groupCode: string | null;
+  /** نام مدرس مسئول گروه هنرجو (حداکثر یک نام)؛ null یعنی مدرسی تخصیص نیافته */
+  teacherName: string | null;
 }
 
 /** یک بازه از فهرست دوره‌ها به‌همراه شماره شروع بعدی */

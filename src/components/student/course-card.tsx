@@ -46,12 +46,12 @@ export function StudentCourseCard({
         >
           {course.title}
         </h3>
-        {course.teacherName ? (
-          <p className="flex items-center gap-1.5 text-[11px] font-semibold text-muted-foreground">
-            <UserRound className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
-            <span className="truncate">مدرس: {course.teacherName}</span>
-          </p>
-        ) : null}
+        <p className="flex items-center gap-1.5 text-[11px] font-semibold text-muted-foreground">
+          <UserRound className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
+          <span className="truncate">
+            {course.teacherName ? `مدرس: ${course.teacherName}` : "مدرسی تخصیص داده نشده"}
+          </span>
+        </p>
         {course.description ? (
           <p className="line-clamp-2 min-h-[2.5rem] break-words text-xs leading-relaxed text-muted-foreground">
             {excerpt(course.description, 120)}

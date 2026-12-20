@@ -33,6 +33,10 @@ import { StudentDashboardHero } from "@/components/student/dashboard-hero";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { faNumber, formatJalaliDateTime } from "@/lib/utils";
+import {
+  groupTeacherAssignmentsSelect,
+  selectPrimaryGroupTeacher,
+} from "@/lib/student-course-teacher";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "داشبورد هنرجو" };
@@ -57,7 +61,13 @@ export default async function StudentDashboardPage() {
     orderBy: { createdAt: "desc" },
     include: {
       _count: { select: { sessions: true } },
-      teacherCourses: { select: { teacher: { select: { fullName: true } } } },
+      enrollments: {
+        where: { studentId: student.id },
+        select: {
+          groupId: true,
+          group: { select: groupTeacherAssignmentsSelect },
+        },
+      },
     },
   });
 
@@ -195,20 +205,28 @@ export default async function StudentDashboardPage() {
           />
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {courses.slice(0, 6).map((course, index) => (
-              <StudentCourseCard
-                key={course.id}
-                index={index}
-                course={{
-                  id: course.id,
-                  title: course.title,
-                  description: course.description,
-                  coverImage: course.coverImage,
-                  sessionsCount: course._count.sessions,
-                  teacherName: course.teacherCourses[0]?.teacher.fullName ?? null,
-                }}
-              />
-            ))}
+            {courses.slice(0, 6).map((course, index) => {
+              const enrollment = course.enrollments[0] ?? null;
+              const groupId = enrollment?.groupId ?? null;
+              return (
+                <StudentCourseCard
+                  key={course.id}
+                  index={index}
+                  course={{
+                    id: course.id,
+                    title: course.title,
+                    description: course.description,
+                    coverImage: course.coverImage,
+                    sessionsCount: course._count.sessions,
+                    teacherName: selectPrimaryGroupTeacher({
+                      courseId: course.id,
+                      groupId,
+                      group: enrollment?.group ?? null,
+                    }),
+                  }}
+                />
+              );
+            })}
           </div>
         )}
       </section>

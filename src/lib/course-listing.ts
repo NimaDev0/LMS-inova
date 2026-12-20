@@ -13,6 +13,10 @@
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import {
+  groupTeacherAssignmentsSelect,
+  selectPrimaryGroupTeacher,
+} from "@/lib/student-course-teacher";
+import {
   COURSE_PAGE_SIZE,
   nextCourseOffset,
   normalizeCourseOffset,
@@ -162,22 +166,34 @@ export async function loadStudentCoursesChunk(input: {
         coverImage: true,
         enrollments: {
           where: { studentId: input.studentId },
-          select: { groupId: true, group: { select: { code: true } } },
+          select: {
+            groupId: true,
+            group: { select: { code: true, ...groupTeacherAssignmentsSelect } },
+          },
         },
         _count: { select: { sessions: true } },
       },
     }),
   ]);
 
-  const items: StudentCourseListRow[] = rows.map((course) => ({
-    id: course.id,
-    title: course.title,
-    description: course.description,
-    coverImage: course.coverImage,
-    sessionCount: course._count.sessions,
-    groupId: course.enrollments[0]?.groupId ?? null,
-    groupCode: course.enrollments[0]?.group?.code ?? null,
-  }));
+  const items: StudentCourseListRow[] = rows.map((course) => {
+    const enrollment = course.enrollments[0] ?? null;
+    const groupId = enrollment?.groupId ?? null;
+    return {
+      id: course.id,
+      title: course.title,
+      description: course.description,
+      coverImage: course.coverImage,
+      sessionCount: course._count.sessions,
+      groupId,
+      groupCode: enrollment?.group?.code ?? null,
+      teacherName: selectPrimaryGroupTeacher({
+        courseId: course.id,
+        groupId,
+        group: enrollment?.group ?? null,
+      }),
+    };
+  });
 
   return {
     rows: items,
