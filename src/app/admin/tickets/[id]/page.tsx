@@ -9,7 +9,12 @@ import { TicketStatusBadge } from "@/components/tickets/status-badge";
 import { TicketConversation, type TicketMessageView } from "@/components/tickets/conversation";
 import { TicketReplyForm } from "@/components/tickets/reply-form";
 import { TicketStatusControls } from "@/components/tickets/status-controls";
-import { MAX_TICKET_ATTACHMENTS, getTicketMaxUploadMb, ROLE_LABELS } from "@/lib/validation";
+import {
+  MANAGEMENT_RECIPIENT_LABEL,
+  MAX_TICKET_ATTACHMENTS,
+  getTicketMaxUploadMb,
+  ROLE_LABELS,
+} from "@/lib/validation";
 import { formatJalaliDateTime } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -31,7 +36,7 @@ export default async function AdminTicketDetailPage({
     where: { id: ticketId },
     include: {
       student: { select: { fullName: true, username: true, isActive: true } },
-      teacher: { select: { fullName: true, username: true, isActive: true } },
+      teacher: { select: { fullName: true, username: true, isActive: true, role: true } },
       course: { select: { title: true } },
       messages: {
         orderBy: { createdAt: "asc" },
@@ -110,13 +115,17 @@ export default async function AdminTicketDetailPage({
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-sm text-slate-500">
               <UserRound className="size-4 text-blue-500" />
-              مدرس
+              {ticket.teacher?.role === "ADMIN" ? MANAGEMENT_RECIPIENT_LABEL : "مدرس"}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-1 text-sm">
             {ticket.teacher ? (
               <>
-                <p className="font-bold text-slate-800">{ticket.teacher.fullName}</p>
+                <p className="font-bold text-slate-800">
+                  {ticket.teacher.role === "ADMIN"
+                    ? MANAGEMENT_RECIPIENT_LABEL
+                    : ticket.teacher.fullName}
+                </p>
                 <p dir="ltr" className="text-start font-mono text-xs text-slate-400">
                   {ticket.teacher.username}
                 </p>
@@ -137,6 +146,8 @@ export default async function AdminTicketDetailPage({
           <CardContent className="text-sm">
             {ticket.course ? (
               <p className="font-semibold text-slate-700">{ticket.course.title}</p>
+            ) : ticket.teacher?.role === "ADMIN" ? (
+              <p className="text-slate-400">بدون دوره مرتبط (پیام به مدیریت سامانه)</p>
             ) : (
               <p className="text-slate-400">دوره حذف شده است</p>
             )}

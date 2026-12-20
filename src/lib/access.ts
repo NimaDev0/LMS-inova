@@ -71,15 +71,24 @@ export async function teacherTicketGroupAccess(
   teacherId: number,
   ticket: { studentId: number; courseId?: number | null }
 ): Promise<boolean> {
-  const row = await db.courseEnrollment.findFirst({
+  const enrollment = await db.courseEnrollment.findFirst({
     where: {
       studentId: ticket.studentId,
       ...(ticket.courseId ? { courseId: ticket.courseId } : {}),
-      group: { teacherCourses: { some: { teacherId } } },
+      groupId: { not: null },
+    },
+    select: { courseId: true, groupId: true },
+  });
+  if (!enrollment || !enrollment.groupId) return false;
+  const assignment = await db.teacherCourse.findFirst({
+    where: {
+      teacherId,
+      courseId: enrollment.courseId,
+      groupId: enrollment.groupId,
     },
     select: { id: true },
   });
-  return Boolean(row);
+  return Boolean(assignment);
 }
 
 /**

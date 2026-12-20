@@ -199,20 +199,39 @@ export async function notifyTicketMessage(params: {
   const { ticketId, studentId, teacherId, courseId, sender } = params;
   try {
     const recipients: number[] = [];
+    let managementRecipientId: number | null = null;
     if (sender.role !== "STUDENT") recipients.push(studentId);
     if (sender.role !== "TEACHER" && teacherId) {
-      const row = await db.courseEnrollment.findFirst({
-        where: {
-          studentId,
-          ...(courseId ? { courseId } : {}),
-          group: { teacherCourses: { some: { teacherId } } },
-        },
-        select: { id: true },
+      const target = await db.user.findUnique({
+        where: { id: teacherId },
+        select: { role: true, isActive: true },
       });
-      if (row) recipients.push(teacherId);
+      if (target?.isActive && target.role === "ADMIN") {
+        // گیرنده مدیریت سامانه: اعلان به همان حساب مدیریتی
+        recipients.push(teacherId);
+        managementRecipientId = teacherId;
+      } else if (target?.isActive && target.role === "TEACHER") {
+        const row = await db.courseEnrollment.findFirst({
+          where: {
+            studentId,
+            ...(courseId ? { courseId } : {}),
+            groupId: { not: null },
+          },
+          select: { courseId: true, groupId: true },
+        });
+        if (row?.groupId) {
+          const assigned = await db.teacherCourse.findFirst({
+            where: {
+              teacherId,
+              courseId: row.courseId,
+              groupId: row.groupId,
+            },
+            select: { id: true },
+          });
+          if (assigned) recipients.push(teacherId);
+        }
+      }
     }
-    // ادمین ثابتی برای تیکت وجود ندارد؛ اعلان به ادمین فقط وقتی مخاطب پیام
-    // ادمین است انجام می‌شود که در این مدل پوشش داده نمی‌شود.
 
     for (const userId of Array.from(new Set(recipients))) {
       if (userId === sender.id) continue;
@@ -220,9 +239,11 @@ export async function notifyTicketMessage(params: {
       const href =
         userId === studentId
           ? `/dashboard/tickets/${ticketId}`
-          : userId === teacherId
-            ? `/teacher/tickets/${ticketId}`
-            : `/admin/tickets/${ticketId}`;
+          : userId === managementRecipientId
+            ? `/admin/tickets/${ticketId}`
+            : userId === teacherId
+              ? `/teacher/tickets/${ticketId}`
+              : `/admin/tickets/${ticketId}`;
       const title = `پیام جدید از ${sender.fullName}`;
 
       const existing = await db.notification.findUnique({

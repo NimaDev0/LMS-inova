@@ -231,7 +231,7 @@ export function TicketInboxList({
                     ) : null}
                     {view === "admin" ? (
                       <span className="rounded-full bg-info/10 px-2 py-0.5 text-[10px] font-semibold text-info">
-                        مدرس: {ticket.teacherName ?? "—"}
+                        گیرنده: {ticket.teacherName ?? "—"}
                       </span>
                     ) : null}
                   </span>

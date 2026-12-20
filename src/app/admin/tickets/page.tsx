@@ -16,6 +16,7 @@ import {
   parsePageParam,
 } from "@/lib/ticket-inbox";
 import { cn, faNumber, formatJalaliDateTime } from "@/lib/utils";
+import { MANAGEMENT_RECIPIENT_LABEL } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "پیام‌های پشتیبانی" };
@@ -84,7 +85,7 @@ export default async function AdminTicketsPage({
     include: {
       student: { select: { fullName: true, username: true, isActive: true } },
       course: { select: { title: true } },
-      teacher: { select: { fullName: true } },
+      teacher: { select: { fullName: true, role: true } },
       _count: { select: { messages: true } },
     },
   });
@@ -96,7 +97,11 @@ export default async function AdminTicketsPage({
     status: ticket.status,
     courseTitle: ticket.course?.title ?? null,
     personName: ticket.student.fullName,
-    teacherName: ticket.teacher?.fullName ?? null,
+    teacherName: ticket.teacher
+      ? ticket.teacher.role === "ADMIN"
+        ? MANAGEMENT_RECIPIENT_LABEL
+        : ticket.teacher.fullName
+      : null,
     avatarInitial: ticket.student.fullName.trim().charAt(0) || "؟",
     messagesCount: ticket._count.messages,
     updatedLabel: formatJalaliDateTime(ticket.updatedAt),

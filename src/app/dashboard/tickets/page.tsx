@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { requireStudent } from "@/lib/guards";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { EmptyState } from "@/components/shared/empty-state";
-import { TicketCreateForm, type TicketCourseOption } from "@/components/tickets/create-form";
+import { TicketCreateForm } from "@/components/tickets/create-form";
 import { TicketInboxList, type TicketInboxItem } from "@/components/tickets/inbox-list";
 import { TicketPagination } from "@/components/tickets/pagination";
 import {
@@ -14,7 +14,11 @@ import {
   parsePageParam,
 } from "@/lib/ticket-inbox";
 import { faNumber, formatJalaliDateTime } from "@/lib/utils";
-import { MAX_TICKET_ATTACHMENTS, getTicketMaxUploadMb } from "@/lib/validation";
+import {
+  MANAGEMENT_RECIPIENT_LABEL,
+  MAX_TICKET_ATTACHMENTS,
+  getTicketMaxUploadMb,
+} from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "پیام‌ها و پشتیبانی" };
@@ -30,32 +34,6 @@ export default async function StudentTicketsPage({
   // پیام‌هایی که هنرجو از صندوق خودش حذف نکرده است
   const where = { studentId: student.id, ...inboxVisibilityFilter(student.id) };
 
-  // دوره‌های فعالِ این هنرجو همراه با مدرس‌های فعالِ همان دوره‌ها (برای فرم تیکت)
-  const courses = await db.course.findMany({
-    where: {
-      isActive: true,
-      enrollments: { some: { studentId: student.id } },
-    },
-    orderBy: { createdAt: "desc" },
-    select: {
-      id: true,
-      title: true,
-      teacherCourses: {
-        where: { teacher: { isActive: true } },
-        select: { teacher: { select: { id: true, fullName: true } } },
-      },
-    },
-  });
-
-  const courseOptions: TicketCourseOption[] = courses.map((c) => ({
-    id: c.id,
-    title: c.title,
-    teachers: c.teacherCourses.map((tc) => ({
-      id: tc.teacher.id,
-      fullName: tc.teacher.fullName,
-    })),
-  }));
-
   // صفحه‌بندی سمت سرور: تعداد کل + فقط همان صفحه از دیتابیس
   const total = await db.ticket.count({ where });
   const totalPages = Math.max(1, Math.ceil(total / TICKETS_PAGE_SIZE));
@@ -68,7 +46,7 @@ export default async function StudentTicketsPage({
     take: TICKETS_PAGE_SIZE,
     include: {
       course: { select: { title: true } },
-      teacher: { select: { fullName: true } },
+      teacher: { select: { fullName: true, role: true } },
       _count: { select: { messages: true } },
     },
   });
@@ -80,7 +58,11 @@ export default async function StudentTicketsPage({
     status: ticket.status,
     courseTitle: ticket.course?.title ?? null,
     personName: null,
-    teacherName: ticket.teacher?.fullName ?? null,
+    teacherName: ticket.teacher
+      ? ticket.teacher.role === "ADMIN"
+        ? MANAGEMENT_RECIPIENT_LABEL
+        : ticket.teacher.fullName
+      : null,
     avatarInitial: "؟",
     messagesCount: ticket._count.messages,
     updatedLabel: formatJalaliDateTime(ticket.updatedAt),
@@ -91,7 +73,7 @@ export default async function StudentTicketsPage({
       <header className="space-y-1">
         <h1 className="text-2xl font-extrabold text-foreground">پیام‌ها و پشتیبانی</h1>
         <p className="text-sm text-muted-foreground">
-          ارسال پرسش به مدرس دوره و پیگیری پاسخ‌ها همراه با امکان پیوست فایل و تصویر
+          ارسال پرسش به مدرس گروه خود یا مدیریت سامانه و پیگیری پاسخ‌ها همراه با امکان پیوست فایل
         </p>
       </header>
 
@@ -104,22 +86,14 @@ export default async function StudentTicketsPage({
               پیام جدید
             </CardTitle>
             <CardDescription>
-              دوره و مدرس موردنظر را انتخاب کنید؛ پرسش شما مستقیماً برای او ارسال می‌شود.
+              مدرس گروه خود یا مدیریت سامانه را به‌عنوان گیرنده انتخاب کنید.
             </CardDescription>
           </CardHeader>
           <CardContent>
-            {courseOptions.length === 0 ? (
-              <p className="rounded-lg bg-achievement/10 px-4 py-3 text-sm font-medium leading-relaxed text-achievement">
-                هنوز دوره فعالی به شما تخصیص نیافته است؛ پس از ثبت‌نام در دوره می‌توانید پیام
-                بفرستید.
-              </p>
-            ) : (
-              <TicketCreateForm
-                courses={courseOptions}
-                maxFiles={MAX_TICKET_ATTACHMENTS}
-                maxMb={getTicketMaxUploadMb()}
-              />
-            )}
+            <TicketCreateForm
+              maxFiles={MAX_TICKET_ATTACHMENTS}
+              maxMb={getTicketMaxUploadMb()}
+            />
           </CardContent>
         </Card>
 
@@ -136,7 +110,7 @@ export default async function StudentTicketsPage({
             <EmptyState
               icon={LifeBuoy}
               title="هنوز پیامی نفرستاده‌اید"
-              description="اولین پرسش خود را با فرم روبه‌رو برای مدرس دوره ارسال کنید."
+              description="اولین پرسش خود را با فرم روبه‌رو برای مدرس گروه خود یا مدیریت سامانه ارسال کنید."
               className="min-h-56"
             />
           ) : (

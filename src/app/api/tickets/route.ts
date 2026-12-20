@@ -3,8 +3,11 @@ import { db } from "@/lib/db";
 import { getStorage, randomName } from "@/lib/storage";
 import { isSameOrigin, jsonError } from "@/lib/http";
 import { requireUserApi } from "@/lib/guards";
-import { teacherTicketGroupAccess } from "@/lib/access";
 import { notifyTicketMessage } from "@/lib/notifications";
+import {
+  resolveManagementRecipient,
+  verifyStudentTeacherRecipient,
+} from "@/lib/ticket-recipients";
 import { validateUpload, sniffMatchesExtension } from "@/lib/files";
 import {
   ticketCreateSchema,
@@ -21,11 +24,12 @@ export const runtime = "nodejs";
 /**
  * ثبت تیکت جدید توسط هنرجو — همراه با پیام اول و پیوست‌های اختیاری
  * POST /api/tickets — multipart/form-data:
- *   courseId, teacherId, subject, messageBody, files (چندتایی)
+ *   recipientType (TEACHER | MANAGEMENT), courseId, teacherId, subject, messageBody, files
  *
  * اعتبارسنجی سمت سرور:
- *   - هنرجو باید در دوره ثبت‌نام کرده باشد
- *   - مدرس باید به همان دوره اختصاص یافته باشد (و فعال باشد)
+ *   - هویت فرستنده فقط از Session
+ *   - گیرنده مدرس: ثبت‌نام فعال هنرجو + تخصیص دقیق مدرس به همان دوره و گروه
+ *   - گیرنده مدیریت: حساب ADMIN فعال موجود در سامانه
  */
 export async function POST(request: Request) {
   const user = await requireUserApi();
@@ -40,9 +44,13 @@ export async function POST(request: Request) {
     return jsonError("محتوای درخواست معتبر نیست.", 400);
   }
 
+  const recipientTypeRaw = String(form.get("recipientType") ?? "TEACHER").trim().toUpperCase();
+  const courseIdRaw = String(form.get("courseId") ?? "").trim();
+  const teacherIdRaw = String(form.get("teacherId") ?? "").trim();
   const parsed = ticketCreateSchema.safeParse({
-    courseId: Number(form.get("courseId")),
-    teacherId: Number(form.get("teacherId")),
+    recipientType: recipientTypeRaw,
+    courseId: courseIdRaw ? Number(courseIdRaw) : null,
+    teacherId: teacherIdRaw ? Number(teacherIdRaw) : null,
     subject: String(form.get("subject") ?? "").trim(),
     messageBody: String(form.get("messageBody") ?? "").trim(),
   });
@@ -50,40 +58,32 @@ export async function POST(request: Request) {
     return jsonError(parsed.error.issues[0]?.message ?? "اطلاعات پیام معتبر نیست.", 400);
   }
 
-  const { courseId, teacherId, subject, messageBody } = parsed.data;
+  const { recipientType, subject, messageBody } = parsed.data;
+  let courseId: number | null = null;
+  let teacher: { id: number; fullName: string };
 
-  // دوره باید فعال و به این هنرجو تخصیص یافته باشد
-  const course = await db.course.findFirst({
-    where: {
-      id: courseId,
-      isActive: true,
-      enrollments: { some: { studentId: user.id } },
-    },
-    select: { id: true, title: true },
-  });
-  if (!course) return jsonError("دوره انتخاب‌شده معتبر نیست یا به شما تخصیص نیافته است.", 403);
-
-  // مدرس باید مدرسِ همین دوره باشد و حساب فعال داشته باشد
-  const teacher = await db.user.findFirst({
-    where: {
-      id: teacherId,
-      role: "TEACHER",
-      isActive: true,
-      teacherCourses: { some: { courseId } },
-    },
-    select: { id: true, fullName: true },
-  });
-  if (!teacher) {
-    return jsonError("مدرس انتخاب‌شده به این دوره تخصیص نیافته است.", 403);
-  }
-
-  // گروه‌محور: مدرس باید مدرسِ گروه هنرجو باشد
-  const groupOk = await teacherTicketGroupAccess(teacher.id, {
-    studentId: user.id,
-    courseId,
-  });
-  if (!groupOk) {
-    return jsonError("مدرس انتخاب‌شده به گروه شما تخصیص نیافته است.", 403);
+  if (recipientType === "MANAGEMENT") {
+    // گیرنده مدیریت: نقش ADMIN و فعال بودن حساب مقصد در سرور بررسی می‌شود.
+    // شناسه ارسالی از کلاینت برای مدیریت نادیده گرفته می‌شود.
+    const admin = await resolveManagementRecipient();
+    if (!admin) {
+      return jsonError("حساب مدیریت فعالی برای دریافت پیام یافت نشد.", 403);
+    }
+    courseId = null;
+    teacher = admin;
+  } else {
+    if (!parsed.data.courseId || !parsed.data.teacherId) {
+      return jsonError("دوره و مدرس را انتخاب کنید.", 400);
+    }
+    // ثبت‌نام هنرجو و تخصیص دقیق مدرس به همان دوره و گروه هنرجو
+    const verified = await verifyStudentTeacherRecipient(
+      user.id,
+      parsed.data.courseId,
+      parsed.data.teacherId
+    );
+    if (!verified.ok) return jsonError(verified.error, verified.status);
+    courseId = verified.courseId;
+    teacher = verified.teacher;
   }
 
   // ---------- اعتبارسنجی پیوست‌ها ----------

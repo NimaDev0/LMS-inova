@@ -320,26 +320,57 @@ export const videoLinkSchema = z.object({
 
 // ---------- تیکت‌های پشتیبانی ----------
 
-export const ticketCreateSchema = z.object({
-  courseId: z
-    .number({ invalid_type_error: "دوره را انتخاب کنید" })
-    .int()
-    .positive("دوره را انتخاب کنید"),
-  teacherId: z
-    .number({ invalid_type_error: "مدرس را انتخاب کنید" })
-    .int()
-    .positive("مدرس را انتخاب کنید"),
-  subject: z
-    .string()
-    .trim()
-    .min(2, "عنوان پیام حداقل ۲ کاراکتر است")
-    .max(150, "عنوان پیام حداکثر ۱۵۰ کاراکتر است"),
-  messageBody: z
-    .string()
-    .trim()
-    .min(2, "متن پیام حداقل ۲ کاراکتر است")
-    .max(5000, "متن پیام حداکثر ۵۰۰۰ کاراکتر است"),
-});
+/** برچسب گیرنده مدیریت در تمام رابط‌ها و API */
+export const MANAGEMENT_RECIPIENT_LABEL = "مدیریت سامانه";
+
+export const ticketCreateSchema = z
+  .object({
+    recipientType: z
+      .enum(["TEACHER", "MANAGEMENT"], {
+        errorMap: () => ({ message: "گیرنده انتخاب‌شده معتبر نیست." }),
+      })
+      .optional()
+      .default("TEACHER"),
+    courseId: z
+      .number({ invalid_type_error: "دوره را انتخاب کنید" })
+      .int()
+      .positive("دوره را انتخاب کنید")
+      .nullable()
+      .optional(),
+    teacherId: z
+      .number({ invalid_type_error: "مدرس را انتخاب کنید" })
+      .int()
+      .positive("مدرس را انتخاب کنید")
+      .nullable()
+      .optional(),
+    subject: z
+      .string()
+      .trim()
+      .min(2, "عنوان پیام حداقل ۲ کاراکتر است")
+      .max(150, "عنوان پیام حداکثر ۱۵۰ کاراکتر است"),
+    messageBody: z
+      .string()
+      .trim()
+      .min(2, "متن پیام حداقل ۲ کاراکتر است")
+      .max(5000, "متن پیام حداکثر ۵۰۰۰ کاراکتر است"),
+  })
+  .superRefine((data, ctx) => {
+    if (data.recipientType !== "TEACHER") return;
+    if (!data.courseId) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["courseId"],
+        message: "دوره را انتخاب کنید",
+      });
+    }
+    if (!data.teacherId) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["teacherId"],
+        message: "مدرس را انتخاب کنید",
+      });
+    }
+  });
 
 export const ticketReplySchema = z.object({
   messageBody: z
