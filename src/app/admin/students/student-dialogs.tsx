@@ -147,7 +147,7 @@ function CopyablePassword({ password }: { password: string }) {
           /* کلیپ‌بورد در دسترس نیست */
         }
       }}
-      className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-lg border border-dashed border-violet-300 bg-violet-50/70 px-4 py-3 text-start transition-colors hover:bg-violet-100/70"
+      className="flex w-full my-10 cursor-pointer items-center justify-between gap-3 rounded-lg border border-dashed border-violet-300 bg-violet-50/70 px-4 py-3 text-start transition-colors hover:bg-violet-100/70"
       dir="ltr"
     >
       <span className="select-all font-mono text-base font-bold tracking-wide text-violet-800">
