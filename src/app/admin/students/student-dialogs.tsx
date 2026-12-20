@@ -240,21 +240,32 @@ export function CreateStudentDialog() {
         هنرجوی جدید
       </Button>
       <DialogContent>
-        <CreateStudentForm key={formKey} onDone={() => setFormKey((k) => k + 1)} />
+        <CreateStudentForm  key={formKey}
+          onDone={() => setFormKey((k) => k + 1)}
+          onClose={() => {
+            setOpen(false);
+            setFormKey((k) => k + 1);
+          }} />
       </DialogContent>
     </Dialog>
   );
 }
 
-function CreateStudentForm({ onDone }: { onDone: () => void }) {
+function CreateStudentForm({
+  onDone,
+  onClose,
+}: {
+  onDone: () => void; // «مدرس بعدی»: فرم برای مدرس بعدی ریست شود (رفتار فعلی)
+  onClose?: () => void; // «تمام شد»: مودال بسته شود
+}) {
   const router = useRouter();
   const [password, setPassword] = React.useState("");
   const [fullName, setFullName] = React.useState("");
   const [username, setUsername] = React.useState("");
-  const [state, formAction, pending] = useActionState<ActionState | null, FormData>(
-    createStudentAction,
-    null
-  );
+  const [state, formAction, pending] = useActionState<
+    ActionState | null,
+    FormData
+  >(createStudentAction, null);
 
   React.useEffect(() => {
     if (state?.success) router.refresh();
@@ -275,7 +286,7 @@ function CreateStudentForm({ onDone }: { onDone: () => void }) {
           <Button variant="outline" onClick={onDone}>
             هنرجوی بعدی
           </Button>
-          <Button variant="gradient" onClick={onDone}>
+          <Button variant="gradient" onClick={onClose ?? onDone}>
             تمام شد
           </Button>
         </DialogFooter>
