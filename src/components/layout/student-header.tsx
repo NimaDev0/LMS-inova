@@ -11,7 +11,6 @@ import {
   CalendarDays,
   TrendingUp,
   Trophy,
-  GraduationCap,
   Menu,
   X,
   type LucideIcon,
@@ -75,13 +74,6 @@ const NAV_ITEMS: NavItem[] = [
     icon: TrendingUp,
     tone: "bg-[linear-gradient(140deg,#ffcf68,#e39a1c)] text-white",
   },
-  // آپدیت ۱۶ — کارنامه هنرجو (فقط ADMIN و STUDENT به این بخش دسترسی دارند)
-  {
-    href: "/dashboard/report-card",
-    label: "کارنامه",
-    icon: GraduationCap,
-    tone: "bg-[linear-gradient(140deg,#c4b5fd,#6d4aef)] text-white",
-  },
 ];
 
 export function StudentHeader({
@@ -123,7 +115,7 @@ export function StudentHeader({
             <span
               aria-hidden="true"
               className={cn(
-                "icon-tile size-6 rounded-lg transition-transform duration-200 group-hover:scale-105",
+                "icon-tile hidden size-6 rounded-lg transition-transform duration-200 group-hover:scale-105 2xl:inline-flex",
                 active ? item.tone : "bg-surface-inset text-muted-foreground"
               )}
             >
@@ -143,8 +135,8 @@ export function StudentHeader({
 
   return (
     <header className="glass-bar sticky top-0 z-40 border-b border-border/70">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
-        <InovaLogo markClassName="size-9" className="gap-2.5" />
+      <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between gap-3 px-4 sm:px-6">
+        <InovaLogo markClassName="size-9" className="shrink-0 gap-2.5" />
 
         <nav className="hidden items-center gap-1 xl:flex" aria-label="منوی هنرجو">
           {navLinks()}

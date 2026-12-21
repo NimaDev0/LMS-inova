@@ -1,7 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { Award, ChevronDown, IdCard, LifeBuoy, LogOut, type LucideIcon } from "lucide-react";
+import { usePathname } from "next/navigation";
+import {
+  Award,
+  ChevronDown,
+  GraduationCap,
+  IdCard,
+  LifeBuoy,
+  LogOut,
+  type LucideIcon,
+} from "lucide-react";
 import { useTransition } from "react";
 import {
   DropdownMenu,
@@ -22,6 +31,8 @@ interface UserMenuLink {
   icon: LucideIcon;
   /** شمارنده پیام‌های خوانده‌نشده/بی‌پاسخ همین نقش (در صورت وجود) */
   count?: number;
+  /** آیا مسیر فعلی زیر این لینک است (برای حالت فعال) */
+  active?: boolean;
 }
 
 /** مسیر نشان‌ها هر نقش */
@@ -67,10 +78,21 @@ export function UserMenu({
   light?: boolean;
 }) {
   const [pending, startTransition] = useTransition();
+  const pathname = usePathname();
 
   const links: UserMenuLink[] = [
     { href: "/account", label: "اطلاعات شخصی و تصویر پروفایل", icon: IdCard },
     { href: BADGES_HREF[role], label: BADGES_LABEL[role], icon: Award },
+    ...(role === "STUDENT"
+      ? [
+          {
+            href: "/dashboard/report-card",
+            label: "کارنامه",
+            icon: GraduationCap,
+            active: pathname.startsWith("/dashboard/report-card"),
+          },
+        ]
+      : []),
     {
       href: MESSAGES_HREF[role],
       label: "پیام‌ها و پشتیبانی",
@@ -125,7 +147,14 @@ export function UserMenu({
         <DropdownMenuSeparator />
         {links.map((item) => (
           <DropdownMenuItem key={item.href} asChild>
-            <Link href={item.href} className="w-full cursor-pointer">
+            <Link
+              href={item.href}
+              aria-current={item.active ? "page" : undefined}
+              className={cn(
+                "w-full cursor-pointer",
+                item.active && "bg-secondary text-foreground"
+              )}
+            >
               <item.icon />
               <span className="truncate">{item.label}</span>
               {item.count && item.count > 0 ? (

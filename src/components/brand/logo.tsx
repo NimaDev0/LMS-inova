@@ -37,7 +37,7 @@ export function InovaLogo({
   light?: boolean;
 }) {
   return (
-    <div className={cn("flex min-w-0 items-center gap-3", className)}>
+    <div className={cn("flex shrink-0 items-center gap-3", className)}>
       <InovaMark className={markClassName} />
       <div className="min-w-0 leading-tight">
         <div
