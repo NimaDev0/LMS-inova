@@ -643,3 +643,12 @@
     transition-duration: 0.001ms !important;
   }
 }
+
+* {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+*::-webkit-scrollbar {
+  display: none;
+}
