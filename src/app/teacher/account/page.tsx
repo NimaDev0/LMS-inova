@@ -9,6 +9,7 @@ import { ROLE_LABELS } from "@/lib/validation";
 import { avatarSrc } from "@/lib/avatar";
 import { ProfileImageUploader } from "@/components/account/profile-image-uploader";
 import { ChangePasswordForm } from "@/components/account/change-password-form";
+import { uniqueAssignedCoursesByCourseId } from "@/lib/teacher-assigned-courses";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "حساب کاربری" };
@@ -26,12 +27,17 @@ export default async function TeacherAccountPage() {
       isActive: true,
       createdAt: true,
       avatarKey: true,
-      teacherCourses: { include: { course: { select: { title: true, isActive: true } } } },
+      teacherCourses: {
+        select: { course: { select: { id: true, title: true, isActive: true } } },
+      },
     },
   });
   if (!teacher || teacher.role !== "TEACHER") {
     return null; // غیرقابل وقوع — گارد لایه قبلی تضمین کرده است
   }
+
+  // یک دوره ممکن است به چند گروه تخصیص یافته باشد؛ هر دوره فقط یک‌بار بر اساس courseId نمایش داده می‌شود
+  const assignedCourses = uniqueAssignedCoursesByCourseId(teacher.teacherCourses);
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
@@ -97,20 +103,20 @@ export default async function TeacherAccountPage() {
 
           <div className="space-y-1 border-t border-border pt-4">
             <p className="text-xs font-bold text-slate-400">دوره‌های تخصیص‌یافته</p>
-            {teacher.teacherCourses.length === 0 ? (
+            {assignedCourses.length === 0 ? (
               <p className="text-sm text-slate-400">هنوز دوره‌ای به شما تخصیص نیافته است.</p>
             ) : (
               <div className="mt-1.5 flex flex-wrap gap-1.5">
-                {teacher.teacherCourses.map((tc) => (
+                {assignedCourses.map((course) => (
                   <span
-                    key={tc.course.title}
+                    key={course.id}
                     className={
-                      tc.course.isActive
+                      course.isActive
                         ? "rounded-full bg-violet-50 px-3 py-1 text-xs font-semibold text-violet-700"
                         : "rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-400"
                     }
                   >
-                    {tc.course.title}
+                    {course.title}
                   </span>
                 ))}
               </div>
