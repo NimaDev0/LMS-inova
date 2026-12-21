@@ -60,8 +60,10 @@ export default async function AdminStudentReportCardPage({
         />
       ) : (
         <section className="space-y-3">
-          <h2 className="text-lg font-bold text-foreground">کارنامه اختصاصی هر دوره</h2>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <h2 className="text-base font-bold text-foreground sm:text-lg">
+            کارنامه اختصاصی هر دوره
+          </h2>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
             {report.courses.map((course) => (
               <ReportCourseCard
                 key={course.id}

@@ -368,11 +368,9 @@ export async function buildReportCardHtml(
         <span class="status-chip">${esc(STATUS_LABEL[course.status])}</span>
         ${course.isActive ? "" : '<span class="status-chip muted">دوره غیرفعال</span>'}
       </h2>
-      <p class="line muted">${
-        course.teacherNames.length > 0
-          ? `مدرس: ${esc(course.teacherNames.join("، "))} · `
-          : ""
-      }تکالیف: ${num(course.assignmentCount)} · ارزیابی معتبر: ${num(
+      <p class="line muted">مدرس: ${esc(
+        course.teacherName ?? "مدرسی تخصیص داده نشده"
+      )} · تکالیف: ${num(course.assignmentCount)} · ارزیابی معتبر: ${num(
         course.evaluatedCount
       )} · بازخورد: ${num(course.feedbackCount)}</p>
       <p class="line">درصد کارنامه دوره: <b>${percentLabel(course.percent)}</b>${

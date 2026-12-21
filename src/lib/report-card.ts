@@ -18,6 +18,10 @@
 import { db } from "@/lib/db";
 import { getRanks, rankForScore } from "@/lib/gamification";
 import { emptyAttendanceCounts, type AttendanceCounts } from "@/lib/attendance";
+import {
+  groupTeacherAssignmentsSelect,
+  selectPrimaryGroupTeacher,
+} from "@/lib/student-course-teacher";
 
 export type ReportCardStatus = "INCOMPLETE" | "EVALUATED" | "COMPLETE";
 
@@ -51,7 +55,8 @@ export interface ReportCardCourse {
   /** کد گروه (ترم) فعلی هنرجو در این دوره */
   groupCode: string | null;
   isActive: boolean;
-  teacherNames: string[];
+  /** فقط مدرس مسئول گروه خود هنرجو؛ null یعنی مدرسی تخصیص داده نشده است */
+  teacherName: string | null;
   assignmentCount: number;
   evaluatedCount: number;
   pendingCount: number;
@@ -145,7 +150,7 @@ export async function getReportCard(
     },
     select: {
       groupId: true,
-      group: { select: { code: true } },
+      group: { select: { code: true, ...groupTeacherAssignmentsSelect } },
       course: { select: { id: true, title: true, isActive: true } },
     },
   });
@@ -158,8 +163,15 @@ export async function getReportCard(
     .map((row) => row.course)
     .sort((a, b) => a.title.localeCompare(b.title, "fa"));
   const courseIds = courses.map((course) => course.id);
-  const groupCodeByCourse = new Map<number, string | null>(
-    enrollments.map((row) => [row.course.id, row.group?.code ?? null])
+  const enrollmentByCourse = new Map(
+    enrollments.map((row) => [
+      row.course.id,
+      {
+        groupId: row.groupId,
+        group: row.group,
+        groupCode: row.group?.code ?? null,
+      },
+    ])
   );
 
   const now = new Date();
@@ -224,7 +236,7 @@ export async function getReportCard(
     };
   }
 
-  const [assignments, scores, submissions, attendanceGroups, heldGroups, teacherRows] =
+  const [assignments, scores, submissions, attendanceGroups, heldGroups] =
     await Promise.all([
       // تکالیف منتشرشده و مرتبط با همین هنرجو (audienceAll یا مخاطب اختصاصی)
       db.assignment.findMany({
@@ -265,10 +277,6 @@ export async function getReportCard(
         by: ["courseId"],
         where: { courseId: { in: courseIds }, status: "COMPLETED" },
         _count: { _all: true },
-      }),
-      db.teacherCourse.findMany({
-        where: { courseId: { in: courseIds } },
-        select: { courseId: true, teacher: { select: { fullName: true } } },
       }),
     ]);
 
@@ -331,13 +339,6 @@ export async function getReportCard(
   const heldByCourse = new Map<number, number>();
   for (const group of heldGroups) heldByCourse.set(group.courseId, group._count._all);
 
-  const teachersByCourse = new Map<number, string[]>();
-  for (const row of teacherRows) {
-    const list = teachersByCourse.get(row.courseId) ?? [];
-    list.push(row.teacher.fullName);
-    teachersByCourse.set(row.courseId, list);
-  }
-
   const summaryAttendance: AttendanceCounts & { heldSessions: number } = {
     ...emptyAttendanceCounts(),
     heldSessions: 0,
@@ -354,6 +355,7 @@ export async function getReportCard(
     const courseAssignments = assignmentsByCourse.get(course.id) ?? [];
     const attendance = attendanceByCourse.get(course.id) ?? emptyAttendanceCounts();
     const heldSessions = heldByCourse.get(course.id) ?? 0;
+    const enrollment = enrollmentByCourse.get(course.id) ?? null;
 
     let evaluatedCount = 0;
     let pendingCount = 0;
@@ -422,9 +424,13 @@ export async function getReportCard(
     return {
       id: course.id,
       title: course.title,
-      groupCode: groupCodeByCourse.get(course.id) ?? null,
+      groupCode: enrollment?.groupCode ?? null,
       isActive: course.isActive,
-      teacherNames: teachersByCourse.get(course.id) ?? [],
+      teacherName: selectPrimaryGroupTeacher({
+        courseId: course.id,
+        groupId: enrollment?.groupId ?? null,
+        group: enrollment?.group ?? null,
+      }),
       assignmentCount: courseAssignments.length,
       evaluatedCount,
       pendingCount,

@@ -51,7 +51,7 @@ export function InovaLogo({
         {subtitle ? (
           <div
             className={cn(
-              "text-[11px] font-medium flex lg:hidden",
+              "hidden text-[11px] font-medium sm:flex lg:hidden",
               light ? "text-violet-200/90" : "text-slate-500"
             )}
           >

@@ -40,14 +40,16 @@ export default async function StudentReportCardPage() {
         />
       ) : (
         <section className="space-y-3">
-          <div className="flex flex-wrap items-end justify-between gap-2">
-            <h2 className="text-lg font-bold text-foreground">کارنامه اختصاصی هر دوره</h2>
-            <p className="text-[11px] text-muted-foreground">
+          <div className="flex flex-wrap items-end justify-between gap-1.5 sm:gap-2">
+            <h2 className="text-base font-bold text-foreground sm:text-lg">
+              کارنامه اختصاصی هر دوره
+            </h2>
+            <p className="min-w-0 text-[11px] leading-relaxed text-muted-foreground">
               خلاصه هر دوره این‌جاست؛ جزئیات نمرات و بازخوردها در صفحه همان دوره بارگذاری
               می‌شود.
             </p>
           </div>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
             {report.courses.map((course) => (
               <ReportCourseCard
                 key={course.id}

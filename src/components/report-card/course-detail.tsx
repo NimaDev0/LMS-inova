@@ -51,31 +51,33 @@ export function CourseReportDetail({
   const feedbackRows = grades.filter((grade) => grade.feedback.trim().length > 0);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4 sm:space-y-5">
       <header className="flex flex-wrap items-start justify-between gap-3">
-        <div className="space-y-1.5">
+        <div className="min-w-0 flex-1 basis-64 space-y-1.5">
           <Button asChild variant="ghost" size="sm" className="-ms-2">
             <Link href={backHref}>
               <ArrowRight />
               بازگشت به کارنامه
             </Link>
           </Button>
-          <h1 className="break-words text-2xl font-extrabold text-foreground">
+          <h1 className="break-words text-xl font-extrabold leading-tight text-foreground sm:text-2xl">
             {course.title}
             {course.groupCode ? (
-              <span className="ms-2 rounded-full bg-blue-50 px-2.5 py-1 align-middle text-xs font-bold text-blue-700">
+              <span className="ms-2 inline-block rounded-full bg-blue-50 px-2.5 py-1 align-middle text-xs font-bold text-blue-700">
                 گروه {course.groupCode}
               </span>
             ) : null}
           </h1>
           <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold text-muted-foreground">
             <ReportStatusBadge status={course.status} />
-            {course.teacherNames.length > 0 ? (
-              <span className="inline-flex items-center gap-1">
-                <UserRound className="size-3" />
-                مدرس: {course.teacherNames.join("، ")}
+            <span className="inline-flex min-w-0 items-start gap-1">
+              <UserRound className="mt-0.5 size-3 shrink-0" />
+              <span className="min-w-0 break-words">
+                {course.teacherName
+                  ? `مدرس: ${course.teacherName}`
+                  : "مدرسی تخصیص داده نشده"}
               </span>
-            ) : null}
+            </span>
             {!course.isActive ? (
               <span className="rounded-full bg-slate-100 px-2 py-0.5 font-bold text-slate-500">
                 دوره غیرفعال
@@ -84,7 +86,7 @@ export function CourseReportDetail({
           </div>
         </div>
         {pdfHref ? (
-          <Button asChild variant="gradient" size="sm">
+          <Button asChild variant="gradient" size="sm" className="w-full sm:w-auto">
             <a href={pdfHref}>
               <Download />
               PDF کارنامه این دوره
@@ -93,15 +95,39 @@ export function CourseReportDetail({
         ) : null}
       </header>
 
-      <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
-        <StatCard icon={ClipboardCheck} value={faNumber(course.assignmentCount)} label="تکالیف دوره" tone="violet" />
-        <StatCard icon={ClipboardCheck} value={faNumber(course.evaluatedCount)} label="ارزیابی معتبر" tone="emerald" />
-        <StatCard icon={MessageSquareText} value={faNumber(course.feedbackCount)} label="بازخورد ثبت‌شده" tone="blue" />
-        <StatCard icon={CalendarCheck} value={faNumber(course.attendance.heldSessions)} label="جلسه برگزارشده" tone="cyan" />
+      <section className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:grid-cols-3 xl:grid-cols-4">
+        <StatCard
+          icon={ClipboardCheck}
+          value={faNumber(course.assignmentCount)}
+          label="تکالیف دوره"
+          tone="violet"
+          className="min-w-0 p-3 sm:p-5"
+        />
+        <StatCard
+          icon={ClipboardCheck}
+          value={faNumber(course.evaluatedCount)}
+          label="ارزیابی معتبر"
+          tone="emerald"
+          className="min-w-0 p-3 sm:p-5"
+        />
+        <StatCard
+          icon={MessageSquareText}
+          value={faNumber(course.feedbackCount)}
+          label="بازخورد ثبت‌شده"
+          tone="blue"
+          className="min-w-0 p-3 sm:p-5"
+        />
+        <StatCard
+          icon={CalendarCheck}
+          value={faNumber(course.attendance.heldSessions)}
+          label="جلسه برگزارشده"
+          tone="cyan"
+          className="min-w-0 p-3 sm:p-5"
+        />
       </section>
 
-      <Card>
-        <CardHeader className="flex flex-wrap items-end justify-between gap-2 pb-2">
+      <Card className="min-w-0">
+        <CardHeader className="flex flex-wrap items-end justify-between gap-2 p-4 pb-2 sm:p-5 sm:pb-2">
           <CardTitle className="text-sm">درصد کارنامه دوره</CardTitle>
           <ScorePercent
             percent={course.percent}
@@ -110,7 +136,7 @@ export function CourseReportDetail({
             size="lg"
           />
         </CardHeader>
-        <CardContent className="space-y-1 text-[11px] text-muted-foreground">
+        <CardContent className="space-y-1 p-4 pt-0 text-[11px] text-muted-foreground sm:p-5 sm:pt-0">
           <p>
             فقط ارزیابی‌های معتبر ثبت‌شده در محاسبه می‌آیند: مجموع نمرات کسب‌شده تقسیم بر
             مجموع سقف نمره همان تکالیف.
@@ -125,8 +151,8 @@ export function CourseReportDetail({
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader className="pb-2">
+      <Card className="min-w-0">
+        <CardHeader className="p-4 pb-2 sm:p-5 sm:pb-2">
           <CardTitle className="text-sm">جزئیات نمرات</CardTitle>
         </CardHeader>
         <CardContent className="p-0">
@@ -139,12 +165,14 @@ export function CourseReportDetail({
               {/* موبایل: کارت به‌جای جدول — بدون اسکرول افقی */}
               <ul className="divide-y divide-border/70 md:hidden">
                 {grades.map((grade) => (
-                  <li key={grade.assignmentId} className="min-w-0 space-y-2 px-4 py-3">
-                    <div className="flex items-start justify-between gap-2">
-                      <p className="break-words text-[13px] font-bold text-foreground">
+                  <li key={grade.assignmentId} className="min-w-0 space-y-2 px-3 py-3 sm:px-4">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <p className="min-w-0 flex-1 basis-40 break-words text-[13px] font-bold leading-snug text-foreground">
                         {grade.title}
                       </p>
-                      <GradeStatusBadge grade={grade} />
+                      <span className="shrink-0">
+                        <GradeStatusBadge grade={grade} />
+                      </span>
                     </div>
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
                       <span className="font-bold text-foreground">
@@ -220,14 +248,14 @@ export function CourseReportDetail({
       </Card>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <Card>
-          <CardHeader className="pb-2">
+        <Card className="min-w-0">
+          <CardHeader className="p-4 pb-2 sm:p-5 sm:pb-2">
             <CardTitle className="flex items-center gap-2 text-sm">
-              <MessageSquareText className="size-4 text-blue-500" />
+              <MessageSquareText className="size-4 shrink-0 text-blue-500" />
               بازخورد مدرس
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-3">
+          <CardContent className="space-y-3 p-4 pt-0 sm:p-5 sm:pt-0">
             {feedbackRows.length === 0 ? (
               <p className="rounded-xl bg-surface-inset px-3 py-3 text-[11px] text-muted-foreground">
                 هنوز بازخوردی ثبت نشده است.
@@ -237,10 +265,12 @@ export function CourseReportDetail({
                 {feedbackRows.map((grade) => (
                   <li
                     key={grade.assignmentId}
-                    className="space-y-1.5 rounded-xl bg-surface-inset px-3 py-3"
+                    className="min-w-0 space-y-1.5 rounded-xl bg-surface-inset px-3 py-3"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-1.5">
-                      <p className="text-[12px] font-bold text-foreground">{grade.title}</p>
+                      <p className="min-w-0 break-words text-[12px] font-bold text-foreground">
+                        {grade.title}
+                      </p>
                       <span className="text-[10px] font-medium text-muted-foreground">
                         {grade.evaluatedAt ? formatJalaliDateTime(grade.evaluatedAt) : ""}
                       </span>
@@ -266,8 +296,10 @@ export function CourseReportDetail({
                               href={`/api/evaluation-attachments/${file.id}`}
                               className="inline-flex items-center gap-1 rounded-lg bg-card px-2 py-1 text-[10px] font-bold text-violet-600 hover:text-violet-700"
                             >
-                              <Paperclip className="size-3" />
-                              <span className="max-w-[12rem] truncate">{file.originalName}</span>
+                              <Paperclip className="size-3 shrink-0" />
+                              <span className="max-w-[9rem] truncate sm:max-w-[12rem]">
+                                {file.originalName}
+                              </span>
                               {file.fileSize > 0 ? (
                                 <span className="font-medium text-muted-foreground">
                                   ({formatFileSize(file.fileSize)})
@@ -289,14 +321,14 @@ export function CourseReportDetail({
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader className="pb-2">
+        <Card className="min-w-0">
+          <CardHeader className="p-4 pb-2 sm:p-5 sm:pb-2">
             <CardTitle className="flex items-center gap-2 text-sm">
-              <CalendarCheck className="size-4 text-emerald-500" />
+              <CalendarCheck className="size-4 shrink-0 text-emerald-500" />
               حضور و غیاب دوره
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-2">
+          <CardContent className="space-y-2 p-4 pt-0 sm:p-5 sm:pt-0">
             <AttendanceSummary attendance={course.attendance} />
             <p className="text-[10px] leading-relaxed text-muted-foreground">
               وضعیت‌ها بدون تغییر و بدون درصد از سیستم حضور و غیاب نمایش داده می‌شوند؛
