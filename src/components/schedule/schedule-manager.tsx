@@ -6,6 +6,7 @@ import { useTransition } from "react";
 import {
   CalendarPlus,
   CalendarClock,
+  Loader2,
   MapPin,
   Pencil,
   Power,
@@ -26,6 +27,7 @@ import {
 } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { ConfirmActionButton } from "@/components/shared/confirm-action";
+import { LoadMoreButton } from "@/components/shared/load-more-button";
 import { JalaliDateField } from "@/components/schedule/jalali-date-field";
 import {
   ScheduleStatusBadge,
@@ -34,10 +36,12 @@ import {
 import {
   createScheduleAction,
   deleteScheduleAction,
+  loadMoreAdminSchedulesAction,
   setScheduleActiveAction,
   updateScheduleAction,
 } from "@/actions/schedule";
 import type { ActionState } from "@/actions/students";
+import type { ScheduleChunk, ScheduleStatusFilter } from "@/lib/schedule-listing-types";
 import {
   faDigits,
   formatClock,
@@ -146,6 +150,9 @@ function ScheduleFormFields({
     slot?.courseId ?? courses.find((course) => course.isActive)?.id ?? 0
   );
   const [groupId, setGroupId] = React.useState<number>(slot?.groupId ?? 0);
+  const [teacherId, setTeacherId] = React.useState<string>(
+    slot?.teacherId ? String(slot.teacherId) : ""
+  );
 
   const selectableCourses = React.useMemo(() => {
     const active = courses.filter((course) => course.isActive);
@@ -160,14 +167,19 @@ function ScheduleFormFields({
     () => (courses.find((course) => course.id === courseId)?.groups ?? []).filter((g) => g.isActive),
     [courses, courseId]
   );
-  const teachers = React.useMemo(
-    () =>
-      courseTeachers.filter(
-        (item) =>
-          item.courseId === courseId && (!item.groupId || !groupId || item.groupId === groupId)
-      ),
-    [courseTeachers, courseId, groupId]
-  );
+  // فقط مدرسان فعال همان دوره و همان گروه؛ هر مدرس بر اساس teacherId یک بار
+  const teachers = React.useMemo(() => {
+    if (!courseId || !groupId) return [];
+    const seen = new Set<number>();
+    const list: CourseTeacherOption[] = [];
+    for (const item of courseTeachers) {
+      if (item.courseId !== courseId || item.groupId !== groupId) continue;
+      if (seen.has(item.teacherId)) continue;
+      seen.add(item.teacherId);
+      list.push(item);
+    }
+    return list;
+  }, [courseTeachers, courseId, groupId]);
 
   const validFrom = slot ? storageDateToJalaliString(new Date(slot.validFromISO)) : defaults.from;
   const validTo = slot ? storageDateToJalaliString(new Date(slot.validToISO)) : defaults.to;
@@ -184,6 +196,7 @@ function ScheduleFormFields({
             onChange={(event) => {
               setCourseId(Number(event.target.value));
               setGroupId(0);
+              setTeacherId("");
             }}
             required
           >
@@ -205,7 +218,10 @@ function ScheduleFormFields({
             id={`${idPrefix}-group`}
             name="groupId"
             value={groupId}
-            onChange={(event) => setGroupId(Number(event.target.value))}
+            onChange={(event) => {
+              setGroupId(Number(event.target.value));
+              setTeacherId("");
+            }}
             required
             disabled={groups.length === 0}
           >
@@ -225,12 +241,17 @@ function ScheduleFormFields({
           <NativeSelect
             id={`${idPrefix}-teacher`}
             name="teacherId"
-            defaultValue={slot?.teacherId ?? ""}
+            value={teacherId}
+            onChange={(event) => setTeacherId(event.target.value)}
             required
             disabled={teachers.length === 0}
           >
             <option value="" disabled>
-              {teachers.length === 0 ? "برای این دوره مدرسی تخصیص نیافته" : "انتخاب مدرس…"}
+              {teachers.length === 0
+                ? courseId && groupId
+                  ? "برای این گروه مدرس فعالی تخصیص نیافته"
+                  : "ابتدا دوره و گروه را انتخاب کنید"
+                : "انتخاب مدرس…"}
             </option>
             {teachers.map((teacher) => (
               <option key={teacher.teacherId} value={teacher.teacherId}>
@@ -533,12 +554,29 @@ function ScheduleActions({
   );
 }
 
+interface ScheduleFiltersState {
+  course: string;
+  teacher: string;
+  status: string;
+  query: string;
+}
+
+/**
+ * «بارگذاری بیشتر» برنامه‌های هفتگی — پنل ادمین
+ *
+ * - بار اول فقط ۸ برنامه از سرور می‌آید؛ هر کلیک «بارگذاری بیشتر» ۸ برنامه بعدی
+ *   را اضافه می‌کند و موارد قبلی دست‌نخورده می‌مانند.
+ * - فیلترها و جست‌وجو سمت سرور اعمال می‌شوند؛ با تغییر هر فیلتر، فهرست از ابتدا
+ *   بارگذاری می‌شود.
+ */
 export function ScheduleManager({
-  slots,
+  initial,
+  totalCount,
   courses,
   courseTeachers,
 }: {
-  slots: ScheduleClassView[];
+  initial: ScheduleChunk;
+  totalCount: number;
   courses: ScheduleCourseOption[];
   courseTeachers: CourseTeacherOption[];
 }) {
@@ -546,6 +584,16 @@ export function ScheduleManager({
   const [teacherFilter, setTeacherFilter] = React.useState("all");
   const [statusFilter, setStatusFilter] = React.useState<string>("all");
   const [query, setQuery] = React.useState("");
+  const [appliedQuery, setAppliedQuery] = React.useState("");
+
+  const [slots, setSlots] = React.useState<ScheduleChunk["rows"]>(initial.rows);
+  const [total, setTotal] = React.useState(initial.total);
+  const [nextOffset, setNextOffset] = React.useState<number | null>(initial.nextOffset);
+  const [error, setError] = React.useState<string | null>(initial.error ?? null);
+  const [loading, setLoading] = React.useState(false);
+  const [loadingMore, startLoadMore] = React.useTransition();
+  const requestRef = React.useRef(0);
+  const firstRenderRef = React.useRef(true);
 
   const teacherOptions = React.useMemo(() => {
     const map = new Map<number, string>();
@@ -554,19 +602,125 @@ export function ScheduleManager({
     return Array.from(map.entries()).map(([id, name]) => ({ id, name }));
   }, [courseTeachers, slots]);
 
-  const filtered = React.useMemo(() => {
-    const needle = query.trim();
-    return slots.filter((slot) => {
-      if (courseFilter !== "all" && String(slot.courseId) !== courseFilter) return false;
-      if (teacherFilter !== "all" && String(slot.teacherId) !== teacherFilter) return false;
-      if (statusFilter !== "all" && slot.status !== statusFilter) return false;
-      if (needle) {
-        const haystack = `${slot.courseTitle} ${slot.teacherName} ${slot.location ?? ""}`;
-        if (!haystack.includes(needle)) return false;
+  // پس از هر تغییر سمت سرور (ایجاد/ویرایش/حذف + router.refresh) فهرست تازه می‌شود
+  React.useEffect(() => {
+    requestRef.current += 1;
+    setSlots(initial.rows);
+    setTotal(initial.total);
+    setNextOffset(initial.nextOffset);
+    setError(initial.error ?? null);
+    setLoading(false);
+    setQuery("");
+    setAppliedQuery("");
+    setCourseFilter("all");
+    setTeacherFilter("all");
+    setStatusFilter("all");
+  }, [initial.rows, initial.total, initial.nextOffset, initial.error]);
+
+  // جست‌وجو با تاخیر کوتاه تا هر کاراکتر یک درخواست نسازد
+  React.useEffect(() => {
+    const nextQuery = query.trim();
+    if (nextQuery === appliedQuery) return;
+    const timer = setTimeout(() => setAppliedQuery(nextQuery), 350);
+    return () => clearTimeout(timer);
+  }, [query, appliedQuery]);
+
+  const fetchFirstPage = React.useCallback(async (filters: ScheduleFiltersState) => {
+    const requestId = requestRef.current + 1;
+    requestRef.current = requestId;
+    setLoading(true);
+    setError(null);
+    setSlots([]);
+    setTotal(0);
+    setNextOffset(null);
+    try {
+      const chunk = await loadMoreAdminSchedulesAction({
+        courseId: filters.course === "all" ? null : Number(filters.course),
+        teacherId: filters.teacher === "all" ? null : Number(filters.teacher),
+        status: filters.status as ScheduleStatusFilter,
+        q: filters.query,
+        offset: 0,
+      });
+      if (requestRef.current !== requestId) return;
+      if (chunk.error) {
+        setError(chunk.error);
+        return;
       }
-      return true;
+      setSlots(chunk.rows);
+      setTotal(chunk.total);
+      setNextOffset(chunk.nextOffset);
+    } catch {
+      if (requestRef.current === requestId) {
+        setError("بارگذاری برنامه‌های هفتگی ناموفق بود.");
+      }
+    } finally {
+      if (requestRef.current === requestId) setLoading(false);
+    }
+  }, []);
+
+  // با تغییر هر فیلتر، فهرست از ابتدا و سمت سرور بارگذاری می‌شود
+  React.useEffect(() => {
+    if (firstRenderRef.current) {
+      firstRenderRef.current = false;
+      return;
+    }
+    void fetchFirstPage({
+      course: courseFilter,
+      teacher: teacherFilter,
+      status: statusFilter,
+      query: appliedQuery,
     });
-  }, [slots, courseFilter, teacherFilter, statusFilter, query]);
+  }, [courseFilter, teacherFilter, statusFilter, appliedQuery, fetchFirstPage]);
+
+  /** فقط ۸ برنامه بعدی خوانده و اضافه می‌شود؛ موارد قبلی دوباره دریافت نمی‌شوند */
+  function loadMore() {
+    if (nextOffset === null || loading || loadingMore) return;
+    const requestId = requestRef.current;
+    const offset = nextOffset;
+    setError(null);
+    startLoadMore(async () => {
+      try {
+        const chunk = await loadMoreAdminSchedulesAction({
+          courseId: courseFilter === "all" ? null : Number(courseFilter),
+          teacherId: teacherFilter === "all" ? null : Number(teacherFilter),
+          status: statusFilter as ScheduleStatusFilter,
+          q: appliedQuery,
+          offset,
+        });
+        if (requestRef.current !== requestId) return;
+        if (chunk.error) {
+          setError(chunk.error);
+          return;
+        }
+        setSlots((prev) => {
+          const seen = new Set(prev.map((slot) => slot.id));
+          const additions = chunk.rows.filter((slot) => !seen.has(slot.id));
+          return additions.length > 0 ? [...prev, ...additions] : prev;
+        });
+        setTotal(chunk.total);
+        setNextOffset(chunk.nextOffset);
+      } catch {
+        if (requestRef.current === requestId) {
+          setError("بارگذاری برنامه‌های بیشتر ناموفق بود.");
+        }
+      }
+    });
+  }
+
+  function retry() {
+    void fetchFirstPage({
+      course: courseFilter,
+      teacher: teacherFilter,
+      status: statusFilter,
+      query: appliedQuery,
+    });
+  }
+
+  const hasActiveFilter =
+    courseFilter !== "all" ||
+    teacherFilter !== "all" ||
+    statusFilter !== "all" ||
+    appliedQuery !== "";
 
   return (
     <div className="space-y-4">
@@ -577,7 +731,7 @@ export function ScheduleManager({
             مدیریت نوبت‌های هفتگی
           </h2>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            {faDigits(slots.length)} برنامه ثبت‌شده — ایجاد، ویرایش، فعال/غیرفعال و حذف
+            {faDigits(totalCount)} برنامه ثبت‌شده — ایجاد، ویرایش، فعال/غیرفعال و حذف
           </p>
         </div>
         <CreateScheduleDialog courses={courses} courseTeachers={courseTeachers} />
@@ -631,11 +785,32 @@ export function ScheduleManager({
         </NativeSelect>
       </div>
 
-      {filtered.length === 0 ? (
+      {loading ? (
+        <div
+          className="flex items-center justify-center gap-2 rounded-2xl border border-dashed border-border bg-card/60 px-4 py-10 text-xs font-semibold text-muted-foreground"
+          role="status"
+        >
+          <Loader2 className="size-4 animate-spin" />
+          در حال بارگذاری برنامه‌ها…
+        </div>
+      ) : error && slots.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-red-200 bg-red-50/60 px-4 py-8 text-center">
+          <p className="text-sm font-bold text-red-600" role="alert">
+            {error}
+          </p>
+          <Button type="button" variant="outline" size="sm" className="mt-3" onClick={retry}>
+            تلاش دوباره
+          </Button>
+        </div>
+      ) : slots.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-border bg-card/60 px-4 py-10 text-center">
-          <p className="text-sm font-bold text-foreground">برنامه‌ای مطابق فیلتر پیدا نشد.</p>
+          <p className="text-sm font-bold text-foreground">
+            {hasActiveFilter ? "برنامه‌ای مطابق فیلتر پیدا نشد." : "هنوز برنامه‌ای ثبت نشده است."}
+          </p>
           <p className="mt-1 text-xs text-muted-foreground">
-            فیلترها را تغییر دهید یا یک برنامه جدید بسازید.
+            {hasActiveFilter
+              ? "فیلترها را تغییر دهید یا یک برنامه جدید بسازید."
+              : "از دکمه «برنامه جدید» اولین نوبت کلاس هفتگی را بسازید."}
           </p>
         </div>
       ) : (
@@ -654,7 +829,7 @@ export function ScheduleManager({
                   </tr>
                 </thead>
                 <tbody>
-                  {filtered.map((slot) => (
+                  {slots.map((slot) => (
                     <tr
                       key={slot.id}
                       className={cn(
@@ -710,7 +885,7 @@ export function ScheduleManager({
 
           {/* موبایل: کارت‌های مدیریت */}
           <ul className="space-y-2.5 md:hidden">
-            {filtered.map((slot) => (
+            {slots.map((slot) => (
               <li
                 key={slot.id}
                 className="rounded-2xl border border-border bg-card p-3.5 shadow-soft"
@@ -760,6 +935,23 @@ export function ScheduleManager({
           </ul>
         </>
       )}
+
+      {!loading && nextOffset !== null ? (
+        <LoadMoreButton
+          loaded={slots.length}
+          total={total}
+          loading={loadingMore}
+          onClick={loadMore}
+          error={error}
+          label="بارگذاری بیشتر"
+        />
+      ) : null}
+
+      {!loading && nextOffset === null && error && slots.length > 0 ? (
+        <p className="text-center text-[11px] font-semibold text-red-600" role="alert">
+          {error}
+        </p>
+      ) : null}
     </div>
   );
 }

@@ -11,11 +11,17 @@ import type { ActionState } from "@/actions/students";
 import {
   describeConflicts,
   findScheduleConflicts,
+  loadAdminScheduleChunk,
   notifyScheduleOperation,
   SCHEDULE_SLOT_INCLUDE,
   withScheduleLock,
   type ScheduleSlotWithRelations,
 } from "@/lib/schedule";
+import {
+  isScheduleStatusFilter,
+  SCHEDULE_MAX_OFFSET,
+  type ScheduleChunk,
+} from "@/lib/schedule-listing-types";
 import { jalaliStringToStorageDate, formatClock, WEEKDAY_NAMES } from "@/lib/jalali";
 import type { Prisma } from "@prisma/client";
 
@@ -98,12 +104,12 @@ function describeSlot(slot: {
   )}`;
 }
 
-/** بررسی صحت دوره و تخصیص مدرس — داخل تراکنش برای جلوگیری از تغییر هم‌زمان */
+/** بررسی صحت دوره و تخصیص دقیق مدرس به همان گروه — داخل تراکنش */
 async function validateCourseTeacher(
   tx: Prisma.TransactionClient,
   courseId: number,
   teacherId: number,
-  groupId?: number | null
+  groupId: number
 ): Promise<string | null> {
   const course = await tx.course.findUnique({
     where: { id: courseId },
@@ -119,14 +125,30 @@ async function validateCourseTeacher(
   if (!teacher || teacher.role !== "TEACHER") return "مدرس انتخاب‌شده معتبر نیست.";
   if (!teacher.isActive) return "حساب مدرس انتخاب‌شده غیرفعال است.";
 
-  // تخصیص باید برای همین گروه باشد (نه فقط کل دوره)
+  // تخصیص باید دقیقاً برای همین گروه باشد؛ مدرس گروه دیگر پذیرفته نمی‌شود
   const assigned = await tx.teacherCourse.findFirst({
-    where: groupId ? { teacherId, courseId, groupId } : { teacherId, courseId },
+    where: { teacherId, courseId, groupId },
     select: { id: true },
   });
   if (!assigned) return "مدرس انتخاب‌شده به این گروه تخصیص نیافته است.";
 
   return null;
+}
+
+/** حل گروه معتبر برنامه (گروه انتخابی یا گروه پیش‌فرض دوره) */
+async function resolveScheduleGroup(
+  tx: Prisma.TransactionClient,
+  courseId: number,
+  groupIdInput: number | null
+): Promise<number | null> {
+  if (groupIdInput) {
+    const group = await tx.courseGroup.findFirst({
+      where: { id: groupIdInput, courseId },
+      select: { id: true },
+    });
+    return group ? group.id : null;
+  }
+  return findDefaultGroupId(courseId);
 }
 
 function makeOpKey(): string {
@@ -149,23 +171,17 @@ export async function createScheduleAction(
   try {
     slot = await withScheduleLock(() =>
       db.$transaction(async (tx) => {
+        // برنامه باید به گروه معتبری از همین دوره تعلق داشته باشد
+        const groupId = await resolveScheduleGroup(tx, input.courseId, input.groupId);
+        if (!groupId) throw new ScheduleConflictError("گروه انتخاب‌شده برای این دوره معتبر نیست.");
+
         const relationError = await validateCourseTeacher(
           tx,
           input.courseId,
           input.teacherId,
-          input.groupId
+          groupId
         );
         if (relationError) throw new ScheduleConflictError(relationError);
-
-        // برنامه باید به یک گروه معتبر از همین دوره تعلق داشته باشد
-        const groupId = input.groupId ?? (await findDefaultGroupId(input.courseId));
-        if (input.groupId) {
-          const group = await tx.courseGroup.findFirst({
-            where: { id: input.groupId, courseId: input.courseId },
-            select: { id: true },
-          });
-          if (!group) throw new ScheduleConflictError("گروه انتخاب‌شده برای این دوره معتبر نیست.");
-        }
 
         const conflicts = await findScheduleConflicts(tx, { ...input, groupId });
         const conflictMessage = describeConflicts(conflicts);
@@ -243,22 +259,16 @@ export async function updateScheduleAction(
         if (!existing) throw new ScheduleConflictError("برنامه موردنظر پیدا نشد.");
         previousTeacherId = existing.teacherId;
 
+        const groupId = await resolveScheduleGroup(tx, input.courseId, input.groupId);
+        if (!groupId) throw new ScheduleConflictError("گروه انتخاب‌شده برای این دوره معتبر نیست.");
+
         const relationError = await validateCourseTeacher(
           tx,
           input.courseId,
           input.teacherId,
-          input.groupId
+          groupId
         );
         if (relationError) throw new ScheduleConflictError(relationError);
-
-        const groupId = input.groupId ?? (await findDefaultGroupId(input.courseId));
-        if (input.groupId) {
-          const group = await tx.courseGroup.findFirst({
-            where: { id: input.groupId, courseId: input.courseId },
-            select: { id: true },
-          });
-          if (!group) throw new ScheduleConflictError("گروه انتخاب‌شده برای این دوره معتبر نیست.");
-        }
 
         const conflicts = await findScheduleConflicts(tx, { ...input, groupId }, id);
         const conflictMessage = describeConflicts(conflicts);
@@ -348,6 +358,51 @@ export async function setScheduleActiveAction(
 
   refreshSchedulePages();
   return { success: isActive ? "برنامه دوباره فعال شد." : "برنامه غیرفعال شد." };
+}
+
+function deniedScheduleChunk(): ScheduleChunk {
+  return { rows: [], total: 0, nextOffset: null, error: "دسترسی غیرمجاز است." };
+}
+
+function invalidScheduleChunk(): ScheduleChunk {
+  return { rows: [], total: 0, nextOffset: null, error: "درخواست نامعتبر است." };
+}
+
+/** پنل ادمین — «بارگذاری بیشتر» برنامه‌های هفتگی با فیلتر سمت سرور */
+export async function loadMoreAdminSchedulesAction(input: {
+  courseId?: number | null;
+  teacherId?: number | null;
+  status?: string;
+  q?: string;
+  offset?: number;
+}): Promise<ScheduleChunk> {
+  const admin = await requireAdminApi();
+  if (!admin) return deniedScheduleChunk();
+
+  const offset = input?.offset ?? 0;
+  if (!Number.isInteger(offset) || offset < 0 || offset > SCHEDULE_MAX_OFFSET) {
+    return invalidScheduleChunk();
+  }
+
+  const courseId = input?.courseId ?? null;
+  if (courseId !== null && (!Number.isInteger(courseId) || courseId <= 0)) {
+    return invalidScheduleChunk();
+  }
+  const teacherId = input?.teacherId ?? null;
+  if (teacherId !== null && (!Number.isInteger(teacherId) || teacherId <= 0)) {
+    return invalidScheduleChunk();
+  }
+
+  const status = input?.status ?? "all";
+  if (!isScheduleStatusFilter(status)) return invalidScheduleChunk();
+
+  return loadAdminScheduleChunk({
+    courseId,
+    teacherId,
+    status,
+    q: typeof input?.q === "string" ? input.q : "",
+    offset,
+  });
 }
 
 /** حذف برنامه — فقط خود برنامه؛ هیچ جلسه/حضور/امتیازی حذف نمی‌شود */

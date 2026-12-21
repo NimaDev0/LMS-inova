@@ -14,6 +14,14 @@ import {
   todayInAcademy,
   WEEKDAY_NAMES,
 } from "@/lib/jalali";
+import {
+  nextScheduleOffset,
+  normalizeScheduleOffset,
+  normalizeScheduleQuery,
+  SCHEDULE_PAGE_SIZE,
+  type ScheduleChunk,
+  type ScheduleListFilters,
+} from "@/lib/schedule-listing-types";
 
 export type ScheduleDb = Prisma.TransactionClient | PrismaClient;
 
@@ -269,6 +277,80 @@ export async function getWeeklyScheduleForUser(
   });
 
   return slots.map((slot) => toScheduleView(slot, today));
+}
+
+/**
+ * شرط فیلترهای مدیریت برنامه هفتگی (پنل ادمین)
+ * وضعیت‌ها دقیقاً با ترتیب scheduleStatus محاسبه می‌شوند.
+ */
+function adminScheduleWhere(
+  filters: ScheduleListFilters,
+  today: Date
+): Prisma.ScheduleSlotWhereInput {
+  const where: Prisma.ScheduleSlotWhereInput = {};
+  if (filters.courseId) where.courseId = filters.courseId;
+  if (filters.teacherId) where.teacherId = filters.teacherId;
+
+  const status = filters.status ?? "all";
+  if (status === "INACTIVE") {
+    where.isActive = false;
+  } else if (status === "EXPIRED") {
+    where.isActive = true;
+    where.validTo = { lt: today };
+  } else if (status === "UPCOMING") {
+    where.isActive = true;
+    where.validFrom = { gt: today };
+    where.validTo = { gte: today };
+  } else if (status === "ACTIVE") {
+    where.isActive = true;
+    where.validFrom = { lte: today };
+    where.validTo = { gte: today };
+  }
+
+  const query = normalizeScheduleQuery(filters.q);
+  if (query) {
+    where.OR = [
+      { course: { title: { contains: query } } },
+      { teacher: { fullName: { contains: query } } },
+      { location: { contains: query } },
+    ];
+  }
+  return where;
+}
+
+/**
+ * «بارگذاری بیشتر» برنامه‌های هفتگی — فقط ادمین
+ *
+ * - هر درخواست فقط ۸ برنامه با `skip/take` می‌خواند؛ رکوردهای قبلی دوباره
+ *   دریافت نمی‌شوند.
+ * - ترتیب پایدار `weekday → startMinutes → id` است تا در صفحه‌بندی هیچ
+ *   برنامه‌ای تکرار یا جا نیفتد.
+ * - شمارش کل و صفحه جاری موازی خوانده می‌شوند (بدون N+1).
+ */
+export async function loadAdminScheduleChunk(
+  filters: ScheduleListFilters & { offset?: number } = {}
+): Promise<ScheduleChunk> {
+  const offset = normalizeScheduleOffset(filters.offset);
+  const today = todayInAcademy().storageDate;
+  const where = adminScheduleWhere(filters, today);
+
+  const [total, slots] = await Promise.all([
+    db.scheduleSlot.count({ where }),
+    db.scheduleSlot.findMany({
+      where,
+      include: slotInclude,
+      orderBy: [{ weekday: "asc" }, { startMinutes: "asc" }, { id: "asc" }],
+      skip: offset,
+      take: SCHEDULE_PAGE_SIZE,
+    }),
+  ]);
+
+  const rows = slots.map((slot) => toScheduleView(slot, today));
+  return {
+    rows,
+    total,
+    nextOffset: nextScheduleOffset(offset, rows.length, total),
+  };
 }
 
 /** مدرس‌های تخصیص‌یافته به یک دوره (برای انتخاب در فرم ادمین) */

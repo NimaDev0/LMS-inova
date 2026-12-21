@@ -5,7 +5,11 @@ import { db } from "@/lib/db";
 import { StatCard } from "@/components/shared/stat-card";
 import { WeeklySchedule } from "@/components/schedule/weekly-schedule";
 import { ScheduleManager } from "@/components/schedule/schedule-manager";
-import { getCourseTeachers, getWeeklyScheduleForUser } from "@/lib/schedule";
+import {
+  getCourseTeachers,
+  getWeeklyScheduleForUser,
+  loadAdminScheduleChunk,
+} from "@/lib/schedule";
 import { faDigits, todayInAcademy } from "@/lib/jalali";
 
 export const dynamic = "force-dynamic";
@@ -14,7 +18,7 @@ export const metadata: Metadata = { title: "برنامه هفتگی" };
 export default async function AdminSchedulePage() {
   const admin = await requireAdmin();
 
-  const [slots, courses, courseTeachers] = await Promise.all([
+  const [slots, courses, courseTeachers, initialSchedule] = await Promise.all([
     getWeeklyScheduleForUser(admin, { includeInactive: true, includeExpired: true }),
     db.course.findMany({
       orderBy: { title: "asc" },
@@ -29,6 +33,7 @@ export default async function AdminSchedulePage() {
       },
     }),
     getCourseTeachers(),
+    loadAdminScheduleChunk(),
   ]);
 
   const today = todayInAcademy();
@@ -92,7 +97,12 @@ export default async function AdminSchedulePage() {
       </section>
 
       <section>
-        <ScheduleManager slots={slots} courses={courses} courseTeachers={courseTeachers} />
+        <ScheduleManager
+          initial={initialSchedule}
+          totalCount={slots.length}
+          courses={courses}
+          courseTeachers={courseTeachers}
+        />
       </section>
     </div>
   );
