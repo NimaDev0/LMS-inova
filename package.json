@@ -39,6 +39,8 @@
     "test:update28": "tsx scripts/test-update28-group-transfer.ts",
     "test:update29": "tsx scripts/test-update29-student-filters.ts",
     "test:update29-integration": "tsx scripts/test-update29-integration.ts",
+    "test:analytics": "tsx scripts/test-analytics.ts",
+    "bench:analytics": "tsx scripts/analytics-bench.ts",
     "bench:update20": "tsx scripts/update20-bench.ts",
     "bench:update18": "tsx scripts/update18-bench.ts"
   },

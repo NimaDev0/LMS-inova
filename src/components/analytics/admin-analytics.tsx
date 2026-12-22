@@ -29,6 +29,8 @@ interface Point {
 interface AnalyticsPayload {
   interval: Interval;
   rangeLabel: string;
+  rangeKey?: string;
+  cacheStatus?: "hit" | "miss";
   series: Point[];
   totals: {
     learners: number;
@@ -93,6 +95,47 @@ function ChartCard({
   );
 }
 
+function LoadingValue() {
+  return (
+    <span
+      className="inline-block h-6 w-14 animate-pulse rounded-md bg-secondary align-middle"
+      aria-hidden="true"
+    />
+  );
+}
+
+/** بارگذاری تدریجی نمودار: فقط وقتی کارت در دید قرار گرفت رندر می‌شود */
+function DeferredChart({ children }: { children: React.ReactNode }) {
+  const ref = React.useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = React.useState(false);
+
+  React.useEffect(() => {
+    const node = ref.current;
+    if (!node) return;
+    if (typeof IntersectionObserver === "undefined") {
+      setVisible(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setVisible(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "160px" }
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div ref={ref} className="min-w-0">
+      {visible ? children : <SkeletonChart />}
+    </div>
+  );
+}
+
 function SkeletonChart() {
   return (
     <div className="space-y-3" aria-hidden="true">
@@ -112,35 +155,43 @@ export function AdminAnalytics() {
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
 
-  const load = React.useCallback(
-    async (next: Interval, signal?: AbortSignal) => {
-      setLoading(true);
-      setError(null);
-      try {
-        const res = await fetch(`/api/admin/analytics?interval=${next}`, {
-          cache: "no-store",
-          signal,
-        });
-        if (!res.ok) {
-          const body = (await res.json().catch(() => null)) as { error?: string } | null;
-          throw new Error(body?.error ?? "دریافت تحلیل‌ها انجام نشد.");
-        }
-        const payload = (await res.json()) as AnalyticsPayload;
-        setData(payload);
-      } catch (err) {
-        if (err instanceof DOMException && err.name === "AbortError") return;
-        setError(err instanceof Error ? err.message : "خطای نامشخص در دریافت داده‌ها");
-      } finally {
-        setLoading(false);
+  const requestSeq = React.useRef(0);
+  const abortRef = React.useRef<AbortController | null>(null);
+
+  const load = React.useCallback(async (next: Interval) => {
+    // درخواست قبلی لغو می‌شود تا درخواست‌های هم‌زمان و تکراری روی هم نیفتند
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const seq = requestSeq.current + 1;
+    requestSeq.current = seq;
+
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/admin/analytics?interval=${next}`, {
+        cache: "no-store",
+        signal: controller.signal,
+      });
+      if (!res.ok) {
+        const body = (await res.json().catch(() => null)) as { error?: string } | null;
+        throw new Error(body?.error ?? "دریافت تحلیل‌ها انجام نشد.");
       }
-    },
-    []
-  );
+      const payload = (await res.json()) as AnalyticsPayload;
+      if (seq !== requestSeq.current) return;
+      setData(payload);
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") return;
+      if (seq !== requestSeq.current) return;
+      setError(err instanceof Error ? err.message : "خطای نامشخص در دریافت داده‌ها");
+    } finally {
+      if (seq === requestSeq.current) setLoading(false);
+    }
+  }, []);
 
   React.useEffect(() => {
-    const controller = new AbortController();
-    void load(interval, controller.signal);
-    return () => controller.abort();
+    void load(interval);
+    return () => abortRef.current?.abort();
   }, [interval, load]);
 
   const labels = data?.series.map((point) => point.label) ?? [];
@@ -178,7 +229,9 @@ export function AdminAnalytics() {
             <button
               key={option.value}
               type="button"
-              onClick={() => setInterval(option.value)}
+              onClick={() => {
+                if (option.value !== interval) setInterval(option.value);
+              }}
               aria-pressed={interval === option.value}
               className={cn(
                 "cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-bold transition-[background-color,color,box-shadow] duration-150",
@@ -223,28 +276,28 @@ export function AdminAnalytics() {
         <StatCard
           icon={UserPlus}
           tone="violet"
-          value={loading ? "…" : faNumber(totals?.learners ?? 0)}
+          value={loading ? <LoadingValue /> : faNumber(totals?.learners ?? 0)}
           label="هنرجوی جدید در بازه"
           index={0}
         />
         <StatCard
           icon={ClipboardList}
           tone="blue"
-          value={loading ? "…" : faNumber(totals?.submissions ?? 0)}
+          value={loading ? <LoadingValue /> : faNumber(totals?.submissions ?? 0)}
           label="پاسخ تکلیف ارسال‌شده"
           index={1}
         />
         <StatCard
           icon={CalendarCheck}
           tone="emerald"
-          value={loading ? "…" : faNumber(attendanceTotal)}
+          value={loading ? <LoadingValue /> : faNumber(attendanceTotal)}
           label="رکورد حضور در بازه"
           index={2}
         />
         <StatCard
           icon={Activity}
           tone="amber"
-          value={loading ? "…" : faNumber(totals?.activity ?? 0)}
+          value={loading ? <LoadingValue /> : faNumber(totals?.activity ?? 0)}
           label="رویداد فعالیت سامانه"
           index={3}
         />
@@ -263,17 +316,19 @@ export function AdminAnalytics() {
             </span>
           }
         >
-          {loading ? (
-            <SkeletonChart />
-          ) : (
-            <LineChart
-              labels={labels}
-              series={[seriesOf((p) => p.learners, "هنرجوی جدید", "var(--brand-violet)")]}
-              ariaLabel={`نمودار روند ثبت‌نام هنرجویان؛ مجموع ${faNumber(
-                totals?.learners ?? 0
-              )} حساب در ${data?.rangeLabel ?? ""}`}
-            />
-          )}
+          <DeferredChart>
+            {loading ? (
+              <SkeletonChart />
+            ) : (
+              <LineChart
+                labels={labels}
+                series={[seriesOf((p) => p.learners, "هنرجوی جدید", "var(--brand-violet)")]}
+                ariaLabel={`نمودار روند ثبت‌نام هنرجویان؛ مجموع ${faNumber(
+                  totals?.learners ?? 0
+                )} حساب در ${data?.rangeLabel ?? ""}`}
+              />
+            )}
+          </DeferredChart>
         </ChartCard>
 
         <ChartCard
@@ -288,17 +343,19 @@ export function AdminAnalytics() {
             </span>
           }
         >
-          {loading ? (
-            <SkeletonChart />
-          ) : (
-            <LineChart
-              labels={labels}
-              series={[seriesOf((p) => p.submissions, "پاسخ ارسال‌شده", "var(--brand-blue)")]}
-              ariaLabel={`نمودار روند ارسال پاسخ تکالیف؛ مجموع ${faNumber(
-                totals?.submissions ?? 0
-              )} پاسخ در ${data?.rangeLabel ?? ""}`}
-            />
-          )}
+          <DeferredChart>
+            {loading ? (
+              <SkeletonChart />
+            ) : (
+              <LineChart
+                labels={labels}
+                series={[seriesOf((p) => p.submissions, "پاسخ ارسال‌شده", "var(--brand-blue)")]}
+                ariaLabel={`نمودار روند ارسال پاسخ تکالیف؛ مجموع ${faNumber(
+                  totals?.submissions ?? 0
+                )} پاسخ در ${data?.rangeLabel ?? ""}`}
+              />
+            )}
+          </DeferredChart>
         </ChartCard>
 
         <ChartCard
@@ -308,17 +365,19 @@ export function AdminAnalytics() {
           icon={CalendarCheck}
           tone="bg-[linear-gradient(140deg,#43dfa2,#0f9d63)] text-white"
         >
-          {loading ? (
-            <SkeletonChart />
-          ) : (
-            <LineChart
-              labels={labels}
-              series={attendanceSeries}
-              ariaLabel={`نمودار روند حضور و غیاب با پنج سری وضعیت؛ مجموع ${faNumber(
-                attendanceTotal
-              )} رکورد در ${data?.rangeLabel ?? ""}`}
-            />
-          )}
+          <DeferredChart>
+            {loading ? (
+              <SkeletonChart />
+            ) : (
+              <LineChart
+                labels={labels}
+                series={attendanceSeries}
+                ariaLabel={`نمودار روند حضور و غیاب با پنج سری وضعیت؛ مجموع ${faNumber(
+                  attendanceTotal
+                )} رکورد در ${data?.rangeLabel ?? ""}`}
+              />
+            )}
+          </DeferredChart>
         </ChartCard>
 
         <ChartCard
@@ -333,17 +392,19 @@ export function AdminAnalytics() {
             </span>
           }
         >
-          {loading ? (
-            <SkeletonChart />
-          ) : (
-            <LineChart
-              labels={labels}
-              series={[seriesOf((p) => p.activity, "رویداد فعالیت", "var(--brand-lavender)")]}
-              ariaLabel={`نمودار فعالیت کلی سامانه؛ مجموع ${faNumber(
-                totals?.activity ?? 0
-              )} رویداد در ${data?.rangeLabel ?? ""}`}
-            />
-          )}
+          <DeferredChart>
+            {loading ? (
+              <SkeletonChart />
+            ) : (
+              <LineChart
+                labels={labels}
+                series={[seriesOf((p) => p.activity, "رویداد فعالیت", "var(--brand-lavender)")]}
+                ariaLabel={`نمودار فعالیت کلی سامانه؛ مجموع ${faNumber(
+                  totals?.activity ?? 0
+                )} رویداد در ${data?.rangeLabel ?? ""}`}
+              />
+            )}
+          </DeferredChart>
         </ChartCard>
       </div>
 
