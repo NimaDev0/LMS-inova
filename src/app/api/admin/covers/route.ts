@@ -5,6 +5,11 @@ import { isSameOrigin, jsonError } from "@/lib/http";
 import { getStorage, buildCoverKey } from "@/lib/storage";
 import { validateUpload, sniffMatchesExtension } from "@/lib/files";
 import { ALLOWED_COVER_EXTENSIONS } from "@/lib/validation";
+import {
+  deleteCoverFiles,
+  optimizeCoverUpload,
+  writeCoverThumbnails,
+} from "@/lib/cover-image";
 
 export const runtime = "nodejs";
 
@@ -45,15 +50,38 @@ export async function POST(request: Request) {
     return jsonError("محتوای فایل تصویری نیست.", 400);
   }
 
-  const key = buildCoverKey(courseId, check.file.ext);
-  await getStorage().put(key, data);
-
-  // کاور قبلی (در صورت وجود) از حافظه حذف می‌شود
-  if (course.coverImage) {
-    await getStorage().delete(course.coverImage);
+  // تبدیل به WebP بهینه 16:9 (حداکثر 1280×720) و ساخت نسخه‌های کارت (480/960)
+  const storage = getStorage();
+  let key: string;
+  let optimized: Buffer | null = null;
+  try {
+    optimized = await optimizeCoverUpload(data);
+  } catch {
+    optimized = null;
   }
 
-  await db.course.update({ where: { id: courseId }, data: { coverImage: key } });
+  if (optimized) {
+    key = buildCoverKey(courseId, "webp");
+    await storage.put(key, optimized);
+    await writeCoverThumbnails(storage, key, optimized);
+  } else {
+    // اگر پردازش تصویر ممکن نبود، فایل اصلی ذخیره می‌شود و در نخستین درخواست بهینه می‌شود
+    key = buildCoverKey(courseId, check.file.ext);
+    await storage.put(key, data);
+  }
+
+  // کاور قبلی و نسخه‌های بهینه‌اش (در صورت وجود) از حافظه حذف می‌شوند
+  if (course.coverImage) {
+    await deleteCoverFiles(storage, course.coverImage);
+  }
+
+  try {
+    await db.course.update({ where: { id: courseId }, data: { coverImage: key } });
+  } catch (error) {
+    await deleteCoverFiles(storage, key);
+    console.error("[covers:update]", error instanceof Error ? error.message : error);
+    return jsonError("ذخیره تصویر کاور ناموفق بود.", 500);
+  }
 
   revalidatePath(`/admin/courses/${courseId}`);
   revalidatePath("/admin/courses");

@@ -31,7 +31,7 @@ const CSP_POLICY = [
 const cspEnforced = process.env.CSP_ENFORCE === "1";
 
 const nextConfig: NextConfig = {
-  serverExternalPackages: ["@node-rs/argon2"],
+  serverExternalPackages: ["@node-rs/argon2", "sharp"],
   poweredByHeader: false,
   async headers() {
     return [
@@ -50,6 +50,15 @@ const nextConfig: NextConfig = {
               ? "Content-Security-Policy"
               : "Content-Security-Policy-Report-Only",
             value: CSP_POLICY,
+          },
+        ],
+      },
+      {
+        source: "/images/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=604800, stale-while-revalidate=86400",
           },
         ],
       },

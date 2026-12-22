@@ -64,6 +64,7 @@ export function StudentCoursesGrid({ initial }: { initial: CourseChunk<StudentCo
           <StudentCourseCard
             key={course.id}
             index={index}
+            priority={index < 3}
             course={{
               id: course.id,
               title: course.title,

@@ -152,7 +152,7 @@ export function AdminCoursesGrid({ initial }: { initial: CourseChunk<CourseListR
         )
       ) : (
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {rows.map((course) => (
+          {rows.map((course, index) => (
             <Card
               key={course.id}
               className="group flex min-w-0 flex-col overflow-hidden rounded-2xl transition-all duration-200 hover:-translate-y-0.5 hover:shadow-soft-lg"
@@ -162,6 +162,7 @@ export function AdminCoursesGrid({ initial }: { initial: CourseChunk<CourseListR
                 courseId={course.id}
                 coverImage={course.coverImage}
                 alt={`کاور دوره ${course.title}`}
+                priority={index < 3}
               >
                 {!course.isActive ? (
                   <span className="absolute start-3 top-3 rounded-full bg-black/40 px-2.5 py-0.5 text-[11px] font-bold text-white backdrop-blur">

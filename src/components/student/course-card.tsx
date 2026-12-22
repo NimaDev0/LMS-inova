@@ -7,6 +7,7 @@ import { excerpt, faNumber } from "@/lib/utils";
 export function StudentCourseCard({
   course,
   index = 0,
+  priority = false,
 }: {
   course: {
     id: number;
@@ -18,6 +19,7 @@ export function StudentCourseCard({
     teacherName?: string | null;
   };
   index?: number;
+  priority?: boolean;
 }) {
   return (
     <div
@@ -28,6 +30,7 @@ export function StudentCourseCard({
         courseId={course.id}
         coverImage={course.coverImage}
         alt={`کاور دوره ${course.title}`}
+        priority={priority}
       >
         <span className="absolute end-3 top-3 rounded-full bg-black/35 px-2.5 py-1 text-[10px] font-bold text-white backdrop-blur">
           {faNumber(course.sessionsCount)} جلسه

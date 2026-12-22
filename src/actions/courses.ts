@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { getStorage } from "@/lib/storage";
+import { deleteCoverFiles } from "@/lib/cover-image";
 import { requireAdminApi } from "@/lib/guards";
 import { courseSchema, firstZodError, fdString, fdBool } from "@/lib/validation";
 import type { ActionState } from "@/actions/students";
@@ -91,7 +92,7 @@ export async function removeCourseCoverAction(id: number): Promise<ActionState> 
   if (!course) return { error: "دوره موردنظر پیدا نشد." };
 
   if (course.coverImage) {
-    await getStorage().delete(course.coverImage);
+    await deleteCoverFiles(getStorage(), course.coverImage);
     await db.course.update({ where: { id }, data: { coverImage: null } });
   }
 
@@ -148,6 +149,10 @@ export async function deleteCourseAction(id: number): Promise<ActionState> {
   // پاک‌سازی فایل‌ها از فضای ذخیره‌سازی (best-effort)
   const storage = getStorage();
   await Promise.allSettled(fileKeys.map((key) => storage.delete(key)));
+  if (course.coverImage) {
+    // نسخه‌های بهینه‌شده کاور هم پاک‌سازی می‌شوند
+    await deleteCoverFiles(storage, course.coverImage);
+  }
 
   refreshCourses();
   revalidatePath("/admin/tickets");

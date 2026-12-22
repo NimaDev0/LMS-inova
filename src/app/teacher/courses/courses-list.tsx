@@ -64,7 +64,7 @@ export function TeacherCoursesList({ initial }: { initial: CourseChunk<CourseLis
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {rows.map((course) => (
+        {rows.map((course, index) => (
           <Link
             key={course.id}
             href={`/teacher/courses/${course.id}`}
@@ -74,6 +74,7 @@ export function TeacherCoursesList({ initial }: { initial: CourseChunk<CourseLis
               courseId={course.id}
               coverImage={course.coverImage}
               alt={`کاور دوره ${course.title}`}
+              priority={index < 3}
             >
               {course.groupCodes.length > 0 ? (
                 <div className="absolute bottom-3 end-3 flex max-w-[75%] flex-wrap justify-end gap-1">

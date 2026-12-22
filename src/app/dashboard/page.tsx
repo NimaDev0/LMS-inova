@@ -212,6 +212,7 @@ export default async function StudentDashboardPage() {
                 <StudentCourseCard
                   key={course.id}
                   index={index}
+                  priority={index < 3}
                   course={{
                     id: course.id,
                     title: course.title,

@@ -99,6 +99,8 @@ export function CourseCoverUploader({
           coverImage={coverImage}
           alt="کاور دوره"
           className="group-hover:scale-100"
+          priority
+          sizes="(min-width: 1024px) 380px, 100vw"
         />
         {busy ? (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-slate-950/50 text-xs font-semibold text-white backdrop-blur-sm">
