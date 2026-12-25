@@ -53,17 +53,17 @@ export default async function StudentAssignmentDetailPage({
   }));
 
   return (
-    <div className="space-y-6">
-      <header className="space-y-2">
+    <div className="min-w-0 space-y-6">
+      <header className="space-y-1">
         <Link
           href="/dashboard/assignments"
-          className="inline-flex items-center gap-1 text-xs font-semibold text-slate-400 hover:text-violet-600"
+          className="inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-slate-400 hover:text-violet-600 sm:min-h-0 sm:py-1"
         >
-          <ArrowRight className="size-3.5" />
+          <ArrowRight className="size-3.5 shrink-0" />
           بازگشت به تکالیف من
         </Link>
-        <h1 className="flex items-center gap-2 text-2xl font-extrabold text-slate-900">
-          <ClipboardList className="size-6 text-violet-500" />
+        <h1 className="flex items-center gap-2 text-xl font-extrabold text-slate-900 sm:text-2xl">
+          <ClipboardList className="size-5 shrink-0 text-violet-500 sm:size-6" />
           جزئیات تکلیف
         </h1>
       </header>
@@ -99,28 +99,28 @@ export default async function StudentAssignmentDetailPage({
         </div>
       </AssignmentSummary>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
-        <div className="space-y-6">
+      <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="min-w-0 space-y-6">
           {latestEvaluation && submission?.status === "EVALUATED" ? (
-            <Card className="border-emerald-100 bg-gradient-to-br from-white to-emerald-50/50">
+            <Card className="min-w-0 border-emerald-100 bg-gradient-to-br from-card to-emerald-50/60">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-sm">
-                  <Star className="size-4 text-emerald-500" />
+                  <Star className="size-4 shrink-0 text-emerald-500" />
                   آخرین ارزیابی مدرس
                 </CardTitle>
               </CardHeader>
-              <CardContent className="space-y-2">
+              <CardContent className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <ScorePill
                     score={latestEvaluation.score}
                     maxScore={latestEvaluation.maxScore}
                   />
-                  <span className="text-[11px] text-slate-400">
+                  <span className="break-words text-xs text-slate-400">
                     {latestEvaluation.evaluatorName}
                   </span>
                 </div>
                 {latestEvaluation.feedback ? (
-                  <p className="whitespace-pre-wrap text-xs leading-relaxed text-slate-600">
+                  <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-600">
                     {latestEvaluation.feedback}
                   </p>
                 ) : null}
@@ -129,36 +129,36 @@ export default async function StudentAssignmentDetailPage({
           ) : null}
 
           {submission?.status === "NEEDS_REVISION" && latestEvaluation ? (
-            <Card className="border-amber-200 bg-amber-50/60">
+            <Card className="min-w-0 border-amber-200 bg-amber-50/60">
               <CardHeader>
                 <CardTitle className="text-sm text-amber-800">درخواست اصلاح مدرس</CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="whitespace-pre-wrap text-xs leading-relaxed text-amber-800">
+                <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-amber-800">
                   {latestEvaluation.feedback || "لطفاً نسخه اصلاح‌شده پاسخ را ارسال کنید."}
                 </p>
               </CardContent>
             </Card>
           ) : null}
 
-          <Card>
+          <Card className="min-w-0">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-sm">
-                <History className="size-4 text-slate-400" />
+                <History className="size-4 shrink-0 text-slate-400" />
                 تاریخچه پاسخ‌ها و بازخوردها
               </CardTitle>
             </CardHeader>
-            <CardContent>
+            <CardContent className="min-w-0">
               <SubmissionHistory versions={versionsForHistory} />
             </CardContent>
           </Card>
         </div>
 
-        <aside className="space-y-4 lg:sticky lg:top-20 lg:self-start">
+        <aside className="min-w-0 space-y-4 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:self-start lg:overflow-y-auto lg:pe-1">
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-sm">
-                <Send className="size-4 text-violet-500" />
+                <Send className="size-4 shrink-0 text-violet-500" />
                 {nextVersionNo > 1 ? "ارسال نسخه جدید" : "ارسال پاسخ"}
               </CardTitle>
             </CardHeader>
@@ -174,7 +174,7 @@ export default async function StudentAssignmentDetailPage({
           </Card>
 
           <Card className="bg-slate-50/60">
-            <CardContent className="space-y-1 p-4 text-[11px] leading-relaxed text-slate-500">
+            <CardContent className="space-y-1 p-4 text-xs leading-relaxed text-slate-500">
               <p className="font-bold text-slate-700">نکته</p>
               <p>
                 تا قبل از پایان مهلت می‌توانید پاسخ خود را با نسخه جدید جایگزین کنید؛ همه نسخه‌های

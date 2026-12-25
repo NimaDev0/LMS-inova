@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ArrowRight, ClipboardCheck, PenLine, Star, UserRound } from "lucide-react";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/guards";
+import { ATTACHMENT_PUBLIC_SELECT } from "@/lib/assignments";
 import { SubmissionHistory } from "@/components/assignments/submission-history";
 import { EvaluationForm } from "@/components/assignments/evaluation-form";
 import { AdminScoreForm } from "@/components/assignments/admin-score-form";
@@ -31,39 +32,54 @@ export default async function AdminSubmissionPage({
 
   const submission = await db.submission.findUnique({
     where: { id: submissionKey },
-    include: {
+    select: {
+      id: true,
+      assignmentId: true,
+      status: true,
+      lastSubmittedAt: true,
       assignment: {
         select: {
-          id: true,
           title: true,
-          courseId: true,
           maxScore: true,
           isArchived: true,
           course: { select: { title: true } },
         },
       },
-      student: { select: { id: true, fullName: true } },
+      student: { select: { fullName: true } },
       versions: {
         orderBy: { versionNo: "desc" },
-        include: {
-          attachments: { orderBy: { id: "asc" } },
-          evaluations: {
-            orderBy: { evaluatedAt: "desc" },
-            include: { attachments: { orderBy: { id: "asc" } } },
-          },
+        select: {
+          id: true,
+          versionNo: true,
+          note: true,
+          submittedAt: true,
+          isLate: true,
+          attachments: { orderBy: { id: "asc" }, select: ATTACHMENT_PUBLIC_SELECT },
         },
       },
       evaluations: {
         orderBy: { evaluatedAt: "desc" },
-        include: { attachments: { orderBy: { id: "asc" } } },
+        select: {
+          id: true,
+          versionId: true,
+          score: true,
+          maxScore: true,
+          feedback: true,
+          decision: true,
+          reason: true,
+          evaluatorName: true,
+          evaluatedAt: true,
+          attachments: { orderBy: { id: "asc" }, select: ATTACHMENT_PUBLIC_SELECT },
+        },
       },
-      score: true,
+      score: { select: { id: true, score: true, maxScore: true } },
     },
   });
 
   if (!submission || submission.assignmentId !== assignmentId) notFound();
 
   const latestEvaluation = submission.evaluations[0] ?? null;
+  const latestVersion = submission.versions[0] ?? null;
   const versionsForHistory = submission.versions.map((version) => ({
     id: version.id,
     versionNo: version.versionNo,
@@ -75,73 +91,81 @@ export default async function AdminSubmissionPage({
   }));
 
   return (
-    <div className="space-y-6">
-      <header className="space-y-2">
+    <div className="min-w-0 space-y-6">
+      <header className="min-w-0 space-y-2">
         <Link
           href={`/admin/assignments/${assignmentId}`}
-          className="inline-flex items-center gap-1 text-xs font-semibold text-slate-400 hover:text-violet-600"
+          className="inline-flex min-h-11 max-w-full items-start gap-1 text-xs font-semibold text-slate-400 hover:text-violet-600 sm:min-h-0 sm:py-1"
         >
-          <ArrowRight className="size-3.5" />
-          بازگشت به تکلیف «{submission.assignment.title}»
+          <ArrowRight className="mt-0.5 size-3.5 shrink-0" />
+          <span className="break-words">
+            بازگشت به تکلیف «{submission.assignment.title}»
+          </span>
         </Link>
-        <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-2xl font-extrabold text-slate-900">بررسی پاسخ هنرجو</h1>
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <h1 className="break-words text-xl font-extrabold text-slate-900 sm:text-2xl">
+            بررسی پاسخ هنرجو
+          </h1>
           <SubmissionStatusBadge status={submission.status} />
-          {submission.versions[0]?.isLate ? <LateSubmissionBadge /> : null}
+          {latestVersion?.isLate ? <LateSubmissionBadge /> : null}
         </div>
       </header>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
-        <div className="space-y-6">
-          <Card>
-            <CardContent className="flex flex-wrap items-center justify-between gap-3 p-5">
-              <div className="flex items-center gap-3">
-                <div className="flex size-11 items-center justify-center rounded-xl bg-violet-50 text-violet-600">
+      <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="min-w-0 space-y-6">
+          <Card className="min-w-0">
+            <CardContent className="flex min-w-0 flex-col gap-3 p-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:p-5">
+              <div className="flex min-w-0 items-center gap-3">
+                <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-violet-50 text-violet-600">
                   <UserRound className="size-5" />
                 </div>
-                <div>
-                  <p className="text-sm font-bold text-slate-900">{submission.student.fullName}</p>
-                  <p className="text-[11px] text-slate-400">
+                <div className="min-w-0">
+                  <p className="break-words text-sm font-bold text-slate-900">
+                    {submission.student.fullName}
+                  </p>
+                  <p className="break-words text-[11px] text-slate-400">
                     {submission.assignment.course.title} — نسخه{" "}
-                    {faNumber(submission.versions[0]?.versionNo ?? 0)}
+                    {faNumber(latestVersion?.versionNo ?? 0)}
                   </p>
                 </div>
               </div>
-              <div className="flex items-center gap-3 text-xs text-slate-500">
+              <div className="flex min-w-0 flex-wrap items-center gap-2 text-xs text-slate-500">
                 {submission.score ? (
                   <ScorePill
                     score={submission.score.score}
                     maxScore={submission.score.maxScore}
                   />
                 ) : null}
-                <span>آخرین ارسال: {formatJalaliDateTime(submission.lastSubmittedAt)}</span>
+                <span className="break-words">
+                  آخرین ارسال: {formatJalaliDateTime(submission.lastSubmittedAt)}
+                </span>
               </div>
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className="min-w-0">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-sm">
-                <Star className="size-4 text-amber-500" />
+                <Star className="size-4 shrink-0 text-amber-500" />
                 تاریخچه نسخه‌ها و ارزیابی‌ها
               </CardTitle>
             </CardHeader>
-            <CardContent>
+            <CardContent className="min-w-0">
               <SubmissionHistory versions={versionsForHistory} />
             </CardContent>
           </Card>
         </div>
 
-        <aside className="space-y-4 lg:sticky lg:top-20 lg:self-start">
+        <aside className="min-w-0 space-y-4 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:self-start lg:overflow-y-auto lg:pe-1">
           {submission.score ? (
-            <Card>
+            <Card className="min-w-0">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-sm">
-                  <PenLine className="size-4 text-blue-500" />
+                  <PenLine className="size-4 shrink-0 text-blue-500" />
                   اصلاح امتیاز ثبت‌شده
                 </CardTitle>
               </CardHeader>
-              <CardContent>
+              <CardContent className="min-w-0">
                 <AdminScoreForm
                   studentScoreId={submission.score.id}
                   currentScore={submission.score.score}
@@ -151,16 +175,16 @@ export default async function AdminSubmissionPage({
             </Card>
           ) : null}
 
-          <Card>
+          <Card className="min-w-0">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-sm">
-                <ClipboardCheck className="size-4 text-violet-500" />
+                <ClipboardCheck className="size-4 shrink-0 text-violet-500" />
                 ثبت ارزیابی
               </CardTitle>
             </CardHeader>
-            <CardContent>
+            <CardContent className="min-w-0">
               {submission.assignment.isArchived ? (
-                <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-700">
+                <p className="break-words rounded-lg bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-700">
                   این تکلیف آرشیو شده است؛ امکان ثبت ارزیابی جدید وجود ندارد.
                 </p>
               ) : (

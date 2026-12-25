@@ -21,6 +21,8 @@ export function AdminScoreForm({
   maxScore: number;
 }) {
   const router = useRouter();
+  // قفل همگام برای جلوگیری از ارسال دوباره پیش از به‌روزرسانی وضعیت pending
+  const lockRef = React.useRef(false);
   const [state, formAction, pending] = useActionState<ActionState | null, FormData>(
     adjustScoreAction,
     null
@@ -30,10 +32,27 @@ export function AdminScoreForm({
     if (state?.success) router.refresh();
   }, [state, router]);
 
+  // آزادسازی قفل پس از پایان درخواست (حتی اگر pending تغییر نکند)
+  React.useEffect(() => {
+    if (!pending) lockRef.current = false;
+  }, [pending, state]);
+
   return (
-    <form action={formAction} className="flex flex-wrap items-end gap-2">
+    <form
+      action={formAction}
+      onSubmit={(event) => {
+        // جلوگیری از ارسال دوباره تا پایان درخواست جاری
+        if (pending || lockRef.current) {
+          event.preventDefault();
+          return;
+        }
+        lockRef.current = true;
+      }}
+      className="flex min-w-0 flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end"
+      aria-busy={pending}
+    >
       <input type="hidden" name="studentScoreId" value={studentScoreId} />
-      <div className="space-y-1">
+      <div className="min-w-0 space-y-1 sm:w-24 sm:shrink-0">
         <Label htmlFor={`score-${studentScoreId}`} className="text-[11px]">
           امتیاز
         </Label>
@@ -46,10 +65,11 @@ export function AdminScoreForm({
           step="0.5"
           defaultValue={currentScore}
           dir="ltr"
-          className="h-8 w-20 text-xs"
+          disabled={pending}
+          className="h-11 w-full text-sm sm:h-8 sm:text-xs"
         />
       </div>
-      <div className="min-w-40 flex-1 space-y-1">
+      <div className="min-w-0 flex-1 space-y-1">
         <Label htmlFor={`reason-${studentScoreId}`} className="text-[11px]">
           علت اصلاح
         </Label>
@@ -58,16 +78,31 @@ export function AdminScoreForm({
           name="reason"
           placeholder="علت تغییر نمره"
           maxLength={500}
-          className="h-8 text-xs"
+          disabled={pending}
+          className="h-11 w-full text-sm sm:h-8 sm:text-xs"
         />
       </div>
-      <Button type="submit" size="sm" variant="outline" loading={pending}>
+      <Button
+        type="submit"
+        size="sm"
+        variant="outline"
+        loading={pending}
+        className="h-11 w-full sm:h-8 sm:w-auto"
+      >
         <PenLine />
         اصلاح
       </Button>
-      {state?.error ? <FieldError message={state.error} /> : null}
+      {state?.error ? (
+        <div className="w-full min-w-0">
+          <FieldError message={state.error} />
+        </div>
+      ) : null}
       {state?.success ? (
-        <p className="w-full text-[11px] font-semibold text-emerald-600">
+        <p
+          role="status"
+          aria-live="polite"
+          className="w-full min-w-0 break-words text-[11px] font-semibold text-emerald-600"
+        >
           {state.success} (سقف {faNumber(maxScore)})
         </p>
       ) : null}

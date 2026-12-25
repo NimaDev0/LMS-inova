@@ -113,25 +113,66 @@ export function STUDENT_ASSIGNMENT_WHERE(studentId: number): Prisma.AssignmentWh
   };
 }
 
-/** بارگذاری تکلیف با کنترل دسترسی کامل هنرجو (در غیر این صورت null) */
+export const ATTACHMENT_PUBLIC_SELECT = {
+  id: true,
+  originalName: true,
+  fileSize: true,
+  mimeType: true,
+} as const;
+
+/**
+ * بارگذاری تکلیف با کنترل دسترسی کامل هنرجو (در غیر این صورت null)
+ * فقط فیلدهای موردنیاز صفحه انتخاب می‌شوند (بدون storedName/filePath) و
+ * پاسخ هنرجو با take: 1 خوانده می‌شود.
+ */
 export async function loadStudentAssignment(studentId: number, assignmentId: number) {
   return db.assignment.findFirst({
     where: { id: assignmentId, ...STUDENT_ASSIGNMENT_WHERE(studentId) },
-    include: {
+    select: {
+      id: true,
+      title: true,
+      description: true,
+      maxScore: true,
+      publishedAt: true,
+      dueAt: true,
+      allowLate: true,
+      audienceAll: true,
+      isActive: true,
+      isArchived: true,
       course: { select: { id: true, title: true } },
-      attachments: { orderBy: { id: "asc" } },
+      attachments: { orderBy: { id: "asc" }, select: ATTACHMENT_PUBLIC_SELECT },
       submissions: {
         where: { studentId },
-        include: {
+        take: 1,
+        select: {
+          status: true,
           versions: {
             orderBy: { versionNo: "desc" },
-            include: { attachments: { orderBy: { id: "asc" } } },
+            select: {
+              id: true,
+              versionNo: true,
+              note: true,
+              submittedAt: true,
+              isLate: true,
+              attachments: { orderBy: { id: "asc" }, select: ATTACHMENT_PUBLIC_SELECT },
+            },
           },
           evaluations: {
             orderBy: { evaluatedAt: "desc" },
-            include: { attachments: { orderBy: { id: "asc" } } },
+            select: {
+              id: true,
+              versionId: true,
+              score: true,
+              maxScore: true,
+              feedback: true,
+              decision: true,
+              reason: true,
+              evaluatorName: true,
+              evaluatedAt: true,
+              attachments: { orderBy: { id: "asc" }, select: ATTACHMENT_PUBLIC_SELECT },
+            },
           },
-          score: true,
+          score: { select: { score: true, maxScore: true } },
         },
       },
     },
