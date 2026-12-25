@@ -18,7 +18,8 @@ import { StatCard } from "@/components/shared/stat-card";
 import { ServerPagination } from "@/components/shared/server-pagination";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input, NativeSelect } from "@/components/ui/inputs";
+import { NativeSelect } from "@/components/ui/inputs";
+import { ReportMonthFilter } from "@/components/reports/report-month-filter";
 import {
   Table,
   TableBody,
@@ -118,7 +119,7 @@ export default async function AdminReportsPage({
 
       <Card className="p-4">
         <form
-          className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_200px_auto_auto] sm:items-end"
+          className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_260px_auto_auto] sm:items-end"
           action={BASE_PATH}
         >
           <label className="grid min-w-0 gap-1.5">
@@ -143,10 +144,7 @@ export default async function AdminReportsPage({
               ))}
             </NativeSelect>
           </label>
-          <label className="grid min-w-0 gap-1.5">
-            <span className="text-[11px] font-semibold text-slate-500">ماه گزارش</span>
-            <Input type="month" name="month" defaultValue={month ?? ""} dir="ltr" />
-          </label>
+          <ReportMonthFilter defaultValue={month ?? ""} />
           <Button type="submit" variant="outline" className="h-10 w-full sm:w-auto">
             اعمال فیلتر
           </Button>
