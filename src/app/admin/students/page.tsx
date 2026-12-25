@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
-import { UserPlus, Users } from "lucide-react";
+import Link from "next/link";
+import { Download, UserPlus, Users } from "lucide-react";
+import { requireAdmin } from "@/lib/guards";
+import { Button } from "@/components/ui/button";
 import {
   ADMIN_PEOPLE_PAGE_SIZE,
   loadAdminStudentsPage,
@@ -33,6 +36,9 @@ export default async function AdminStudentsPage({
 }: {
   searchParams: Promise<{ q?: string; courseId?: string; groupId?: string; page?: string }>;
 }) {
+  // کنترل دسترسی سمت سرور — فقط ادمین دکمه خروجی و صفحه را می‌بیند
+  const admin = await requireAdmin();
+
   const params = await searchParams;
   const courses = await loadCourseOptions();
 
@@ -70,7 +76,17 @@ export default async function AdminStudentsPage({
             فیلتر بر اساس دوره و گروه، جست‌وجو و مدیریت حساب هنرجویان
           </p>
         </div>
-        <CreateStudentDialog />
+        <div className="flex flex-wrap items-center gap-2">
+          {admin.role === "ADMIN" ? (
+            <Button asChild variant="gradient" className="w-full sm:w-auto">
+              <Link href="/api/admin/students/export" prefetch={false}>
+                <Download />
+                خروجی Excel
+              </Link>
+            </Button>
+          ) : null}
+          <CreateStudentDialog />
+        </div>
       </header>
 
       <StudentsFilters
