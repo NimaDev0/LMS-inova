@@ -15,6 +15,7 @@ import {
   Trophy,
   GraduationCap,
   IdCard,
+  Laptop,
 } from "lucide-react";
 import {
   DashboardShell,
@@ -107,6 +108,12 @@ const NAV_ITEMS: ShellNavItem[] = [
     label: "حساب کاربری",
     icon: IdCard,
     tone: "bg-[linear-gradient(140deg,#8f74ff,#6144ea)] text-white",
+  },
+  {
+    href: "/admin/sessions",
+    label: "نشست‌های فعال",
+    icon: Laptop,
+    tone: "bg-[linear-gradient(140deg,#5fe0f0,#1aa7bd)] text-white",
   },
 ];
 

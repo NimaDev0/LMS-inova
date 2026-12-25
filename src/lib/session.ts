@@ -89,6 +89,21 @@ export async function purgeExpiredSessions(
   return result?.count ?? 0;
 }
 
+/**
+ * شناسه ردیف نشست فعلی (مبنای تشخیص «نشست فعلی» در مدیریت نشست‌های خود کاربر)
+ * فقط شناسه برمی‌گردد؛ توکن خام یا هش آن هرگز به بیرون داده نمی‌شود.
+ */
+export async function getCurrentSessionId(): Promise<number | null> {
+  const jar = await cookies();
+  const token = jar.get(SESSION_COOKIE)?.value;
+  if (!token) return null;
+  const row = await db.authSession.findUnique({
+    where: { tokenHash: sha256(token) },
+    select: { id: true },
+  });
+  return row?.id ?? null;
+}
+
 /** کاربر جاری از روی Cookie — کش‌شده در طول هر درخواست */
 export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   const jar = await cookies();
