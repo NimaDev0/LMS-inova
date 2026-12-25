@@ -1,18 +1,23 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { randomUUID } from "node:crypto";
 import { Bell } from "lucide-react";
 import { requireTeacher } from "@/lib/guards";
 import { db } from "@/lib/db";
 import { getTeacherGroupPairs } from "@/lib/course-groups";
-import { GROUP_NOTIFICATION_PAGE_SIZE, listGroupBroadcasts } from "@/lib/group-notifications";
-import { NotificationInbox } from "@/components/notifications/notification-inbox";
 import {
-  GroupBroadcastList,
-  GroupNotificationForm,
-} from "@/components/notifications/group-notification-form";
+  TEACHER_BROADCAST_PAGE_SIZE,
+  listGroupBroadcasts,
+} from "@/lib/group-notifications";
+import {
+  TEACHER_NOTIFICATION_PAGE_SIZE,
+  listTeacherNotifications,
+} from "@/lib/teacher-notifications";
+import { parseServerPage } from "@/lib/pagination";
+import { NotificationInbox } from "@/components/notifications/notification-inbox";
+import { GroupNotificationForm } from "@/components/notifications/group-notification-form";
+import { TeacherBroadcastManager } from "@/components/notifications/teacher-broadcast-manager";
+import { ServerPagination } from "@/components/shared/server-pagination";
 import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { faNumber, formatJalaliDateTime } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -21,36 +26,32 @@ export const metadata: Metadata = { title: "اعلان‌ها" };
 export default async function TeacherNotificationsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ broadcastPage?: string }>;
+  searchParams: Promise<{ page?: string; broadcastPage?: string }>;
 }) {
   const teacher = await requireTeacher();
   const params = await searchParams;
-  const broadcastPage = Number(params.broadcastPage) || 1;
+  const inboxPage = parseServerPage(params.page);
+  const broadcastPage = parseServerPage(params.broadcastPage);
 
   // آپدیت ۲۶ — فقط گروه‌های تخصیص‌یافته به همین مدرس
-  const groupPairs = await getTeacherGroupPairs(teacher.id);
+  const [groupPairs, inbox, broadcasts] = await Promise.all([
+    getTeacherGroupPairs(teacher.id),
+    listTeacherNotifications({ teacherId: teacher.id, page: inboxPage }),
+    listGroupBroadcasts({
+      actorId: teacher.id,
+      page: broadcastPage,
+      pageSize: TEACHER_BROADCAST_PAGE_SIZE,
+    }),
+  ]);
+
   const groupIds = groupPairs.map((pair) => pair.groupId);
   const courses = Array.from(
     new Map(groupPairs.map((pair) => [pair.courseId, pair.courseTitle])).entries()
   ).map(([id, title]) => ({ id, title }));
 
-  const [items, groups, broadcasts] = await Promise.all([
-    db.notification.findMany({
-      where: { userId: teacher.id },
-      orderBy: { createdAt: "desc" },
-      take: 100,
-      select: {
-        id: true,
-        type: true,
-        title: true,
-        body: true,
-        href: true,
-        isRead: true,
-        createdAt: true,
-      },
-    }),
+  const groups =
     groupIds.length > 0
-      ? db.courseGroup.findMany({
+      ? await db.courseGroup.findMany({
           where: { id: { in: groupIds } },
           orderBy: [{ courseId: "asc" }, { letter: "asc" }, { term: "asc" }],
           select: {
@@ -60,9 +61,12 @@ export default async function TeacherNotificationsPage({
             _count: { select: { enrollments: true } },
           },
         })
-      : Promise.resolve([]),
-    listGroupBroadcasts({ actorId: teacher.id, page: broadcastPage }),
-  ]);
+      : [];
+
+  // حفظ پارامتر صفحه بخش دیگر در لینک‌های صفحه‌بندی
+  const inboxParams =
+    broadcasts.page > 1 ? { broadcastPage: String(broadcasts.page) } : {};
+  const broadcastParams = inbox.page > 1 ? { page: String(inbox.page) } : {};
 
   return (
     <div className="space-y-5">
@@ -73,7 +77,7 @@ export default async function TeacherNotificationsPage({
         </h1>
         <p className="text-sm text-slate-500">
           صندوق اعلان‌های شخصی و ارسال اعلان به هنرجویان گروه‌های تخصیص‌یافته —
-          حذف اعلان‌ها به سوابق آموزشی و Audit Log آسیبی نمی‌زند.
+          حذف اعلان شخصی به سوابق آموزشی و Audit Log آسیبی نمی‌زند.
         </p>
       </header>
 
@@ -97,7 +101,7 @@ export default async function TeacherNotificationsPage({
           </span>
         </div>
         <Card className="p-4">
-          <GroupBroadcastList
+          <TeacherBroadcastManager
             rows={broadcasts.rows.map((row) => ({
               id: row.id,
               actorName: row.actorName,
@@ -107,53 +111,58 @@ export default async function TeacherNotificationsPage({
               recipients: row.recipients,
               createdAtLabel: formatJalaliDateTime(row.createdAt),
             }))}
+            page={broadcasts.page}
+            inboxPage={inbox.page}
           />
-          {broadcasts.total > GROUP_NOTIFICATION_PAGE_SIZE ? (
-            <div className="mt-3 flex items-center justify-between gap-2">
-              <span className="text-[11px] text-muted-foreground">
-                صفحه {faNumber(broadcasts.page)} از {faNumber(broadcasts.totalPages)}
-              </span>
-              <div className="flex items-center gap-1.5">
-                {broadcasts.page > 1 ? (
-                  <Button asChild variant="outline" size="sm">
-                    <Link href={`/teacher/notifications?broadcastPage=${broadcasts.page - 1}`}>
-                      قبلی
-                    </Link>
-                  </Button>
-                ) : (
-                  <Button variant="outline" size="sm" disabled>
-                    قبلی
-                  </Button>
-                )}
-                {broadcasts.page < broadcasts.totalPages ? (
-                  <Button asChild variant="outline" size="sm">
-                    <Link href={`/teacher/notifications?broadcastPage=${broadcasts.page + 1}`}>
-                      بعدی
-                    </Link>
-                  </Button>
-                ) : (
-                  <Button variant="outline" size="sm" disabled>
-                    بعدی
-                  </Button>
-                )}
-              </div>
-            </div>
-          ) : null}
         </Card>
+        {broadcasts.totalPages > 1 ? (
+          <div className="rounded-xl border border-border bg-card">
+            <ServerPagination
+              basePath="/teacher/notifications"
+              params={broadcastParams}
+              page={broadcasts.page}
+              totalPages={broadcasts.totalPages}
+              total={broadcasts.total}
+              pageSize={TEACHER_BROADCAST_PAGE_SIZE}
+              pageParam="broadcastPage"
+              itemLabel="ارسال"
+              ariaLabel="صفحه‌بندی اعلان‌های گروهی ارسال‌شده"
+            />
+          </div>
+        ) : null}
       </section>
 
-      <NotificationInbox
-        items={items.map((item) => ({
-          id: item.id,
-          type: item.type,
-          title: item.title,
-          body: item.body,
-          href: item.href,
-          isRead: item.isRead,
-          createdAtISO: item.createdAt.toISOString(),
-        }))}
-        emptyText="اعلانی برای شما ثبت نشده است."
-      />
+      <section className="space-y-3">
+        <h2 className="text-sm font-bold text-slate-800">اعلان‌های من</h2>
+        <NotificationInbox
+          items={inbox.items.map((item) => ({
+            id: item.id,
+            type: item.type,
+            title: item.title,
+            body: item.body,
+            href: item.href,
+            isRead: item.isRead,
+            createdAtISO: item.createdAt.toISOString(),
+          }))}
+          totalCount={inbox.total}
+          unreadCount={inbox.unread}
+          emptyText="اعلانی برای شما ثبت نشده است."
+        />
+        {inbox.totalPages > 1 ? (
+          <div className="rounded-xl border border-border bg-card">
+            <ServerPagination
+              basePath="/teacher/notifications"
+              params={inboxParams}
+              page={inbox.page}
+              totalPages={inbox.totalPages}
+              total={inbox.total}
+              pageSize={TEACHER_NOTIFICATION_PAGE_SIZE}
+              itemLabel="اعلان"
+              ariaLabel="صفحه‌بندی اعلان‌های من"
+            />
+          </div>
+        ) : null}
+      </section>
     </div>
   );
 }

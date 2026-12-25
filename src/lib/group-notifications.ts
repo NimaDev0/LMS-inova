@@ -14,8 +14,11 @@ import { getTeacherGroupPairs } from "@/lib/course-groups";
 import { GROUP_NOTIFICATION_TYPE } from "@/lib/validation";
 
 export const GROUP_BROADCAST_ACTION = "GROUP_NOTIFICATION_SENT";
+export const GROUP_BROADCAST_DELETE_ACTION = "GROUP_NOTIFICATION_DELETED";
 export const GROUP_BROADCAST_ENTITY = "NotificationBroadcast";
 export const GROUP_NOTIFICATION_PAGE_SIZE = 10;
+/** اندازه صفحه فهرست اعلان‌های گروهی ارسال‌شده در پنل مدرس */
+export const TEACHER_BROADCAST_PAGE_SIZE = 6;
 
 export interface GroupNotificationActor {
   id: number;
@@ -190,7 +193,7 @@ export async function listGroupBroadcasts(input: {
 
   const logs = await db.auditLog.findMany({
     where,
-    orderBy: { createdAt: "desc" },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     skip: (page - 1) * pageSize,
     take: pageSize,
     select: { id: true, actorName: true, details: true, createdAt: true },
@@ -242,4 +245,73 @@ export async function listGroupBroadcasts(input: {
   }));
 
   return { rows, total, totalPages, page };
+}
+
+export type DeleteGroupBroadcastsResult =
+  | { ok: true; count: number; total: number; totalPages: number }
+  | { ok: false; error: string };
+
+/**
+ * حذف اعلان(های) گروهی ارسال‌شده توسط مدرس
+ *
+ * فقط رکوردهای Audit Log با اکشن ارسال اعلان گروهی و actorId خود مدرس
+ * حذف می‌شوند؛ نقش و فعال‌بودن مدرس دوباره از دیتابیس بررسی می‌شود.
+ * اعلان‌های صندوق هنرجویان و سایر سوابق دست‌نخورده می‌مانند.
+ */
+export async function deleteGroupBroadcastsForTeacher(
+  actorId: number,
+  ids: number[]
+): Promise<DeleteGroupBroadcastsResult> {
+  if (!Number.isInteger(actorId) || actorId <= 0) {
+    return { ok: false, error: "کاربر نامعتبر است." };
+  }
+
+  const actor = await db.user.findUnique({
+    where: { id: actorId },
+    select: { id: true, role: true, isActive: true, fullName: true },
+  });
+  if (!actor || !actor.isActive || actor.role !== "TEACHER") {
+    return { ok: false, error: "دسترسی غیرمجاز است." };
+  }
+
+  const uniqueIds = Array.from(
+    new Set((ids ?? []).filter((value) => Number.isInteger(value) && value > 0))
+  );
+  if (uniqueIds.length === 0) {
+    return { ok: false, error: "هیچ اعلانی برای حذف انتخاب نشده است." };
+  }
+  if (uniqueIds.length > 100) {
+    return { ok: false, error: "تعداد اعلان‌های انتخاب‌شده بیش از حد مجاز است." };
+  }
+
+  const deleted = await db.auditLog.deleteMany({
+    where: {
+      id: { in: uniqueIds },
+      actorId: actor.id,
+      action: GROUP_BROADCAST_ACTION,
+    },
+  });
+  if (deleted.count === 0) {
+    return {
+      ok: false,
+      error:
+        uniqueIds.length === 1
+          ? "اعلان گروهی موردنظر پیدا نشد."
+          : "اعلان انتخاب‌شده‌ای پیدا نشد.",
+    };
+  }
+
+  await writeAudit({
+    actor: { id: actor.id, fullName: actor.fullName },
+    action: GROUP_BROADCAST_DELETE_ACTION,
+    entityType: GROUP_BROADCAST_ENTITY,
+    entityId: null,
+    details: { deleted: deleted.count },
+  });
+
+  const total = await db.auditLog.count({
+    where: { action: GROUP_BROADCAST_ACTION, actorId: actor.id },
+  });
+  const totalPages = Math.max(1, Math.ceil(total / TEACHER_BROADCAST_PAGE_SIZE));
+  return { ok: true, count: deleted.count, total, totalPages };
 }

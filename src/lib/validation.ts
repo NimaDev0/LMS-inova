@@ -1246,6 +1246,19 @@ export const groupNotificationSchema = z.object({
     .uuid("درخواست ارسال معتبر نیست؛ صفحه را دوباره باز کنید."),
 });
 
+/** ورودی حذف تکی/دسته‌جمعی اعلان‌های گروهی ارسال‌شده مدرس */
+export const teacherGroupBroadcastDeleteSchema = z.object({
+  ids: z
+    .array(
+      z
+        .number({ invalid_type_error: "شناسه اعلان نامعتبر است" })
+        .int("شناسه اعلان نامعتبر است")
+        .positive("شناسه اعلان نامعتبر است")
+    )
+    .min(1, "هیچ اعلانی برای حذف انتخاب نشده است")
+    .max(100, "تعداد اعلان‌های انتخاب‌شده بیش از حد مجاز است"),
+});
+
 /** تنظیمات قابل تغییر مسابقه پس از شروع (فقط ادمین) */
 export const competitionScheduleChangeSchema = z.object({
   startsAt: z.date({ invalid_type_error: "زمان شروع نامعتبر است" }),

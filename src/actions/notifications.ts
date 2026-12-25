@@ -3,13 +3,16 @@
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
-import { requireAdminApi } from "@/lib/guards";
+import { requireAdminApi, requireTeacherApi } from "@/lib/guards";
 import {
   adminNotificationDeleteSchema,
   firstZodError,
   globalNotificationDeleteSchema,
   globalNotificationMarkReadSchema,
+  teacherGroupBroadcastDeleteSchema,
 } from "@/lib/validation";
+import { deleteGroupBroadcastsForTeacher } from "@/lib/group-notifications";
+import { faNumber } from "@/lib/utils";
 import {
   deleteAdminNotifications,
   deleteGlobalNotifications,
@@ -179,6 +182,43 @@ export async function markGlobalNotificationsReadAction(ids: number[]): Promise<
 
   revalidateNotificationPages();
   return { success: `${result.count} اعلان خوانده‌شده علامت‌گذاری شد.` };
+}
+
+// ===============================================================
+// اعلان‌های گروهی ارسال‌شده مدرس — حذف تکی و دسته‌جمعی
+// فقط مدرس فعال و فقط رکوردهای متعلق به خودش؛ بررسی مجوز سمت سرور
+// ===============================================================
+
+export async function deleteTeacherGroupBroadcastsAction(input: {
+  ids: number[];
+}): Promise<{
+  success?: string;
+  error?: string;
+  deleted?: number;
+  total?: number;
+  totalPages?: number;
+}> {
+  const teacher = await requireTeacherApi();
+  if (!teacher) return { error: "دسترسی غیرمجاز است." };
+
+  const parsed = teacherGroupBroadcastDeleteSchema.safeParse(input);
+  if (!parsed.success) return { error: firstZodError(parsed.error) };
+
+  const result = await deleteGroupBroadcastsForTeacher(teacher.id, parsed.data.ids);
+  if (!result.ok) return { error: result.error };
+
+  revalidatePath("/teacher/notifications");
+  revalidatePath("/admin/notifications");
+
+  return {
+    success:
+      result.count === 1
+        ? "اعلان گروهی حذف شد."
+        : `${faNumber(result.count)} اعلان گروهی حذف شد.`,
+    deleted: result.count,
+    total: result.total,
+    totalPages: result.totalPages,
+  };
 }
 
 function revalidateNotificationPages(): void {

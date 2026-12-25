@@ -30,18 +30,25 @@ export interface InboxItem {
 export function NotificationInbox({
   items,
   emptyText = "اعلانی برای شما ثبت نشده است.",
+  totalCount,
+  unreadCount,
 }: {
   items: InboxItem[];
   emptyText?: string;
+  /** شمار کل اعلان‌ها (برای صفحه‌بندی سمت سرور؛ پیش‌فرض: تعداد آیتم‌های همین صفحه) */
+  totalCount?: number;
+  /** شمار کل خوانده‌نشده‌ها (برای صفحه‌بندی سمت سرور؛ پیش‌فرض: همین صفحه) */
+  unreadCount?: number;
 }) {
-  const unread = items.filter((item) => !item.isRead).length;
+  const unread = unreadCount ?? items.filter((item) => !item.isRead).length;
+  const total = totalCount ?? items.length;
 
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         <p className="flex items-center gap-2 text-xs font-semibold text-slate-500">
           <Bell className="size-4 text-violet-500" />
-          {faNumber(items.length)} اعلان — {faNumber(unread)} خوانده‌نشده
+          {faNumber(total)} اعلان — {faNumber(unread)} خوانده‌نشده
         </p>
         <div className="ms-auto flex flex-wrap items-center gap-2">
           {unread > 0 ? (
