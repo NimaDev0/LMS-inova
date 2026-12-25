@@ -21,6 +21,7 @@
     "test:attendance": "tsx scripts/test-attendance.ts",
     "test:notifications-global": "tsx scripts/test-update08-notifications.ts",
     "test:teacher-notifications": "tsx scripts/test-teacher-notifications.ts",
+    "test:student-notifications": "tsx scripts/test-student-notifications.ts",
     "test:competitions": "tsx scripts/test-update08-competitions.ts",
     "test:competitions-timing": "tsx scripts/test-competitions-timing.ts",
     "test:competitions-critical": "tsx scripts/test-competitions-critical.ts",

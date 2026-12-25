@@ -1,45 +1,28 @@
 import type { Metadata } from "next";
 import { Bell } from "lucide-react";
 import { requireStudent } from "@/lib/guards";
-import { db } from "@/lib/db";
+import {
+  STUDENT_NOTIFICATION_PAGE_SIZE,
+  listStudentNotifications,
+} from "@/lib/student-notifications";
+import { parseServerPage } from "@/lib/pagination";
 import { NotificationInbox } from "@/components/notifications/notification-inbox";
+import { ServerPagination } from "@/components/shared/server-pagination";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "اعلان‌های من" };
 
-export default async function StudentNotificationsPage() {
+export default async function StudentNotificationsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string | string[] }>;
+}) {
   const student = await requireStudent();
+  const params = await searchParams;
+  const page = parseServerPage(params.page);
 
-  const items = await db.notification.findMany({
-    where: { userId: student.id },
-    orderBy: { createdAt: "desc" },
-    take: 100,
-    select: {
-      id: true,
-      type: true,
-      title: true,
-      body: true,
-      href: true,
-      isRead: true,
-      createdAt: true,
-      groupId: true,
-    },
-  });
-
-  // آپدیت ۲۶ — «دوره - گروه» برای اعلان‌های گروهی
-  const groupIds = Array.from(
-    new Set(items.map((item) => item.groupId).filter((value): value is number => value !== null))
-  );
-  const groups =
-    groupIds.length > 0
-      ? await db.courseGroup.findMany({
-          where: { id: { in: groupIds } },
-          select: { id: true, code: true, course: { select: { title: true } } },
-        })
-      : [];
-  const groupLabelById = new Map(
-    groups.map((group) => [group.id, `${group.course.title} - ${group.code}`])
-  );
+  // شناسه هنرجو فقط از Session سمت سرور خوانده می‌شود؛ پارامتر آدرس فقط شماره صفحه است
+  const inbox = await listStudentNotifications({ studentId: student.id, page });
 
   return (
     <div className="space-y-5">
@@ -54,7 +37,7 @@ export default async function StudentNotificationsPage() {
       </header>
 
       <NotificationInbox
-        items={items.map((item) => ({
+        items={inbox.items.map((item) => ({
           id: item.id,
           type: item.type,
           title: item.title,
@@ -62,9 +45,26 @@ export default async function StudentNotificationsPage() {
           href: item.href,
           isRead: item.isRead,
           createdAtISO: item.createdAt.toISOString(),
-          contextLabel: item.groupId ? groupLabelById.get(item.groupId) ?? null : null,
+          contextLabel: item.contextLabel,
         }))}
+        totalCount={inbox.total}
+        unreadCount={inbox.unread}
       />
+
+      {inbox.totalPages > 1 ? (
+        <div className="rounded-xl border border-border bg-card">
+          <ServerPagination
+            basePath="/dashboard/notifications"
+            params={{}}
+            page={inbox.page}
+            totalPages={inbox.totalPages}
+            total={inbox.total}
+            pageSize={STUDENT_NOTIFICATION_PAGE_SIZE}
+            itemLabel="اعلان"
+            ariaLabel="صفحه‌بندی اعلان‌های من"
+          />
+        </div>
+      ) : null}
     </div>
   );
 }
