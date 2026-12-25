@@ -7,11 +7,14 @@ import { StatCard } from "@/components/shared/stat-card";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, NativeSelect } from "@/components/ui/inputs";
+import { GroupNotificationForm } from "@/components/notifications/group-notification-form";
+import { AdminBroadcastManager } from "@/components/notifications/admin-broadcast-manager";
+import { ServerPagination } from "@/components/shared/server-pagination";
+import { parseServerPage } from "@/lib/pagination";
 import {
-  GroupBroadcastList,
-  GroupNotificationForm,
-} from "@/components/notifications/group-notification-form";
-import { listGroupBroadcasts, GROUP_NOTIFICATION_PAGE_SIZE } from "@/lib/group-notifications";
+  listGroupBroadcasts,
+  ADMIN_BROADCAST_PAGE_SIZE,
+} from "@/lib/group-notifications";
 import { randomUUID } from "node:crypto";
 import { ROLE_LABELS, notificationTypeLabel } from "@/lib/validation";
 import { AdminNotificationManager } from "@/components/notifications/admin-notification-manager";
@@ -81,7 +84,7 @@ export default async function AdminNotificationsPage({
     ? Math.min(requestedPage, pageCount)
     : 1;
 
-  const broadcastPage = Number(params.broadcastPage) || 1;
+  const broadcastPage = parseServerPage(params.broadcastPage);
 
   const [items, typeGroups, globalTotal, globalUnread, personalItems, broadcastCourses, broadcastGroups, broadcasts] =
     await Promise.all([
@@ -120,7 +123,10 @@ export default async function AdminNotificationsPage({
           _count: { select: { enrollments: true } },
         },
       }),
-      listGroupBroadcasts({ page: broadcastPage }),
+      listGroupBroadcasts({
+        page: broadcastPage,
+        pageSize: ADMIN_BROADCAST_PAGE_SIZE,
+      }),
     ]);
 
   const globalRows: GlobalNotificationRow[] = items.map((item) => ({
@@ -150,6 +156,26 @@ export default async function AdminNotificationsPage({
 
   const firstRow = filteredTotal === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
   const lastRow = Math.min(page * PAGE_SIZE, filteredTotal);
+
+  // حفظ فیلترها و صفحه فعلی در لینک‌های صفحه‌بندی اعلان‌های گروهی
+  const broadcastLinkParams: Record<string, string | undefined> = {
+    q: q || undefined,
+    state: state !== "all" ? state : undefined,
+    role: role || undefined,
+    type: type || undefined,
+    from: params.from,
+    to: params.to,
+    page: page > 1 ? String(page) : undefined,
+  };
+  const broadcastRows = broadcasts.rows.map((row) => ({
+    id: row.id,
+    actorName: row.actorName,
+    title: row.title,
+    courseTitle: row.courseTitle,
+    groupCodes: row.groupCodes,
+    recipients: row.recipients,
+    createdAtLabel: formatJalaliDateTime(row.createdAt),
+  }));
   const roleTotal = globalTotal;
   const activeFilters = Boolean(q || state !== "all" || role || type || params.from || params.to);
 
@@ -185,49 +211,27 @@ export default async function AdminNotificationsPage({
           </span>
         </div>
         <Card className="p-4">
-          <GroupBroadcastList
-            rows={broadcasts.rows.map((row) => ({
-              id: row.id,
-              actorName: row.actorName,
-              title: row.title,
-              courseTitle: row.courseTitle,
-              groupCodes: row.groupCodes,
-              recipients: row.recipients,
-              createdAtLabel: formatJalaliDateTime(row.createdAt),
-            }))}
+          <AdminBroadcastManager
+            rows={broadcastRows}
+            page={broadcasts.page}
+            otherParams={broadcastLinkParams}
           />
-          {broadcasts.total > GROUP_NOTIFICATION_PAGE_SIZE ? (
-            <div className="mt-3 flex items-center justify-between gap-2">
-              <span className="text-[11px] text-muted-foreground">
-                صفحه {faNumber(broadcasts.page)} از {faNumber(broadcasts.totalPages)}
-              </span>
-              <div className="flex items-center gap-1.5">
-                {broadcasts.page > 1 ? (
-                  <Button asChild variant="outline" size="sm">
-                    <Link href={`/admin/notifications?broadcastPage=${broadcasts.page - 1}`}>
-                      قبلی
-                    </Link>
-                  </Button>
-                ) : (
-                  <Button variant="outline" size="sm" disabled>
-                    قبلی
-                  </Button>
-                )}
-                {broadcasts.page < broadcasts.totalPages ? (
-                  <Button asChild variant="outline" size="sm">
-                    <Link href={`/admin/notifications?broadcastPage=${broadcasts.page + 1}`}>
-                      بعدی
-                    </Link>
-                  </Button>
-                ) : (
-                  <Button variant="outline" size="sm" disabled>
-                    بعدی
-                  </Button>
-                )}
-              </div>
-            </div>
-          ) : null}
         </Card>
+        {broadcasts.total > ADMIN_BROADCAST_PAGE_SIZE ? (
+          <div className="rounded-xl border border-border bg-card">
+            <ServerPagination
+              basePath="/admin/notifications"
+              params={broadcastLinkParams}
+              page={broadcasts.page}
+              totalPages={broadcasts.totalPages}
+              total={broadcasts.total}
+              pageSize={ADMIN_BROADCAST_PAGE_SIZE}
+              pageParam="broadcastPage"
+              itemLabel="ارسال"
+              ariaLabel="صفحه‌بندی اعلان‌های گروهی ارسال‌شده"
+            />
+          </div>
+        ) : null}
       </section>
 
       <section className="space-y-3">

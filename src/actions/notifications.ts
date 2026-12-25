@@ -11,7 +11,10 @@ import {
   globalNotificationMarkReadSchema,
   teacherGroupBroadcastDeleteSchema,
 } from "@/lib/validation";
-import { deleteGroupBroadcastsForTeacher } from "@/lib/group-notifications";
+import {
+  deleteGroupBroadcastsForAdmin,
+  deleteGroupBroadcastsForTeacher,
+} from "@/lib/group-notifications";
 import { faNumber } from "@/lib/utils";
 import {
   deleteAdminNotifications,
@@ -209,6 +212,43 @@ export async function deleteTeacherGroupBroadcastsAction(input: {
 
   revalidatePath("/teacher/notifications");
   revalidatePath("/admin/notifications");
+
+  return {
+    success:
+      result.count === 1
+        ? "اعلان گروهی حذف شد."
+        : `${faNumber(result.count)} اعلان گروهی حذف شد.`,
+    deleted: result.count,
+    total: result.total,
+    totalPages: result.totalPages,
+  };
+}
+
+// ===============================================================
+// اعلان‌های گروهی ارسال‌شده — حذف تکی و دسته‌جمعی توسط ادمین
+// فقط ادمین فعال؛ بررسی مجوز سمت سرور
+// ===============================================================
+
+export async function deleteAdminGroupBroadcastsAction(input: {
+  ids: number[];
+}): Promise<{
+  success?: string;
+  error?: string;
+  deleted?: number;
+  total?: number;
+  totalPages?: number;
+}> {
+  const admin = await requireAdminApi();
+  if (!admin) return { error: "دسترسی غیرمجاز است." };
+
+  const parsed = teacherGroupBroadcastDeleteSchema.safeParse(input);
+  if (!parsed.success) return { error: firstZodError(parsed.error) };
+
+  const result = await deleteGroupBroadcastsForAdmin(admin.id, parsed.data.ids);
+  if (!result.ok) return { error: result.error };
+
+  revalidatePath("/admin/notifications");
+  revalidatePath("/teacher/notifications");
 
   return {
     success:
