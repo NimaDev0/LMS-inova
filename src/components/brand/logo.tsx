@@ -12,7 +12,7 @@ export function InovaMark({ className }: { className?: string }) {
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
-      src="/images/inova-logo.webp"
+      src="/images/inova-logo.webp?v=d11e85d6"
       alt=""
       width={256}
       height={256}
