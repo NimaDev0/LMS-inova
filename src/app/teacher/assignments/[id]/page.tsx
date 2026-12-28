@@ -2,12 +2,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
+  ArrowLeft,
   ArrowRight,
+  CalendarClock,
   CheckCircle2,
   Clock,
   Inbox,
   Pencil,
   RotateCcw,
+  UserRound,
   Users,
 } from "lucide-react";
 import { db } from "@/lib/db";
@@ -123,7 +126,7 @@ export default async function TeacherAssignmentDetailPage({
         <StatCard icon={Users} value={faNumber(late)} label="ارسال دیرهنگام" tone="cyan" />
       </section>
 
-      <section className="space-y-3">
+      <section className="teacher-records space-y-3">
         <h2 className="text-lg font-bold text-foreground">پاسخ‌های هنرجویان</h2>
 
         {submissions.length === 0 ? (
@@ -133,7 +136,7 @@ export default async function TeacherAssignmentDetailPage({
             description="پس از ارسال پاسخ توسط هنرجویان، فهرست آن‌ها این‌جا نمایش داده می‌شود."
           />
         ) : (
-          <Table>
+          <Table className="teacher-answers" aria-label="پاسخ‌های هنرجویان">
             <TableHeader>
               <TableRow>
                 <TableHead>هنرجو</TableHead>
@@ -150,16 +153,18 @@ export default async function TeacherAssignmentDetailPage({
                 const latest = submission.versions[0];
                 return (
                   <TableRow key={submission.id}>
-                    <TableCell className="font-semibold text-foreground">
+                    <TableCell className="record-name font-semibold text-foreground">
+                      <UserRound aria-hidden="true" />
                       {submission.student.fullName}
                     </TableCell>
-                    <TableCell className="text-xs text-muted-foreground">
+                    <TableCell className="answer-date text-xs text-muted-foreground">
+                      <CalendarClock aria-hidden="true" />
                       {formatJalaliDateTime(submission.lastSubmittedAt)}
                     </TableCell>
-                    <TableCell className="text-xs text-muted-foreground">
+                    <TableCell data-label="نسخه" className="text-xs text-muted-foreground">
                       {faNumber(latest?.versionNo ?? 0)}
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="answer-late">
                       {latest?.isLate ? (
                         <span className="rounded-full bg-red-50 px-2 py-0.5 text-[10px] font-bold text-red-600">
                           دیرهنگام
@@ -168,10 +173,10 @@ export default async function TeacherAssignmentDetailPage({
                         <span className="text-[11px] text-muted-foreground">—</span>
                       )}
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="answer-status">
                       <SubmissionStatusBadge status={submission.status} />
                     </TableCell>
-                    <TableCell>
+                    <TableCell data-label="امتیاز" className="answer-score whitespace-nowrap">
                       {submission.score ? (
                         <ScorePill
                           score={submission.score.score}
@@ -181,12 +186,13 @@ export default async function TeacherAssignmentDetailPage({
                         <span className="text-[11px] text-muted-foreground">—</span>
                       )}
                     </TableCell>
-                    <TableCell className="text-end">
+                    <TableCell className="answer-review text-end whitespace-nowrap">
                       <Button asChild size="sm" variant="ghost">
                         <Link
                           href={`/teacher/assignments/${assignment.id}/submissions/${submission.id}`}
                         >
                           بررسی و ارزیابی
+                          <ArrowLeft aria-hidden="true" />
                         </Link>
                       </Button>
                     </TableCell>

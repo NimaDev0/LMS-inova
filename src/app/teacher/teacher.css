@@ -122,6 +122,78 @@
 }
 
 @layer utilities {
+  /* Use the actual space beside the sidebar for the two student lists. */
+  .teacher-records { container: teacher-records / inline-size; }
+  .teacher-records .record-name { overflow-wrap: anywhere; }
+  .teacher-records .record-name > svg, .teacher-answers .answer-date > svg { @apply hidden; }
+  .teacher-answers .answer-date { @apply whitespace-nowrap; }
+  .teacher-answers .answer-score .text-violet-400 { @apply text-xs text-violet-700; }
+  .teacher-performance .report-course { @apply py-1.5; }
+  .teacher-performance .report-course-trigger {
+    @apply min-h-11 min-w-max gap-1.5 rounded-xl border bg-accent px-2.5 font-bold whitespace-nowrap
+      text-primary hover:border-primary/40;
+    border-color: var(--staff-edge);
+  }
+  .report-course-info { overflow-wrap: anywhere; }
+  @supports selector(:popover-open) {
+    .report-course-info {
+      @apply fixed inset-0 m-auto max-w-sm overflow-y-auto rounded-2xl border border-border bg-popover
+        px-5 pt-3 pb-5 text-start text-sm leading-6 text-popover-foreground shadow-overlay;
+      width: calc(100% - 2rem);
+      max-height: calc(100dvh - 2rem);
+    }
+    .report-course-info::backdrop { @apply bg-overlay; }
+  }
+  @supports not selector(:popover-open) {
+    .report-course .ui-button, .report-course-info > div { @apply hidden; }
+  }
+
+  @container teacher-records (width < 56rem) {
+    .teacher-records > div:has(> table) { @apply overflow-visible rounded-none border-0 bg-transparent shadow-none; }
+    .teacher-records table { @apply block; }
+    .teacher-records thead { @apply sr-only; }
+    .teacher-records tbody {
+      @apply grid gap-3;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+    }
+    .teacher-records table tbody tr, .teacher-records table tbody tr:last-child {
+      @apply grid min-w-0 items-center rounded-2xl border border-border bg-card p-3 shadow-soft;
+    }
+    .teacher-records td { @apply min-w-0 p-0; }
+    .teacher-records .record-name { @apply flex items-center gap-2 pe-2; }
+    .teacher-records .record-name > svg {
+      @apply block size-8 shrink-0 rounded-xl bg-accent p-1.5 text-primary;
+    }
+    .teacher-records td[data-label] { @apply text-sm font-bold; overflow-wrap: anywhere; }
+    .teacher-records td[data-label]::before {
+      @apply text-[11px] leading-5 font-medium text-muted-foreground;
+      content: attr(data-label);
+    }
+
+    .teacher-answers tbody tr { @apply grid-cols-[minmax(0,1fr)_auto_4rem] gap-y-3; }
+    .teacher-answers .answer-status { @apply col-span-2 col-start-2 row-start-1 justify-self-end; }
+    .teacher-answers .answer-date { @apply col-span-2 col-start-1 row-start-2 flex items-center gap-1.5 whitespace-normal; }
+    .teacher-answers .answer-date > svg { @apply block size-4 shrink-0; }
+    .teacher-answers .answer-late { @apply col-start-3 row-start-2 text-end; }
+    .teacher-answers .answer-late > .text-muted-foreground { @apply sr-only; }
+    .teacher-answers td[data-label] {
+      @apply flex min-h-10 items-center gap-2 rounded-s-xl bg-surface-inset px-3 text-foreground;
+    }
+    .teacher-answers td.answer-score { @apply col-span-2 col-start-2 justify-end rounded-s-none rounded-e-xl; }
+    .teacher-answers .answer-review { @apply col-span-full; }
+    .teacher-answers .answer-review a {
+      @apply min-h-11 w-full rounded-xl bg-accent text-sm text-primary hover:bg-primary hover:text-primary-foreground;
+    }
+
+    .teacher-performance tbody tr { @apply grid-cols-3 gap-y-3; }
+    .teacher-performance .record-name { @apply col-span-2; }
+    .teacher-performance .report-course { @apply justify-self-end py-0; }
+    .teacher-performance td[data-label] { @apply grid justify-items-center border-t border-border pt-2 text-center; }
+    @supports not selector(:popover-open) {
+      .teacher-performance .report-course { @apply col-span-full justify-self-stretch; }
+    }
+  }
+
   .teacher-course-groups > .grid {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
   }

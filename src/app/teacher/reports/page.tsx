@@ -1,16 +1,24 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
+  BookOpen,
   CheckCircle2,
   ClipboardList,
   Clock,
   Download,
   FileSpreadsheet,
+  UserRound,
   Users,
+  X,
 } from "lucide-react";
 import { requireTeacher } from "@/lib/guards";
 import { getTeacherGroupPairs } from "@/lib/course-groups";
-import { buildReportOverview, listReportStudents, REPORT_STUDENT_PAGE_SIZE } from "@/lib/reports";
+import {
+  buildReportOverview,
+  listReportStudents,
+  REPORT_STUDENT_PAGE_SIZE,
+  type ReportStudentRow,
+} from "@/lib/reports";
 import { parseServerPage } from "@/lib/pagination";
 import { formatMonthKeyFa } from "@/lib/validation";
 import { db } from "@/lib/db";
@@ -34,6 +42,63 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "گزارش دوره‌های من" };
 
 const BASE_PATH = "/teacher/reports";
+
+function CourseDetails({ row, id }: { row: ReportStudentRow; id: string }) {
+  const { studentName, courseTitle, groupCode } = row;
+
+  return (
+    <>
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        className="report-course-trigger"
+        popoverTarget={id}
+        title={courseTitle}
+        aria-label={`نمایش دوره و گروه ${studentName}، ${groupCode || courseTitle}`}
+      >
+        <BookOpen aria-hidden="true" />
+        <bdi>{groupCode || "دوره"}</bdi>
+      </Button>
+      <div
+        id={id}
+        popover="auto"
+        className="report-course-info"
+        aria-label="دوره و گروه"
+        role="group"
+      >
+        <div className="flex items-center gap-2">
+          <BookOpen aria-hidden="true" className="size-5 shrink-0 text-primary" />
+          <span className="flex-1 font-semibold">{studentName}</span>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            popoverTarget={id}
+            popoverTargetAction="hide"
+            aria-label="بستن"
+          >
+            <X aria-hidden="true" />
+          </Button>
+        </div>
+        <dl className="mt-2 space-y-3 border-t border-border pt-3">
+          <div>
+            <dt className="text-xs text-muted-foreground">دوره</dt>
+            <dd className="mt-1 font-bold">
+              <bdi>{courseTitle}</bdi>
+            </dd>
+          </div>
+          <div className="flex items-center gap-2">
+            <dt className="text-xs text-muted-foreground">گروه</dt>
+            <dd className="rounded-lg bg-accent px-2 py-1 font-bold text-primary">
+              <bdi>{groupCode || "—"}</bdi>
+            </dd>
+          </div>
+        </dl>
+      </div>
+    </>
+  );
+}
 
 /**
  * آپدیت ۱۸ — عملکرد هنرجویان با صفحه‌بندی سمت سرور (۱۰ نفر در هر صفحه)
@@ -181,17 +246,17 @@ export default async function TeacherReportsPage({
                 </span>
               </CardTitle>
             </CardHeader>
-            <CardContent className="p-0">
+            <CardContent className="teacher-records p-0">
               {studentsPage.items.length === 0 ? (
                 <p className="px-5 py-8 text-center text-xs text-muted-foreground">
                   داده‌ای برای این بازه ثبت نشده است.
                 </p>
               ) : (
-                <Table>
+                <Table className="teacher-performance" aria-label="عملکرد هنرجویان">
                   <TableHeader>
                     <TableRow>
                       <TableHead>هنرجو</TableHead>
-                      <TableHead>دوره - گروه</TableHead>
+                      <TableHead>دوره و گروه</TableHead>
                       <TableHead>ارسال</TableHead>
                       <TableHead>موفق</TableHead>
                       <TableHead>در انتظار</TableHead>
@@ -201,30 +266,37 @@ export default async function TeacherReportsPage({
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {studentsPage.items.map((row) => (
+                    {studentsPage.items.map((row, index) => (
                       <TableRow key={`${row.studentId}-${row.courseTitle}`}>
-                        <TableCell className="font-semibold text-foreground">
+                        <TableCell className="record-name font-semibold text-foreground">
+                          <UserRound aria-hidden="true" />
                           {row.studentName}
                         </TableCell>
-                        <TableCell className="text-xs text-muted-foreground">
-                          {row.groupCode
-                            ? `${row.courseTitle} - ${row.groupCode}`
-                            : row.courseTitle}
+                        <TableCell className="report-course">
+                          <CourseDetails
+                            row={row}
+                            id={`report-course-${studentsPage.page}-${index}`}
+                          />
                         </TableCell>
-                        <TableCell className="text-xs">{faNumber(row.submitted)}</TableCell>
-                        <TableCell className="text-xs text-success">
+                        <TableCell data-label="ارسال" className="text-xs">
+                          {faNumber(row.submitted)}
+                        </TableCell>
+                        <TableCell data-label="موفق" className="text-xs text-success">
                           {faNumber(row.successful)}
                         </TableCell>
-                        <TableCell className="text-xs text-warning">
+                        <TableCell data-label="در انتظار" className="text-xs text-warning">
                           {faNumber(row.pending)}
                         </TableCell>
-                        <TableCell className="text-xs text-info">
+                        <TableCell data-label="نیازمند اصلاح" className="text-xs text-info">
                           {faNumber(row.revision)}
                         </TableCell>
-                        <TableCell className="text-xs font-bold text-foreground">
+                        <TableCell
+                          data-label="مجموع امتیاز"
+                          className="text-xs font-bold text-foreground"
+                        >
                           {faNumber(row.totalScore)}
                         </TableCell>
-                        <TableCell className="text-xs">
+                        <TableCell data-label="میانگین درصد" className="text-xs">
                           {faNumber(row.averagePercent)}٪
                         </TableCell>
                       </TableRow>
