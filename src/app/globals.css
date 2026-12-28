@@ -798,3 +798,19 @@
     transition-duration: 0.001ms !important;
   }
 }
+
+/* INOVA — Completely Hidden Scrollbars */
+
+/* Chrome, Edge, Safari */
+*::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  background: transparent !important;
+}
+
+/* Firefox */
+* {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
