@@ -162,4 +162,37 @@
 
 @layer utilities {
   .admin-people table :is(th, td) { @apply px-2; }
+
+  .admin-answers { container: admin-answers / inline-size; }
+  .admin-answers .answer-review a { @apply min-w-max whitespace-nowrap; }
+  .admin-answers .answer-score .text-violet-400 { @apply text-xs text-violet-700; }
+
+  @container admin-answers (width < 56rem) {
+    .admin-answers > div:has(> table) { @apply overflow-visible border-0 bg-transparent shadow-none; }
+    .admin-answers table { @apply block; }
+    .admin-answers thead { @apply sr-only; }
+    .admin-answers tbody {
+      @apply grid gap-3;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+    }
+    .admin-answers tbody tr, .admin-answers tbody tr:last-child {
+      @apply grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-y-3 rounded-2xl border border-border bg-card p-3 shadow-soft;
+    }
+    .admin-answers td { @apply min-w-0 p-0; }
+    .admin-answers td:first-child { @apply pe-2; }
+    .admin-answers .answer-status { @apply col-start-2 row-start-1 justify-self-end; }
+    .admin-answers td[data-label] { @apply flex items-center gap-2; }
+    .admin-answers td[data-label]::before {
+      @apply shrink-0 text-[11px] font-medium text-muted-foreground;
+      content: attr(data-label);
+    }
+    .admin-answers .answer-date, .admin-answers .answer-evaluator {
+      @apply col-span-full justify-between text-end;
+    }
+    .admin-answers .answer-score { @apply justify-end; }
+    .admin-answers .answer-review { @apply col-span-full; }
+    .admin-answers .answer-review a {
+      @apply min-h-11 w-full rounded-xl bg-accent text-sm text-primary hover:bg-primary hover:text-primary-foreground;
+    }
+  }
 }

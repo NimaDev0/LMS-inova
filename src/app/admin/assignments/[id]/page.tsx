@@ -116,7 +116,7 @@ export default async function AdminAssignmentDetailPage({
         <StatCard icon={Users} value={faNumber(late)} label="ارسال دیرهنگام" tone="violet" />
       </section>
 
-      <section className="space-y-3">
+      <section className="admin-answers space-y-3">
         <h2 className="text-lg font-bold text-slate-900">پاسخ‌های هنرجویان</h2>
         {submissions.length === 0 ? (
           <EmptyState
@@ -125,7 +125,7 @@ export default async function AdminAssignmentDetailPage({
             description="پس از ارسال پاسخ توسط هنرجویان، این‌جا نمایش داده می‌شود."
           />
         ) : (
-          <Table>
+          <Table aria-label="پاسخ‌های هنرجویان">
             <TableHeader>
               <TableRow>
                 <TableHead>هنرجو</TableHead>
@@ -140,19 +140,19 @@ export default async function AdminAssignmentDetailPage({
             <TableBody>
               {submissions.map((submission) => (
                 <TableRow key={submission.id}>
-                  <TableCell className="font-semibold text-slate-800">
+                  <TableCell className="wrap-anywhere font-semibold text-foreground">
                     {submission.student.fullName}
                   </TableCell>
-                  <TableCell className="text-xs text-slate-500">
+                  <TableCell data-label="آخرین ارسال" className="answer-date text-xs text-muted-foreground">
                     {formatJalaliDateTime(submission.lastSubmittedAt)}
                   </TableCell>
-                  <TableCell className="text-xs text-slate-500">
+                  <TableCell data-label="نسخه" className="text-xs text-foreground">
                     {faNumber(submission.versions[0]?.versionNo ?? 0)}
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="answer-status">
                     <SubmissionStatusBadge status={submission.status} />
                   </TableCell>
-                  <TableCell>
+                  <TableCell data-label="امتیاز" className="answer-score whitespace-nowrap">
                     {submission.score ? (
                       <ScorePill
                         score={submission.score.score}
@@ -162,10 +162,10 @@ export default async function AdminAssignmentDetailPage({
                       <span className="text-[11px] text-slate-500">—</span>
                     )}
                   </TableCell>
-                  <TableCell className="text-[11px] text-slate-500">
+                  <TableCell data-label="مسئول ارزیابی" className="answer-evaluator wrap-anywhere text-xs text-muted-foreground">
                     {submission.evaluations[0]?.evaluatorName ?? "—"}
                   </TableCell>
-                  <TableCell className="text-end">
+                  <TableCell className="answer-review text-end whitespace-nowrap">
                     <Button asChild size="sm" variant="ghost">
                       <Link
                         href={`/admin/assignments/${assignment.id}/submissions/${submission.id}`}
