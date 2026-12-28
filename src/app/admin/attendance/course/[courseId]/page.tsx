@@ -136,17 +136,17 @@ export default async function AdminCourseAttendancePage({
   ]);
 
   return (
-    <div className="space-y-6">
-      <header className="space-y-2">
+    <div className="admin-page admin-attendance">
+      <header className="admin-heading space-y-2">
         <Link
           href={BASE_PATH}
-          className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-violet-700"
+          className="inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground hover:text-violet-700"
         >
           <ArrowRight className="size-3.5" aria-hidden="true" />
           بازگشت به فهرست دوره‌ها
         </Link>
-        <h1 className="flex flex-wrap items-center gap-2 text-xl font-extrabold text-slate-900 sm:text-2xl">
-          <CalendarCheck className="size-6 shrink-0 text-violet-500" />
+        <h1>
+          <CalendarCheck aria-hidden="true" />
           حضور و غیاب دوره
         </h1>
         <p className="break-words text-sm font-semibold text-slate-600">{course.title}</p>
@@ -196,7 +196,7 @@ export default async function AdminCourseAttendancePage({
 
       <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
         {(["PRESENT", "ABSENT", "LATE", "EXCUSED", "UNRECORDED"] as const).map((status) => (
-          <div key={status} className="rounded-xl border border-border bg-card px-4 py-3 shadow-soft">
+          <div key={status} data-status={status} className="admin-tally">
             <p className="text-xs font-semibold text-slate-500">
               {ATTENDANCE_STATUS_LABELS[status]}
             </p>
@@ -259,7 +259,7 @@ export default async function AdminCourseAttendancePage({
                     </span>
                     <div className="min-w-0 flex-1 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <p className="break-words text-sm font-bold text-slate-800">
+                        <p className="wrap-anywhere text-sm font-bold text-slate-800">
                           {session.title}
                         </p>
                         <AttendanceSessionStatusBadge status={session.status} />
@@ -385,7 +385,7 @@ export default async function AdminCourseAttendancePage({
                   {records.items.map((record) => (
                     <li key={record.id} className="min-w-0 space-y-2 px-4 py-3">
                       <div className="flex flex-wrap items-start justify-between gap-2">
-                        <p className="min-w-0 break-words text-sm font-bold text-slate-800">
+                        <p className="min-w-0 wrap-anywhere text-sm font-bold text-slate-800">
                           {record.studentName}
                         </p>
                         <AttendanceStatusBadge status={record.status} />

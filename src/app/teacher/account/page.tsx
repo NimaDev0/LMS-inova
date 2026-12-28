@@ -40,10 +40,10 @@ export default async function TeacherAccountPage() {
   const assignedCourses = uniqueAssignedCoursesByCourseId(teacher.teacherCourses);
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-extrabold text-slate-900">حساب کاربری</h1>
-        <p className="text-sm text-slate-500">مشاهده اطلاعات حساب و تغییر رمز عبور</p>
+    <div className="teacher-page teacher-account mx-auto max-w-3xl">
+      <header className="teacher-heading space-y-2">
+        <h1>حساب کاربری</h1>
+        <p className="text-sm text-muted-foreground">مشاهده اطلاعات حساب و تغییر رمز عبور</p>
       </header>
 
       <Card>
@@ -70,41 +70,41 @@ export default async function TeacherAccountPage() {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="teacher-account-info">
             <div className="space-y-1">
-              <p className="text-xs font-bold text-slate-400">نام و نام خانوادگی</p>
-              <p className="font-bold text-slate-800">{teacher.fullName}</p>
+              <p className="text-xs font-bold text-muted-foreground">نام و نام خانوادگی</p>
+              <p className="font-bold text-foreground">{teacher.fullName}</p>
             </div>
             <div className="space-y-1">
-              <p className="text-xs font-bold text-slate-400">نام کاربری</p>
-              <p dir="ltr" className="text-start font-mono text-sm text-slate-700">
+              <p className="text-xs font-bold text-muted-foreground">نام کاربری</p>
+              <p dir="ltr" className="text-start font-mono text-sm text-secondary-foreground">
                 {teacher.username}
               </p>
             </div>
             <div className="space-y-1">
-              <p className="text-xs font-bold text-slate-400">نقش</p>
+              <p className="text-xs font-bold text-muted-foreground">نقش</p>
               <p>
                 <Badge>{ROLE_LABELS[teacher.role]}</Badge>
               </p>
             </div>
             <div className="space-y-1">
-              <p className="text-xs font-bold text-slate-400">وضعیت حساب</p>
+              <p className="text-xs font-bold text-muted-foreground">وضعیت حساب</p>
               <p>
                 <ActiveBadge isActive={teacher.isActive} />
               </p>
             </div>
             <div className="space-y-1">
-              <p className="text-xs font-bold text-slate-400">تاریخ عضویت</p>
-              <p className="text-sm font-semibold text-slate-700">
+              <p className="text-xs font-bold text-muted-foreground">تاریخ عضویت</p>
+              <p className="text-sm font-semibold text-secondary-foreground">
                 {formatJalaliDate(teacher.createdAt)}
               </p>
             </div>
           </div>
 
           <div className="space-y-1 border-t border-border pt-4">
-            <p className="text-xs font-bold text-slate-400">دوره‌های تخصیص‌یافته</p>
+            <p className="text-xs font-bold text-muted-foreground">دوره‌های تخصیص‌یافته</p>
             {assignedCourses.length === 0 ? (
-              <p className="text-sm text-slate-400">هنوز دوره‌ای به شما تخصیص نیافته است.</p>
+              <p className="text-sm text-muted-foreground">هنوز دوره‌ای به شما تخصیص نیافته است.</p>
             ) : (
               <div className="mt-1.5 flex flex-wrap gap-1.5">
                 {assignedCourses.map((course) => (
@@ -112,8 +112,8 @@ export default async function TeacherAccountPage() {
                     key={course.id}
                     className={
                       course.isActive
-                        ? "rounded-full bg-violet-50 px-3 py-1 text-xs font-semibold text-violet-700"
-                        : "rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-400"
+                        ? "rounded-full bg-accent px-3 py-1 text-xs font-semibold text-primary"
+                        : "rounded-full bg-surface-inset px-3 py-1 text-xs font-semibold text-muted-foreground"
                     }
                   >
                     {course.title}
@@ -125,9 +125,9 @@ export default async function TeacherAccountPage() {
         </CardContent>
       </Card>
 
-      <Card className="border-violet-200 bg-violet-50/40">
+      <Card className="border-primary/20 bg-accent/70">
         <CardHeader>
-          <CardTitle className="text-violet-700">تغییر رمز عبور</CardTitle>
+          <CardTitle className="text-primary">تغییر رمز عبور</CardTitle>
           <CardDescription>
             پس از تغییر رمز، در همه دستگاه‌ها از حساب خارج می‌شوید و باید با رمز جدید وارد شوید.
           </CardDescription>

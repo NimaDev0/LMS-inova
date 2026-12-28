@@ -33,10 +33,10 @@ export default async function AdminReportCardsPage({
   };
 
   return (
-    <div className="space-y-6">
-      <header className="space-y-1">
-        <h1 className="flex items-center gap-2 text-2xl font-extrabold text-foreground">
-          <GraduationCap className="size-6 text-violet-500" />
+    <div className="admin-page admin-grades">
+      <header className="admin-heading space-y-2">
+        <h1>
+          <GraduationCap aria-hidden="true" />
           کارنامه هنرجویان
         </h1>
         <p className="text-sm text-muted-foreground">
@@ -55,7 +55,7 @@ export default async function AdminReportCardsPage({
                 name="q"
                 defaultValue={query}
                 placeholder="مثلاً: محمدی یا student01"
-                className="h-10 w-full rounded-xl border border-border bg-card px-3 text-sm font-medium text-foreground outline-none transition-colors focus-visible:border-primary/50 focus-visible:ring-2 focus-visible:ring-ring/40"
+                className="ui-field w-full"
               />
             </label>
             <Button type="submit" variant="gradient">

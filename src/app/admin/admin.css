@@ -1,0 +1,165 @@
+/* Admin-only selectors keep shared form, table and card styles local to this panel. */
+@layer components {
+  /* Overview: contour lines are purely decorative, separate from the data charts. */
+  .admin-hero {
+    background: linear-gradient(113deg, var(--gradient-end), var(--gradient-start) 61%, #38268e);
+  }
+
+  .admin-hero::before {
+    @apply pointer-events-none absolute inset-0 -z-10;
+    content: "";
+    background:
+      repeating-radial-gradient(ellipse 42% 165% at 45% -98%, transparent 0 11px, #fff2 12px, transparent 13px 18px),
+      radial-gradient(ellipse 45% 88% at 28% 100%, #adb5ff50, transparent);
+    mask-image: linear-gradient(90deg, #0002, #000 45%, transparent 87%);
+  }
+
+  .admin-hero-actions a:first-child {
+    @apply border-white bg-white text-[#39278d] shadow-soft hover:bg-white/90;
+  }
+
+  .admin-totals { @apply grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-6; }
+
+  @media (width >= 80rem) {
+    .admin-totals { @apply gap-3; }
+    .admin-totals .stat-card { @apply relative flex flex-col items-start justify-start gap-2; }
+    .admin-totals .stat-body { @apply w-full; }
+    .admin-totals .stat-icon { @apply absolute end-3 top-3 size-8 rounded-lg; }
+    .admin-totals .stat-value { @apply flex min-h-8 items-center pe-8 text-[1.65rem]; }
+    .admin-totals .stat-icon svg { @apply size-4.5; }
+  }
+
+  .admin-shortcuts { @apply grid gap-3 md:grid-cols-3; }
+  .admin-chart, .admin-latest, .admin-filter, .admin-search, .admin-person, .admin-list, .admin-tally {
+    @apply min-w-0 rounded-2xl border border-border bg-card shadow-card;
+  }
+
+  .admin-latest, .admin-list { @apply overflow-hidden; }
+  .admin-latest { @apply divide-y; }
+  .admin-ticket {
+    @apply flex min-w-0 items-start gap-3 p-4 transition-colors hover:bg-accent/50
+      focus-visible:-outline-offset-2 sm:items-center sm:px-5;
+  }
+
+  /* Analytics, both on the overview and the full analysis page */
+  .admin-analytics { @apply min-w-0 space-y-4; }
+  .admin-chart-tools { @apply min-w-0 gap-y-2; }
+  .admin-range {
+    @apply flex max-w-full items-center gap-1 rounded-xl border bg-card p-1 shadow-soft;
+  }
+  .admin-range button {
+    @apply min-h-9 flex-1 cursor-pointer rounded-lg px-3 text-xs font-bold whitespace-nowrap
+      text-muted-foreground transition-colors hover:bg-accent hover:text-primary;
+  }
+  .admin-range button[aria-pressed="true"] { @apply bg-accent text-primary; }
+  .admin-chart { @apply overflow-hidden p-panel; }
+  .admin-chart-source {
+    @apply mt-4 flex items-center gap-2 border-t pt-3 text-[11px] font-medium text-muted-foreground;
+  }
+  .admin-chart-total { @apply rounded-lg bg-surface-inset px-2.5 py-1 text-xs font-bold text-secondary-foreground; }
+  .admin-chart-empty {
+    @apply flex min-h-55 flex-col items-center justify-center gap-2 rounded-xl border border-dashed
+      bg-surface-inset/60 px-4 text-center;
+  }
+  .admin-tooltip {
+    @apply pointer-events-none absolute top-1 z-10 w-32 rounded-xl border bg-popover px-3 py-2
+      text-[11px] text-popover-foreground shadow-soft-lg;
+  }
+
+  @media (width < 40rem) {
+    .admin-chart-tools > div { @apply w-full justify-between; }
+    .admin-chart-tools > div > span { @apply flex-1; }
+  }
+
+  /* Filters, course cards and people lists */
+  .admin-filter, .admin-search, .admin-person { @apply p-4; }
+  .admin-search { @apply flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between; }
+  .admin-tabs { @apply flex flex-wrap items-center gap-2; }
+  .admin-student-filter, .admin-report-filter {
+    @apply grid min-w-0 items-end gap-3 sm:grid-cols-2;
+  }
+  .admin-student-filter {
+    @apply items-start xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)_auto];
+  }
+  .admin-student-filter > div:last-child { @apply xl:mt-[1.875rem]; }
+  .admin-report-filter {
+    @apply xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_260px_auto_auto];
+  }
+
+  .admin-id {
+    @apply inline-block max-w-full rounded-md bg-surface-inset px-2 py-1 font-mono text-xs text-secondary-foreground;
+  }
+  .admin-bulk {
+    @apply sticky top-16 z-30 flex flex-wrap items-center gap-2 rounded-xl border border-primary/30
+      bg-card p-3 shadow-soft-lg;
+  }
+
+  .admin-people .admin-avatar { @apply size-9; }
+  .admin-people td.sticky { @apply min-w-40 max-w-60; overflow-wrap: anywhere; }
+  .admin-people .admin-id { @apply min-w-20 max-w-48; overflow-wrap: anywhere; }
+  .admin-people .admin-person .admin-avatar { @apply size-10; }
+  .admin-person[data-state="selected"] { @apply border-primary/50 bg-accent; }
+
+  .admin-person-actions {
+    @apply mt-3 flex flex-wrap items-center justify-between gap-y-2 border-t pt-3;
+  }
+  .admin-person-actions .ui-button:not(.shrink-0) {
+    @apply min-w-0 grow whitespace-nowrap;
+    flex-basis: calc(50% - 0.5rem);
+    margin-inline: 0.25rem;
+  }
+  .admin-person-actions:has([role="switch"]) .ui-button:not(.shrink-0) {
+    flex-basis: calc(100% - 4.5rem);
+    margin-inline: 0 1rem;
+  }
+  .admin-footnote {
+    @apply grid grid-cols-[auto_1fr] items-start gap-2 text-xs leading-relaxed text-muted-foreground;
+  }
+  .admin-footnote svg { @apply mt-0.5; }
+
+  .admin-catalog { @apply grid gap-5 sm:grid-cols-2 xl:grid-cols-3; }
+  .admin-course { @apply flex min-w-0 flex-col overflow-hidden; }
+  .admin-course-meta {
+    @apply mt-auto flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg bg-surface-inset
+      px-3 py-2 text-xs font-semibold text-secondary-foreground;
+  }
+
+  .admin-page tbody tr:is(:hover, :focus-within) td.sticky { background: var(--staff-wash); }
+  .admin-page tbody tr[data-state="selected"] td.sticky { background: var(--accent); }
+  .admin-page tbody tr[data-state="selected"] td:first-child {
+    box-shadow: inset -3px 0 var(--primary);
+  }
+  .admin-grades .bg-brand-gradient:has(h1) {
+    background-image: linear-gradient(115deg, var(--gradient-end), var(--gradient-start) 65%, #38268e);
+  }
+
+  /* Account dialogs mount in a portal outside the page container. */
+  .admin-password-copy {
+    @apply my-4 flex w-full flex-wrap cursor-pointer items-center justify-between gap-2
+      rounded-lg border border-dashed border-primary/40 bg-accent px-3 py-3 text-start
+      text-primary transition-colors hover:bg-primary/15;
+  }
+  .admin-account-toggle {
+    @apply flex cursor-pointer items-center gap-2.5 rounded-lg border bg-surface-inset px-4 py-3;
+  }
+
+  .admin-awards .admin-rule-tools { @apply flex flex-wrap items-center justify-between gap-3; }
+  .admin-rule-tools p { @apply min-w-0 flex-[1_1_15rem] text-xs leading-relaxed text-muted-foreground; }
+  .admin-rule-tools .ui-button { @apply shrink-0; }
+
+  .admin-list > li { @apply transition-colors hover:bg-accent/40; }
+  .admin-calendar .admin-filter, .admin-filter:focus-within, .admin-search:focus-within {
+    border-color: var(--staff-edge);
+  }
+
+  @media (width < 40rem) {
+    .admin-tabs { @apply grid grid-cols-2; }
+    .admin-support form > .ui-button { @apply grow; }
+    .admin-grades form[role="search"] > label { flex-basis: 100%; }
+    .admin-reports .admin-report-filter > * { @apply w-full; }
+  }
+}
+
+@layer utilities {
+  .admin-people table :is(th, td) { @apply px-2; }
+}

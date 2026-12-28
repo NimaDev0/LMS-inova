@@ -170,7 +170,7 @@ export function BulkUserActions({
       ) : null}
 
       {selected.length > 0 ? (
-        <div className="sticky top-16 z-30 flex flex-wrap items-center gap-2 rounded-2xl border border-violet-200/70 bg-card/95 px-3 py-2.5 shadow-soft-lg backdrop-blur">
+        <div className="admin-bulk">
           <span className="flex items-center gap-1.5 rounded-full bg-brand-gradient px-3 py-1 text-[11px] font-bold text-white">
             <Users className="size-3.5" aria-hidden="true" />
             {faNumber(selected.length)} {roleWord} انتخاب شد

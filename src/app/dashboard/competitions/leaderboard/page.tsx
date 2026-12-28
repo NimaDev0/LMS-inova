@@ -117,7 +117,7 @@ export default async function StudentCompetitionLeaderboardPage({
   });
 
   return (
-    <div className="space-y-6">
+    <div className="student-page student-ranking">
       <Link
         href="/dashboard/competitions"
         className="inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground hover:text-primary"
@@ -126,8 +126,8 @@ export default async function StudentCompetitionLeaderboardPage({
         بازگشت به مسابقات
       </Link>
 
-      <header className="space-y-1">
-        <h1 className="flex items-center gap-2 text-2xl font-extrabold text-foreground">
+      <header className="student-heading">
+        <h1>
           <Crown className="size-6 text-primary" aria-hidden="true" />
           لیدربورد مسابقات
         </h1>
@@ -239,7 +239,7 @@ export default async function StudentCompetitionLeaderboardPage({
                   <div className="min-w-0 flex-1">
                     <Link
                       href={`/dashboard/competitions/${item.id}`}
-                      className="truncate text-sm font-bold text-foreground hover:text-primary"
+                      className="block wrap-anywhere text-sm font-bold text-foreground hover:text-primary"
                     >
                       {item.title}
                     </Link>

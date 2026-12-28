@@ -16,7 +16,7 @@ export default async function TeacherNewCompetitionPage() {
   const window = defaultCompetitionWindow();
 
   return (
-    <div className="space-y-5">
+    <div className="teacher-page teacher-contests">
       <Link
         href="/teacher/competitions"
         className="inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground hover:text-primary"
@@ -25,9 +25,9 @@ export default async function TeacherNewCompetitionPage() {
         بازگشت به مسابقات من
       </Link>
 
-      <header className="space-y-1">
-        <h1 className="flex items-center gap-2 text-2xl font-extrabold text-foreground">
-          <Trophy className="size-6 text-primary" aria-hidden="true" />
+      <header className="teacher-heading space-y-2">
+        <h1>
+          <Trophy aria-hidden="true" />
           ایجاد مسابقه جدید
         </h1>
         <p className="text-sm text-muted-foreground">

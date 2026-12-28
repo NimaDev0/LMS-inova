@@ -107,17 +107,12 @@ export default async function StudentProgressPage() {
   const monthLabel = formatMonthKeyFa(currentMonth);
 
   return (
-    <div className="space-y-8">
+    <div className="student-page student-progress">
       {/* هدر پیشرفت */}
-      <section className="relative overflow-hidden rounded-2xl bg-brand-gradient p-6 text-white shadow-soft-lg sm:p-8">
-        <div className="absolute inset-0 bg-dots" aria-hidden="true" />
-        <div
-          className="absolute -bottom-20 -start-10 size-56 rounded-full bg-white/10 blur-3xl"
-          aria-hidden="true"
-        />
-        <div className="relative flex flex-wrap items-start justify-between gap-6">
+      <section className="student-rank rise">
+        <div className="student-row relative">
           <div className="space-y-3">
-            <p className="flex items-center gap-1.5 text-xs font-bold text-violet-100/90">
+            <p className="flex items-center gap-1.5 text-xs font-bold text-white/95">
               <TrendingUp className="size-3.5" />
               کارنامه پیشرفت
             </p>
@@ -126,7 +121,7 @@ export default async function StudentProgressPage() {
               <span className="text-4xl font-black tabular-nums sm:text-5xl">
                 {faNumber(overview.totalScore)}
               </span>
-              <span className="pb-1 text-xs font-semibold text-violet-100/90">امتیاز کل</span>
+              <span className="pb-1 text-xs font-semibold text-white/95">امتیاز کل</span>
             </div>
             <RankBadge
               title={overview.rankTitle}
@@ -136,42 +131,42 @@ export default async function StudentProgressPage() {
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            <div className="rounded-xl bg-white/10 px-4 py-3 text-center backdrop-blur">
-              <p className="text-[10px] font-semibold text-violet-100/80">رتبه کلی</p>
+          <div className="student-rank-scores">
+            <div className="student-rank-score">
+              <p className="text-[10px] font-semibold text-white/95">رتبه کلی</p>
               <p className="mt-0.5 text-xl font-extrabold">
                 {overview.overallRank ? faNumber(overview.overallRank) : "—"}
               </p>
-              <p className="text-[10px] text-violet-100/70">
+              <p className="text-[11px] text-white/95">
                 از {faNumber(overview.overallTotalStudents)} نفر
               </p>
             </div>
-            <div className="rounded-xl bg-white/10 px-4 py-3 text-center backdrop-blur">
-              <p className="text-[10px] font-semibold text-violet-100/80">رتبه {monthLabel}</p>
+            <div className="student-rank-score">
+              <p className="text-[10px] font-semibold text-white/95">رتبه {monthLabel}</p>
               <p className="mt-0.5 text-xl font-extrabold">
                 {overview.monthlyRank ? faNumber(overview.monthlyRank) : "—"}
               </p>
-              <p className="text-[10px] text-violet-100/70">
+              <p className="text-[11px] text-white/95">
                 {faNumber(overview.monthlyScore)} امتیاز ماه
               </p>
             </div>
-            <div className="col-span-2 rounded-xl bg-white/10 px-4 py-3 text-center backdrop-blur sm:col-span-1">
-              <p className="text-[10px] font-semibold text-violet-100/80">Badgeها</p>
+            <div className="student-rank-score">
+              <p className="text-[10px] font-semibold text-white/95">Badgeها</p>
               <p className="mt-0.5 text-xl font-extrabold">{faNumber(overview.badges.length)}</p>
-              <Link href="/dashboard/badges" className="text-[10px] text-violet-100/80 underline">
+              <Link href="/dashboard/badges" className="text-[11px] text-white/95 underline">
                 مشاهده کلکسیون
               </Link>
             </div>
           </div>
         </div>
 
-        <div className="relative mt-6 space-y-2 rounded-xl bg-white/10 p-4 backdrop-blur">
+        <div className="relative mt-6 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold">
             <span>
               پیشرفت تا مقام بعدی
               {overview.nextRankTitle ? `: ${overview.nextRankTitle}` : " — بالاترین مقام"}
             </span>
-            <span className="text-violet-100/90">
+            <span className="text-white/95">
               {overview.nextRankTitle
                 ? `${faNumber(overview.remainingToNext)} امتیاز باقی مانده`
                 : "شما در بالاترین مقام هستید"}
@@ -179,14 +174,14 @@ export default async function StudentProgressPage() {
           </div>
           <div className="h-2 w-full overflow-hidden rounded-full bg-white/20">
             <div
-              className="h-full rounded-full bg-white/90 transition-all"
+              className="student-fill bg-[#ffdf88]"
               style={{ width: `${Math.round(overview.progressPercent)}%` }}
             />
           </div>
         </div>
       </section>
 
-      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <section className="student-stats">
         <StatCard
           icon={ClipboardCheck}
           value={faNumber(overview.evaluatedCount)}
@@ -197,7 +192,7 @@ export default async function StudentProgressPage() {
           icon={Award}
           value={faNumber(overview.successCount)}
           label="تکلیف موفق"
-          tone="violet"
+          tone="cyan"
         />
         <StatCard
           icon={TrendingUp}
@@ -216,7 +211,7 @@ export default async function StudentProgressPage() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-sm">
-            <TrendingUp className="size-4 text-violet-500" />
+            <TrendingUp className="size-4 text-primary" />
             روند امتیازات ماهانه
           </CardTitle>
         </CardHeader>
@@ -226,41 +221,41 @@ export default async function StudentProgressPage() {
       </Card>
 
       <section className="space-y-3">
-        <h2 className="text-lg font-bold text-slate-900">پیشرفت در هر دوره</h2>
+        <h2 className="text-lg font-bold text-foreground">پیشرفت در هر دوره</h2>
         {overview.courses.length === 0 ? (
           <Card>
             <CardContent className="flex flex-col items-center gap-2 p-10 text-center">
-              <BookOpen className="size-9 text-slate-300" />
-              <p className="text-sm font-bold text-slate-700">هنوز امتیازی ثبت نشده است</p>
-              <p className="text-xs text-slate-400">
+              <BookOpen className="size-9 text-muted-foreground" />
+              <p className="text-sm font-bold text-secondary-foreground">هنوز امتیازی ثبت نشده است</p>
+              <p className="text-xs text-muted-foreground">
                 پس از ارزیابی اولین تکلیف، پیشرفت هر دوره این‌جا نمایش داده می‌شود.
               </p>
             </CardContent>
           </Card>
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="student-grid">
             {overview.courses.map((course) => (
               <Card key={course.courseId} className="p-5">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-bold text-slate-900">
+                    <p className="truncate text-sm font-bold text-foreground">
                       {course.groupCode
                         ? `${course.courseTitle} - ${course.groupCode}`
                         : course.courseTitle}
                     </p>
-                    <p className="mt-0.5 text-[11px] text-slate-400">
+                    <p className="mt-0.5 text-[11px] text-muted-foreground">
                       رتبه {course.rank ? faNumber(course.rank) : "—"} از{" "}
                       {faNumber(course.totalStudents)} هنرجو
                     </p>
                   </div>
-                  <span className="text-lg font-extrabold tabular-nums text-violet-600">
+                  <span className="text-lg font-extrabold tabular-nums text-primary">
                     {faNumber(course.score)}
                   </span>
                 </div>
 
                 <div className="mt-3 space-y-1.5">
                   <div className="flex items-center justify-between text-[11px]">
-                    <span className="font-semibold text-slate-500">مقام دوره</span>
+                    <span className="font-semibold text-muted-foreground">مقام دوره</span>
                     <RankBadge
                       title={course.rankTitle}
                       color={colorByTitle.get(course.rankTitle) ?? "violet"}
@@ -268,7 +263,7 @@ export default async function StudentProgressPage() {
                     />
                   </div>
                   <ProgressBar percent={course.progressPercent} />
-                  <p className="text-[10px] text-slate-400">
+                  <p className="text-[10px] text-muted-foreground">
                     {course.nextRankTitle
                       ? `تا مقام ${course.nextRankTitle}`
                       : "بالاترین مقام این دوره"}
@@ -281,9 +276,9 @@ export default async function StudentProgressPage() {
       </section>
 
       <section className="space-y-3">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="text-lg font-bold text-slate-900">جدول برترین‌ها</h2>
-          <span className="text-[10px] text-slate-400">فقط پنج نفر برتر به‌صورت عمومی نمایش داده می‌شوند</span>
+        <div className="student-row">
+          <h2 className="text-lg font-bold text-foreground">جدول برترین‌ها</h2>
+          <span className="text-[10px] text-muted-foreground">فقط پنج نفر برتر به‌صورت عمومی نمایش داده می‌شوند</span>
         </div>
         <div className="grid gap-4 lg:grid-cols-2">
           <LeaderboardCard
@@ -330,9 +325,9 @@ export default async function StudentProgressPage() {
       </section>
 
       <section className="space-y-3">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900">
-            <Trophy className="size-4 text-amber-500" />
+        <div className="student-row">
+          <h2 className="flex items-center gap-2 text-lg font-bold text-foreground">
+            <Trophy className="size-4 text-warning" />
             آخرین نشان‌ها
           </h2>
           <Button asChild variant="ghost" size="sm">
@@ -344,7 +339,7 @@ export default async function StudentProgressPage() {
         </div>
         {overview.badges.length === 0 ? (
           <Card>
-            <CardContent className="p-6 text-center text-xs text-slate-400">
+            <CardContent className="p-6 text-center text-xs text-muted-foreground">
               هنوز نشانه‌ای دریافت نکرده‌اید.
             </CardContent>
           </Card>
@@ -353,7 +348,7 @@ export default async function StudentProgressPage() {
             {overview.badges.slice(0, 8).map((badge) => (
               <span
                 key={badge.id}
-                className="flex items-center gap-1.5 rounded-full border border-violet-100 bg-violet-50/70 px-3 py-1.5 text-[11px] font-bold text-violet-700"
+                className="flex items-center gap-1.5 rounded-full border border-primary/20 bg-accent/70 px-3 py-1.5 text-[11px] font-bold text-primary"
               >
                 <Award className="size-3.5" />
                 {badge.title}

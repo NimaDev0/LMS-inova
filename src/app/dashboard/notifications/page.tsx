@@ -25,13 +25,13 @@ export default async function StudentNotificationsPage({
   const inbox = await listStudentNotifications({ studentId: student.id, page });
 
   return (
-    <div className="space-y-5">
-      <header className="space-y-1">
-        <h1 className="flex items-center gap-2 text-2xl font-extrabold text-slate-900">
-          <Bell className="size-6 text-violet-500" />
+    <div className="student-page student-notices">
+      <header className="student-heading">
+        <h1>
+          <Bell className="size-6 text-primary" />
           اعلان‌های من
         </h1>
-        <p className="text-sm text-slate-500">
+        <p className="text-sm text-muted-foreground">
           اعلان‌های حضور و غیاب، تکالیف و امتیازات — حذف اعلان اثری بر سوابق اصلی ندارد.
         </p>
       </header>

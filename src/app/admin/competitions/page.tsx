@@ -142,11 +142,11 @@ export default async function AdminCompetitionsPage({
   }));
 
   return (
-    <div className="space-y-5">
-      <header className="flex flex-wrap items-start justify-between gap-3">
+    <div className="admin-page admin-contests">
+      <header className="admin-heading admin-heading-row">
         <div className="space-y-1">
-          <h1 className="flex items-center gap-2 text-2xl font-extrabold text-foreground">
-            <Trophy className="size-6 text-primary" aria-hidden="true" />
+          <h1>
+            <Trophy aria-hidden="true" />
             مدیریت مسابقات
           </h1>
           <p className="text-sm text-muted-foreground">

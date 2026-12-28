@@ -69,13 +69,13 @@ export default async function TeacherNotificationsPage({
   const broadcastParams = inbox.page > 1 ? { page: String(inbox.page) } : {};
 
   return (
-    <div className="space-y-5">
-      <header className="space-y-1">
-        <h1 className="flex items-center gap-2 text-2xl font-extrabold text-slate-900">
-          <Bell className="size-6 text-violet-500" />
+    <div className="teacher-page teacher-notices">
+      <header className="teacher-heading space-y-2">
+        <h1>
+          <Bell aria-hidden="true" />
           اعلان‌ها
         </h1>
-        <p className="text-sm text-slate-500">
+        <p className="text-sm text-muted-foreground">
           صندوق اعلان‌های شخصی و ارسال اعلان به هنرجویان گروه‌های تخصیص‌یافته —
           حذف اعلان شخصی به سوابق آموزشی و Audit Log آسیبی نمی‌زند.
         </p>
@@ -95,7 +95,7 @@ export default async function TeacherNotificationsPage({
 
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-sm font-bold text-slate-800">اعلان‌های گروهی ارسال‌شده</h2>
+          <h2 className="text-base font-bold text-foreground">اعلان‌های گروهی ارسال‌شده</h2>
           <span className="rounded-full bg-surface-inset px-2.5 py-1 text-[11px] font-bold text-muted-foreground">
             {faNumber(broadcasts.total)} ارسال
           </span>
@@ -133,7 +133,7 @@ export default async function TeacherNotificationsPage({
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-sm font-bold text-slate-800">اعلان‌های من</h2>
+        <h2 className="text-base font-bold text-foreground">اعلان‌های من</h2>
         <NotificationInbox
           items={inbox.items.map((item) => ({
             id: item.id,

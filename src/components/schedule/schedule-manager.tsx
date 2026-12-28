@@ -737,7 +737,7 @@ export function ScheduleManager({
         <CreateScheduleDialog courses={courses} courseTeachers={courseTeachers} />
       </div>
 
-      <div className="grid gap-2 rounded-2xl border border-border bg-card p-3 sm:grid-cols-2 lg:grid-cols-[1.2fr_1fr_1fr_1fr]">
+      <div className="admin-filter grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <div className="relative">
           <Search className="absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input

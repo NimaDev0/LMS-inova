@@ -2,7 +2,7 @@ import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
-/** حالت خالی — سطح فرو‌رفته با آیکون رنگی و راهنمای اقدام */
+/** حالت خالی با راهنمای اقدام اختیاری */
 export function EmptyState({
   icon: Icon,
   title,
@@ -19,25 +19,22 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        "neu-inset flex flex-col items-center justify-center gap-3 rounded-2xl px-6 py-12 text-center",
+        "flex min-w-0 flex-col items-center justify-center gap-4 rounded-2xl border border-dashed border-border-strong bg-card px-panel py-10 text-center [overflow-wrap:anywhere]",
         className
       )}
     >
-      <div
-        className="icon-tile size-14 rounded-2xl bg-[linear-gradient(140deg,#8f74ff,#4d8dff)] text-white"
-        aria-hidden="true"
-      >
+      <div className="icon-tile size-14 bg-brand-gradient-soft text-primary" aria-hidden="true">
         <Icon className="size-7" strokeWidth={1.9} />
       </div>
-      <div className="space-y-1">
-        <p className="font-bold text-foreground">{title}</p>
+      <div className="max-w-full space-y-1.5">
+        <p className="text-base font-bold text-foreground">{title}</p>
         {description ? (
           <p className="mx-auto max-w-sm text-sm leading-relaxed text-muted-foreground">
             {description}
           </p>
         ) : null}
       </div>
-      {action ? <div className="mt-1">{action}</div> : null}
+      {action ? <div className="max-w-full">{action}</div> : null}
     </div>
   );
 }

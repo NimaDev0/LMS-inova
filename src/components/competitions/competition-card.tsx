@@ -49,9 +49,9 @@ export function CompetitionCard({ data }: { data: CompetitionCardData }) {
       : { target: data.endsAt, label: "تا پایان مسابقه", done: "زمان مسابقه پایان یافت" };
 
   return (
-    <Card interactive className="group overflow-hidden">
-      <Link href={data.href} className="block focus-visible:outline-none">
-        <div className="relative aspect-[16/7] overflow-hidden bg-[linear-gradient(135deg,rgba(118,87,246,0.18),rgba(95,224,240,0.16))]">
+    <Card interactive className="student-contest group">
+      <Link href={data.href} className="focus-visible:-outline-offset-2">
+        <div className="student-contest-cover">
           {data.coverFileId ? (
             /* eslint-disable-next-line @next/next/no-img-element */
             <img
@@ -61,7 +61,7 @@ export function CompetitionCard({ data }: { data: CompetitionCardData }) {
             />
           ) : (
             <div className="flex size-full items-center justify-center">
-              <Bot className="size-14 text-primary/50" aria-hidden="true" />
+              <Bot className="student-contest-icon size-14" aria-hidden="true" />
             </div>
           )}
           <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-3">
@@ -74,7 +74,7 @@ export function CompetitionCard({ data }: { data: CompetitionCardData }) {
 
         <div className="space-y-3 p-4">
           <div className="space-y-1">
-            <h3 className="line-clamp-2 text-sm font-extrabold leading-snug text-foreground">
+            <h3 className="line-clamp-2 text-base font-extrabold leading-snug text-foreground">
               {data.title}
             </h3>
             <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">

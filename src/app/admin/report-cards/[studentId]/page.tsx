@@ -32,7 +32,7 @@ export default async function AdminStudentReportCardPage({
   const pdfReady = isPdfEngineAvailable();
 
   return (
-    <div className="space-y-7">
+    <div className="admin-page admin-grades">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Button asChild variant="ghost" size="sm" className="-ms-2">
           <Link href="/admin/report-cards">

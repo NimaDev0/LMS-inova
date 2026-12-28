@@ -42,10 +42,10 @@ export default async function AdminSchedulePage() {
   const expiredCount = slots.filter((slot) => slot.status === "EXPIRED").length;
 
   return (
-    <div className="space-y-6">
-      <header className="space-y-1">
-        <h1 className="flex items-center gap-2 text-2xl font-extrabold text-foreground">
-          <CalendarDays className="size-6 text-violet-500" />
+    <div className="admin-page admin-calendar">
+      <header className="admin-heading space-y-2">
+        <h1>
+          <CalendarDays aria-hidden="true" />
           برنامه هفتگی
         </h1>
         <p className="text-sm text-muted-foreground">
@@ -54,7 +54,7 @@ export default async function AdminSchedulePage() {
         </p>
       </header>
 
-      <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <section className="admin-metrics">
         <StatCard
           icon={CalendarClock}
           value={faDigits(slots.length)}

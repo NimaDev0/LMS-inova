@@ -69,32 +69,32 @@ export default async function StudentCourseDetailPage({
   const groupCode = course.enrollments[0]?.group?.code ?? null;
 
   return (
-    <div className="space-y-6">
-      <nav className="flex items-center gap-1.5 text-sm font-medium text-slate-400">
-        <Link href="/dashboard/courses" className="transition-colors hover:text-violet-600">
-          دوره‌های من
-        </Link>
-        <ChevronLeft className="size-4" />
-        <span className="text-slate-700">{course.title}</span>
+    <div className="student-page student-lessons">
+      <nav className="panel-crumbs" aria-label="مسیر صفحه">
+        <Link href="/dashboard/courses">دوره‌های من</Link>
+        <span aria-current="page">
+          <ChevronLeft aria-hidden="true" />
+          {course.title}
+        </span>
       </nav>
 
-      <header className="space-y-2">
-        <h1 className="text-2xl font-extrabold text-slate-900">
+      <header className="student-heading">
+        <h1>
           {course.title}
           {groupCode ? (
-            <span className="ms-2 rounded-full bg-blue-50 px-2.5 py-1 align-middle text-xs font-bold text-blue-700">
+            <span className="ms-2 rounded-full bg-info/10 px-2.5 py-1 align-middle text-xs font-bold text-info">
               گروه {groupCode}
             </span>
           ) : null}
         </h1>
         {course.description ? (
-          <p className="max-w-3xl text-sm leading-7 text-slate-500">{course.description}</p>
+          <p className="max-w-3xl text-sm leading-7 text-muted-foreground">{course.description}</p>
         ) : null}
       </header>
 
       <section className="space-y-3">
-        <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900">
-          <Layers className="size-5 text-violet-500" />
+        <h2 className="flex items-center gap-2 text-lg font-bold text-foreground">
+          <Layers className="size-5 text-primary" />
           جلسات دوره
         </h2>
 
@@ -110,19 +110,19 @@ export default async function StudentCourseDetailPage({
               <Link
                 key={session.id}
                 href={`/dashboard/sessions/${session.id}`}
-                className="group flex min-w-0 items-center gap-4 rounded-xl border border-border bg-card p-4 shadow-soft transition-all hover:-translate-y-0.5 hover:border-violet-200 hover:shadow-soft-lg"
+                className="student-lesson group card-lift"
               >
-                <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-violet-50 text-base font-extrabold text-violet-600 transition-colors group-hover:bg-brand-gradient group-hover:text-white">
+                <span className="student-lesson-number">
                   {faNumber(index + 1)}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <h3 className="truncate font-bold text-slate-800">{session.title}</h3>
-                  <div className="mt-1 flex items-center gap-3 text-xs text-slate-400">
+                  <h3 className="font-bold leading-7 text-foreground">{session.title}</h3>
+                  <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                     <span>{formatJalaliDate(session.createdAt)}</span>
                     <span>{faNumber(session._count.materials)} محتوای آموزشی</span>
                   </div>
                 </div>
-                <ChevronLeft className="size-5 shrink-0 text-slate-300 transition-all group-hover:-translate-x-1 group-hover:text-violet-500" />
+                <ChevronLeft className="size-5 shrink-0 text-muted-foreground transition-all group-hover:-translate-x-1 group-hover:text-primary" />
               </Link>
             ))}
           </div>

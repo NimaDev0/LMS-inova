@@ -4,41 +4,27 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-const buttonVariants = cva(
-  [
-    "inline-flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-xl text-sm font-semibold",
-    "transition-[transform,background-color,color,box-shadow,border-color] duration-150 ease-[var(--ease-out)]",
-    "outline-none focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background",
-    "disabled:pointer-events-none disabled:opacity-55",
-    "active:scale-[0.97] active:shadow-none",
-    "[&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
-  ].join(" "),
-  {
-    variants: {
-      variant: {
-        default:
-          "bg-primary text-primary-foreground shadow-[0_6px_16px_-8px_color-mix(in_oklab,var(--primary)_75%,transparent)] hover:brightness-105",
-        gradient:
-          "bg-brand-gradient text-white shadow-[0_8px_20px_-10px_rgba(118,87,246,0.85)] hover:brightness-105",
-        secondary: "neu-raised text-foreground hover:bg-secondary",
-        outline:
-          "neu-raised bg-card text-foreground hover:border-primary/40 hover:text-primary",
-        ghost: "text-foreground hover:bg-secondary/80",
-        destructive:
-          "bg-destructive text-destructive-foreground shadow-[0_6px_16px_-10px_var(--destructive)] hover:brightness-105",
-        link: "text-primary underline-offset-4 hover:underline",
-      },
-      size: {
-        default: "h-10 px-4 py-2",
-        sm: "h-8 rounded-lg px-3 text-xs",
-        lg: "h-12 rounded-xl px-6 text-base",
-        icon: "size-10 rounded-xl",
-        iconSm: "size-8 rounded-lg",
-      },
+const buttonVariants = cva("ui-button", {
+  variants: {
+    variant: {
+      default: "ui-action bg-primary text-primary-foreground hover:brightness-105",
+      gradient: "ui-action bg-brand-gradient text-white hover:brightness-105",
+      secondary: "bg-secondary text-secondary-foreground hover:bg-accent hover:text-accent-foreground",
+      outline: "border border-border-strong bg-card text-foreground shadow-soft hover:border-primary/50 hover:bg-accent hover:text-primary",
+      ghost: "text-foreground hover:bg-accent hover:text-accent-foreground",
+      destructive: "bg-destructive text-destructive-foreground shadow-soft hover:brightness-105",
+      link: "text-primary underline-offset-4 hover:underline",
     },
-    defaultVariants: { variant: "default", size: "default" },
-  }
-);
+    size: {
+      default: "min-h-control px-4 py-2 text-sm",
+      sm: "min-h-control-sm px-3 py-1.5 text-xs",
+      lg: "min-h-control-lg rounded-xl px-6 py-2.5 text-base",
+      icon: "size-control shrink-0",
+      iconSm: "size-control-sm shrink-0",
+    },
+  },
+  defaultVariants: { variant: "default", size: "default" },
+});
 
 export interface ButtonProps
   extends React.ButtonHTMLAttributes<HTMLButtonElement>,

@@ -115,7 +115,7 @@ export function SessionsManager({
           <p className="text-xs font-semibold text-slate-500">نشست فعالی یافت نشد.</p>
         </div>
       ) : (
-        <ul className="divide-y divide-border/70 overflow-hidden rounded-xl border border-border bg-card">
+        <ul className="admin-list divide-y">
           {rows.map((row) => (
             <li
               key={row.id}

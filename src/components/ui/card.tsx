@@ -2,18 +2,13 @@ import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
-/**
- * کارت پایه — سطح برجسته نئومورفیک با شعاع نرم.
- * تنوع بصری از طریق variant (raised | inset | plain | gradient) حفظ می‌شود
- * تا همه کارت‌ها یکسان به‌نظر نرسند.
- */
-const cardVariants = cva("text-card-foreground rounded-2xl", {
+const cardVariants = cva("min-w-0 rounded-2xl text-card-foreground", {
   variants: {
     variant: {
-      raised: "neu-raised",
-      inset: "neu-inset",
+      raised: "border border-border bg-card shadow-card",
+      inset: "border border-border bg-surface-inset",
       plain: "border border-border bg-card",
-      gradient: "relative overflow-hidden bg-brand-gradient text-white",
+      gradient: "relative overflow-hidden bg-brand-gradient text-white shadow-card [&_.card-description]:text-white/95",
     },
     interactive: {
       true: "card-lift",
@@ -40,7 +35,7 @@ Card.displayName = "Card";
 
 const CardHeader = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
   ({ className, ...props }, ref) => (
-    <div ref={ref} className={cn("flex flex-col gap-1.5 p-5", className)} {...props} />
+    <div ref={ref} className={cn("flex min-w-0 flex-col gap-1.5 p-panel", className)} {...props} />
   )
 );
 CardHeader.displayName = "CardHeader";
@@ -49,7 +44,7 @@ const CardTitle = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivE
   ({ className, ...props }, ref) => (
     <div
       ref={ref}
-      className={cn("text-base font-bold leading-snug text-foreground", className)}
+      className={cn("min-w-0 text-base font-bold leading-relaxed [overflow-wrap:anywhere]", className)}
       {...props}
     />
   )
@@ -62,7 +57,7 @@ const CardDescription = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <div
     ref={ref}
-    className={cn("text-sm leading-relaxed text-muted-foreground", className)}
+    className={cn("card-description min-w-0 text-sm leading-relaxed text-muted-foreground [overflow-wrap:anywhere]", className)}
     {...props}
   />
 ));
@@ -70,14 +65,14 @@ CardDescription.displayName = "CardDescription";
 
 const CardContent = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
   ({ className, ...props }, ref) => (
-    <div ref={ref} className={cn("p-5 pt-0", className)} {...props} />
+    <div ref={ref} className={cn("min-w-0 p-panel pt-0", className)} {...props} />
   )
 );
 CardContent.displayName = "CardContent";
 
 const CardFooter = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
   ({ className, ...props }, ref) => (
-    <div ref={ref} className={cn("flex items-center gap-2 p-5 pt-0", className)} {...props} />
+    <div ref={ref} className={cn("flex flex-wrap items-center gap-2 p-panel pt-0", className)} {...props} />
   )
 );
 CardFooter.displayName = "CardFooter";

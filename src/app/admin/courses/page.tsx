@@ -16,11 +16,11 @@ export default async function AdminCoursesPage() {
   const initialCourses = await loadAdminCoursesChunk();
 
   return (
-    <div className="space-y-6">
-      <header className="flex flex-wrap items-center justify-between gap-3">
+    <div className="admin-page admin-courses">
+      <header className="admin-heading admin-heading-row">
         <div className="space-y-1">
-          <h1 className="text-2xl font-extrabold text-slate-900">مدیریت دوره‌ها</h1>
-          <p className="text-sm text-slate-500">
+          <h1>مدیریت دوره‌ها</h1>
+          <p className="text-sm text-muted-foreground">
             ساخت دوره‌ها، تنظیم جلسات و اختصاص آن‌ها به هنرجویان
           </p>
         </div>

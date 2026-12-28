@@ -95,11 +95,11 @@ export default async function TeacherAssignmentsPage({
   };
 
   return (
-    <div className="space-y-6">
-      <header className="flex flex-wrap items-start justify-between gap-3">
+    <div className="teacher-page teacher-work">
+      <header className="teacher-heading teacher-row">
         <div className="space-y-1">
-          <h1 className="text-2xl font-extrabold text-slate-900">تکالیف و تمرین‌ها</h1>
-          <p className="text-sm text-slate-500">
+          <h1>تکالیف و تمرین‌ها</h1>
+          <p className="text-sm text-muted-foreground">
             ایجاد و مدیریت تکالیف دوره‌های شما، بررسی پاسخ‌ها و ثبت ارزیابی
           </p>
         </div>
@@ -113,8 +113,8 @@ export default async function TeacherAssignmentsPage({
         </div>
       </header>
 
-      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
-        <StatCard icon={ClipboardList} value={faNumber(summary.activeCount)} label="تکلیف فعال" tone="violet" />
+      <section className="teacher-metrics teacher-metrics-five">
+        <StatCard icon={ClipboardList} value={faNumber(summary.activeCount)} label="تکلیف فعال" tone="cyan" />
         <StatCard icon={Clock} value={faNumber(summary.pending)} label="در انتظار ارزیابی" tone="amber" />
         <StatCard icon={RotateCcw} value={faNumber(summary.revision)} label="نیازمند اصلاح" tone="blue" />
         <StatCard icon={CheckCircle2} value={faNumber(summary.evaluated)} label="ارزیابی‌شده" tone="emerald" />
@@ -127,9 +127,9 @@ export default async function TeacherAssignmentsPage({
       </section>
 
       <Card className="p-4">
-        <form className="grid gap-3 sm:grid-cols-[1fr_200px_170px_auto]" action="/teacher/assignments">
-          <div className="relative">
-            <Search className="absolute start-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
+        <form className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,1.4fr)_repeat(2,minmax(0,1fr))_155px_auto]" action="/teacher/assignments">
+          <div className="relative sm:col-span-2 xl:col-span-1">
+            <Search className="absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               name="q"
               defaultValue={q}
@@ -214,13 +214,13 @@ export default async function TeacherAssignmentsPage({
       <div className="flex flex-wrap gap-2 text-xs">
         <Link
           href={`/teacher/assignments${buildQuery({ status: "open" })}`}
-          className="rounded-full bg-violet-50 px-3 py-1 font-semibold text-violet-600 hover:bg-violet-100"
+          className="inline-flex min-h-control-sm items-center rounded-full bg-accent px-3 font-semibold text-primary hover:bg-primary/15"
         >
           تکالیف فعال
         </Link>
         <Link
           href={`/teacher/assignments${buildQuery({ status: "archived" })}`}
-          className="rounded-full bg-slate-100 px-3 py-1 font-semibold text-slate-600 hover:bg-slate-200"
+          className="inline-flex min-h-control-sm items-center rounded-full bg-surface-inset px-3 font-semibold text-secondary-foreground hover:bg-secondary"
         >
           آرشیو
         </Link>

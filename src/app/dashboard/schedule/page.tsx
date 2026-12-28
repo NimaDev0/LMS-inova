@@ -18,10 +18,10 @@ export default async function StudentSchedulePage() {
   const courseCount = new Set(slots.map((slot) => slot.courseId)).size;
 
   return (
-    <div className="space-y-5">
-      <header className="space-y-1">
-        <h1 className="flex items-center gap-2 text-2xl font-extrabold text-foreground">
-          <CalendarDays className="size-6 text-violet-500" />
+    <div className="student-page student-schedule">
+      <header className="student-heading">
+        <h1>
+          <CalendarDays className="size-6 text-primary" />
           برنامه هفتگی من
         </h1>
         <p className="text-sm text-muted-foreground">
@@ -31,11 +31,11 @@ export default async function StudentSchedulePage() {
 
       <div className="flex flex-wrap items-center gap-2">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-inset px-3 py-1 text-[11px] font-bold text-muted-foreground">
-          <Clock className="size-3.5 text-violet-500" />
+          <Clock className="size-3.5 text-primary" />
           {faDigits(slots.length)} کلاس در هفته
         </span>
         <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-inset px-3 py-1 text-[11px] font-bold text-muted-foreground">
-          <BookOpen className="size-3.5 text-blue-500" />
+          <BookOpen className="size-3.5 text-info" />
           {faDigits(courseCount)} دوره
         </span>
       </div>

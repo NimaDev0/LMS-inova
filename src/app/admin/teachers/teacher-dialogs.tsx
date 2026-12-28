@@ -60,13 +60,13 @@ function CopyablePassword({ password }: { password: string }) {
           /* کلیپ‌بورد در دسترس نیست */
         }
       }}
-      className="flex w-full my-10 cursor-pointer items-center justify-between gap-3 rounded-lg border border-dashed border-violet-300 bg-violet-50/70 px-4 py-3 text-start transition-colors hover:bg-violet-100/70"
+      className="admin-password-copy"
       dir="ltr"
     >
-      <span className="select-all font-mono text-base font-bold tracking-wide text-violet-800">
+      <span className="select-all font-mono font-bold wrap-anywhere">
         {password}
       </span>
-      <span className="flex items-center gap-1 text-xs font-bold text-violet-500">
+      <span className="flex shrink-0 items-center gap-1 text-xs font-bold">
         {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
         {copied ? "کپی شد" : "کپی"}
       </span>
@@ -123,13 +123,13 @@ function PasswordField({
   error?: string | null;
 }) {
   return (
-    <div className="space-y-2 py-8">
-      <div className="flex items-center justify-between">
+    <div className="space-y-2 py-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <Label htmlFor={id}>{label}</Label>
         <button
           type="button"
           onClick={() => onChange(generatePassword())}
-          className="flex cursor-pointer items-center gap-1 text-xs font-bold text-violet-600 transition-colors hover:text-violet-800"
+          className="ui-button min-h-control-sm bg-accent px-2.5 text-xs text-primary hover:underline"
         >
           <Sparkles className="size-3.5" />
           تولید رمز قوی
@@ -279,7 +279,7 @@ function CreateTeacherForm({
         error={state?.error}
       />
 
-      <label className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-border bg-slate-50/70 px-4 py-3 mb-8">
+      <label className="admin-account-toggle">
         <Checkbox name="isActive" value="on" defaultChecked />
         <span className="text-sm font-semibold text-slate-700">
           حساب از همان ابتدا فعال باشد
@@ -358,7 +358,7 @@ export function EditTeacherDialog({
             defaultValue={teacher.nationalId}
           />
 
-          <label className="flex mb-8 cursor-pointer items-center gap-2.5 rounded-lg border border-border bg-slate-50/70 px-4 py-3">
+          <label className="admin-account-toggle">
             <Checkbox
               name="isActive"
               value="on"

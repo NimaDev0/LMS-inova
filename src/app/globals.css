@@ -1,115 +1,116 @@
 @import "tailwindcss";
 @import "tw-animate-css";
+@import "../components/layout/panel.css";
+@import "../components/layout/staff.css";
+@import "./admin/admin.css";
+@import "./teacher/teacher.css";
+@import "./dashboard/student.css";
+@import "./shared.css";
 
-/* ------------------------------------------------------------------
-   INOVA AI CENTER — DESIGN TOKENS (پایه → معنایی → کامپوننتی)
-   Neumorphism + Playful EdTech + Futuristic
-   ------------------------------------------------------------------ */
-
+/* INOVA · semantic colours and reusable surface, type and motion scales. */
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  /* --- Primitive: brand --- */
-  --brand-midnight: #10111b;
-  --brand-graphite: #191b29;
-  --brand-violet: #7657f6;
-  --brand-blue: #4d8dff;
-  --brand-lavender: #a99aff;
-
-  /* --- Semantic: surfaces (light) --- */
-  --background: #f2f3fa;
-  --background-deep: #e9eaf5;
-  --foreground: #161827;
+  color-scheme: light;
+  --brand-violet: #7154d7;
+  --brand-blue: #3269db;
+  --brand-lavender: #aea4ff;
+  /* Existing helper text should stay legible on the new light surfaces. */
+  --color-slate-400: #606f85;
+  --color-slate-500: #526178;
+  --background: #f5f7fb;
+  --background-deep: #ebeff6;
+  --foreground: #182135;
   --card: #ffffff;
-  --surface-raised: #fbfbff;
-  --surface-inset: #eef0fa;
-  --popover: #ffffff;
-  --popover-foreground: #161827;
+  --surface-raised: var(--card);
+  --surface-inset: #f3f5fa;
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --secondary: #edf1f7;
+  --secondary-foreground: #334159;
+  --muted: #e9eef5;
+  --muted-foreground: #58667c;
+  --border: #e1e6ef;
+  --border-strong: #c5cedd;
+  --input: #cdd6e3;
+  --overlay: rgb(14 22 42 / 46%);
 
-  /* --- Semantic: brand roles --- */
-  --primary: #6a4cf0;
-  --primary-foreground: #ffffff;
-  --secondary: #eef0f9;
-  --secondary-foreground: #23263a;
-  --muted: #eef0f9;
-  --muted-foreground: #5d6480;
-  --accent: #ece9ff;
-  --accent-foreground: #4a34c4;
-  --ring: #7657f6;
+  /* Default brand for public screens. Panel overrides also reach Radix portals. */
+  --primary: #5143c3;
+  --primary-foreground: #fff;
+  --gradient-start: #6740d0;
+  --gradient-end: #354fb9;
+  --accent: color-mix(in srgb, var(--primary) 9%, var(--card));
+  --accent-foreground: var(--primary);
+  --ring: var(--primary);
+  --progress: var(--primary);
+  --gradient-brand: linear-gradient(122deg, var(--gradient-start), var(--gradient-end));
+  --gradient-soft: linear-gradient(122deg,
+    color-mix(in srgb, var(--gradient-start) 12%, transparent),
+    color-mix(in srgb, var(--gradient-end) 5%, transparent));
 
-  /* --- Semantic: status --- */
-  --destructive: #d92d4b;
-  --destructive-foreground: #ffffff;
-  --success: #0f9d63;
-  --success-foreground: #ffffff;
-  --warning: #b45309;
-  --info: #2563eb;
-  --achievement: #c2870b;
-  --progress: #7657f6;
+  /* Independent of the role. Foregrounds are for solid fills. */
+  --destructive: #be2942;
+  --destructive-foreground: #fff;
+  --success: #147243;
+  --success-foreground: #fff;
+  --warning: #9a4c06;
+  --info: #175cbb;
+  --achievement: #9b6205;
 
-  --border: #e3e5f0;
-  --border-strong: #cfd2e2;
-  --input: #e3e5f0;
-
-  /* --- Neumorphic shadows (light) --- */
-  --shadow-key: #d3d6e8;
-  --shadow-light: #ffffff;
-  --neu-raised: 8px 8px 18px var(--shadow-key), -8px -8px 18px var(--shadow-light);
-  --neu-raised-sm: 4px 4px 10px var(--shadow-key), -4px -4px 10px var(--shadow-light);
-  --neu-raised-lg: 14px 14px 32px var(--shadow-key), -12px -12px 28px var(--shadow-light);
-  --neu-inset: inset 3px 3px 7px var(--shadow-key), inset -3px -3px 7px var(--shadow-light);
-  --neu-inset-sm: inset 2px 2px 4px var(--shadow-key), inset -2px -2px 4px var(--shadow-light);
-
-  --radius: 1.15rem;
-
-  /* --- Motion --- */
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --radius: 0.875rem;
+  --elevation-1: 0 1px 3px rgb(22 37 64 / 5%);
+  --elevation-2: 0 2px 4px rgb(22 37 64 / 3%), 0 6px 20px -10px rgb(22 37 64 / 12%);
+  --elevation-3: 0 4px 10px -4px rgb(22 37 64 / 6%), 0 14px 34px -14px rgb(22 37 64 / 19%);
+  --elevation-overlay: 0 8px 18px -8px rgb(17 24 48 / 12%), 0 24px 64px -18px rgb(17 24 48 / 24%);
+  --ease-out: cubic-bezier(0.2, 0.75, 0.25, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --duration-fast: 150ms;
+  --duration-enter: 210ms;
+  --control-compact: 2.25rem;
+  --icon-sm: 1rem;
+  --icon-md: 1.25rem;
+  --icon-lg: 1.5rem;
 }
 
 .dark {
   color-scheme: dark;
+  --background: #0e1421;
+  --background-deep: #0a0f1b;
+  --foreground: #eef2fc;
+  --card: #192234;
+  --surface-raised: #1d273b;
+  --surface-inset: #121b2b;
+  --popover: #1e293d;
+  --secondary: #263248;
+  --secondary-foreground: #e2e8f4;
+  --muted: #2a374f;
+  --muted-foreground: #adbbd1;
+  --border: #2b384f;
+  --border-strong: #43536e;
+  --input: #475876;
+  --overlay: rgb(3 7 17 / 68%);
 
-  --background: #10111b;
-  --background-deep: #0b0c14;
-  --foreground: #eef0fb;
-  --card: #191b29;
-  --surface-raised: #1c1e2e;
-  --surface-inset: #14161f;
-  --popover: #1b1d2c;
-  --popover-foreground: #eef0fb;
+  --brand-violet: #b5a0ff;
+  --brand-blue: #83b9ff;
+  --primary: #b7adff;
+  --primary-foreground: #13162c;
+  --gradient-start: #5943bf;
+  --gradient-end: #324da8;
+  --accent: color-mix(in srgb, var(--primary) 14%, var(--card));
 
-  --primary: #8a6dff;
-  --primary-foreground: #0d0e18;
-  --secondary: #232637;
-  --secondary-foreground: #e9ecf9;
-  --muted: #232637;
-  --muted-foreground: #a7adc6;
-  --accent: #2a2547;
-  --accent-foreground: #d9d1ff;
-  --ring: #a99aff;
+  --destructive: #ff91a1;
+  --destructive-foreground: #380c18;
+  --success: #6bd99e;
+  --success-foreground: #09271b;
+  --warning: #ffc573;
+  --info: #8dbfff;
+  --achievement: #f7ca69;
 
-  --destructive: #ff6b81;
-  --destructive-foreground: #1a0710;
-  --success: #3ddc97;
-  --success-foreground: #05271a;
-  --warning: #f6b45a;
-  --info: #6fa8ff;
-  --achievement: #f3c74f;
-  --progress: #9d86ff;
-
-  --border: #2a2d40;
-  --border-strong: #3a3e57;
-  --input: #2c3044;
-
-  --shadow-key: #090a11;
-  --shadow-light: rgba(255, 255, 255, 0.045);
-  --neu-raised: 8px 8px 20px var(--shadow-key), -8px -8px 20px var(--shadow-light);
-  --neu-raised-sm: 4px 4px 10px var(--shadow-key), -4px -4px 10px var(--shadow-light);
-  --neu-raised-lg: 16px 16px 36px var(--shadow-key), -12px -12px 30px var(--shadow-light);
-  --neu-inset: inset 3px 3px 8px var(--shadow-key), inset -2px -2px 6px var(--shadow-light);
-  --neu-inset-sm: inset 2px 2px 4px var(--shadow-key), inset -1px -1px 3px var(--shadow-light);
+  --elevation-1: 0 2px 4px rgb(2 6 15 / 12%);
+  --elevation-2: 0 2px 5px rgb(2 6 15 / 13%), 0 8px 18px -12px rgb(2 6 15 / 38%);
+  --elevation-3: 0 4px 12px -4px rgb(2 6 15 / 24%), 0 16px 34px -16px rgb(2 6 15 / 54%);
+  --elevation-overlay: 0 16px 54px -12px rgb(0 3 12 / 64%);
 
   /* Mapping of the legacy slate scale: keeps older screens legible in dark */
   --color-slate-50: #1d2030;
@@ -194,6 +195,57 @@
   --color-indigo-600: #b1b8ff;
 }
 
+/* Keep the selector anchored to the shell so the entire document, including
+   overlays mounted directly in body, gets one palette without a JS provider. */
+:root:has(> body > [data-panel="ADMIN"]) {
+  --primary: #6140c6;
+  --gradient-start: #713ed1;
+  --gradient-end: #4239b8;
+}
+
+:root:has(> body > [data-panel="TEACHER"]) {
+  --primary: #1c59c3;
+  --gradient-start: #2257cc;
+  --gradient-end: #066e91;
+}
+
+:root:has(> body > [data-panel="STUDENT"]) {
+  --primary: #007560;
+  --gradient-start: #047755;
+  --gradient-end: #05646c;
+}
+
+:root.dark:has(> body > [data-panel="ADMIN"]) {
+  --primary: #c1a8ff;
+  --gradient-start: #6539b6;
+  --gradient-end: #413aa4;
+}
+
+:root.dark:has(> body > [data-panel="TEACHER"]) {
+  --primary: #90bfff;
+  --gradient-start: #214eae;
+  --gradient-end: #065f84;
+}
+
+:root.dark:has(> body > [data-panel="STUDENT"]) {
+  --primary: #65dec3;
+  --gradient-start: #096846;
+  --gradient-end: #095862;
+}
+
+@media (pointer: coarse) {
+  :root { --control-compact: 2.5rem; }
+
+  /* Expand the hit area without changing the checkbox or switch dimensions. */
+  button.peer:is([role="checkbox"], [role="switch"]) { position: relative; }
+  button.peer:is([role="checkbox"], [role="switch"])::before {
+    content: "";
+    position: absolute;
+    inset: -6px;
+  }
+  .notice-row a { display: inline-flex; min-height: 2.25rem; align-items: center; }
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-background-deep: var(--background-deep);
@@ -227,18 +279,45 @@
   --color-brand-blue: var(--brand-blue);
   --color-brand-lavender: var(--brand-lavender);
 
+  --color-progress: var(--progress);
+  --color-overlay: var(--overlay);
+
+  --spacing: 0.25rem;
+  --spacing-control: 2.75rem;
+  --spacing-control-sm: var(--control-compact);
+  --spacing-control-lg: 3rem;
+  --spacing-panel: clamp(1rem, 1.5vw, 1.375rem);
   --radius-sm: calc(var(--radius) - 8px);
-  --radius-md: calc(var(--radius) - 4px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 8px);
-  --radius-2xl: calc(var(--radius) + 16px);
+  --radius-md: calc(var(--radius) - 6px);
+  --radius-lg: calc(var(--radius) - 4px);
+  --radius-xl: var(--radius);
+  --radius-2xl: calc(var(--radius) + 4px);
+  --radius-3xl: calc(var(--radius) + 10px);
+  --shadow-soft: var(--elevation-1);
+  --shadow-card: var(--elevation-2);
+  --shadow-soft-lg: var(--elevation-3);
+  --shadow-overlay: var(--elevation-overlay);
+
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1.65;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.7;
+  --text-base: 1rem;
+  --text-base--line-height: 1.75;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.6;
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 1.55;
+  --text-2xl: 1.5rem;
+  --text-2xl--line-height: 1.45;
+  --text-3xl: 1.875rem;
+  --text-3xl--line-height: 1.4;
 
   --font-sans: var(--font-vazirmatn), "Vazirmatn", ui-sans-serif, system-ui,
     -apple-system, "Segoe UI", Tahoma, sans-serif;
 
-  --animate-rise: rise-in 520ms var(--ease-out) both;
-  --animate-pop: pop-in 420ms var(--ease-out) both;
-  --animate-sheen: sheen 2.4s linear infinite;
+  --animate-pulse: pulse 1.6s ease-in-out infinite;
+  --animate-spin: spin 850ms linear infinite;
 }
 
 @layer base {
@@ -254,155 +333,268 @@
   body {
     @apply bg-background text-foreground font-sans antialiased;
     text-rendering: optimizeLegibility;
-    background-image:
-      radial-gradient(circle at 12% -8%, color-mix(in oklab, var(--brand-violet) 14%, transparent), transparent 45%),
-      radial-gradient(circle at 92% 4%, color-mix(in oklab, var(--brand-blue) 12%, transparent), transparent 42%);
-    background-attachment: fixed;
-  }
-
-  .dark body {
-    background-image:
-      radial-gradient(circle at 10% -10%, color-mix(in oklab, var(--brand-violet) 24%, transparent), transparent 45%),
-      radial-gradient(circle at 95% 0%, color-mix(in oklab, var(--brand-blue) 18%, transparent), transparent 45%);
+    background-image: linear-gradient(175deg, color-mix(in srgb, var(--primary) 5%, transparent), transparent 22rem);
+    background-repeat: no-repeat;
   }
 
   ::selection {
-    background: color-mix(in oklab, var(--brand-violet) 30%, transparent);
+    background: color-mix(in srgb, var(--primary) 23%, var(--card));
     color: var(--foreground);
   }
 
-  h1,
-  h2,
-  h3 {
+  :where(h1, h2, h3) {
     text-wrap: balance;
+    overflow-wrap: anywhere;
   }
 
   p {
     text-wrap: pretty;
   }
 
-  input,
-  textarea,
-  select,
-  button {
+  input, textarea, select, button {
     font-family: inherit;
+    accent-color: var(--primary);
   }
 
   :focus-visible {
     outline: 2px solid var(--ring);
-    outline-offset: 2px;
+    outline-offset: 3px;
+  }
+
+  :where([role="alert"], [role="status"]) {
+    overflow-wrap: anywhere;
+  }
+
+  /* Visible horizontal overflow cues on tables and long lists. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-strong) transparent;
+  }
+}
+
+@layer components {
+  .ui-button {
+    @apply inline-flex min-w-0 max-w-full cursor-pointer items-center justify-center gap-2
+      rounded-lg font-semibold text-center transition duration-150 ease-out
+      focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring
+      disabled:pointer-events-none disabled:opacity-55;
+    overflow-wrap: anywhere;
+    transition-property: background-color, border-color, color, box-shadow, filter, scale;
+  }
+
+  .ui-button svg {
+    @apply pointer-events-none shrink-0;
+    width: var(--icon-sm);
+    height: var(--icon-sm);
+  }
+
+  .ui-button:active {
+    scale: 0.98;
+  }
+
+  .ui-action {
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 15%),
+      0 4px 10px -5px color-mix(in srgb, var(--primary) 44%, transparent);
+  }
+
+  .ui-field {
+    @apply block w-full min-w-0 rounded-lg border border-input bg-card px-3 py-2
+      text-sm text-foreground shadow-soft transition duration-150
+      placeholder:text-muted-foreground disabled:cursor-not-allowed
+      disabled:bg-surface-inset disabled:opacity-65;
+    transition-property: background-color, border-color, box-shadow;
+  }
+
+  .ui-field:enabled:hover:not(:focus, [aria-invalid="true"]) {
+    border-color: color-mix(in srgb, var(--primary) 46%, var(--input));
+  }
+
+  .ui-field:focus {
+    border-color: var(--ring);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 15%, transparent);
+    outline: 2px solid transparent;
+  }
+
+  .ui-field[aria-invalid="true"] {
+    border-color: var(--destructive);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--destructive) 12%, transparent);
+  }
+
+  .ui-feedback {
+    @apply rounded-lg border px-3 py-2 text-sm leading-relaxed font-medium;
+    border-color: color-mix(in srgb, currentColor 20%, transparent);
+    background-color: color-mix(in srgb, currentColor 7%, transparent);
+  }
+
+  .ui-overlay {
+    @apply fixed inset-0 z-50 bg-overlay backdrop-blur-xs;
+  }
+
+  .ui-modal {
+    @apply fixed top-1/2 left-1/2 z-50 min-w-0 -translate-x-1/2 -translate-y-1/2
+      rounded-2xl border border-border bg-card text-foreground shadow-overlay;
+    width: calc(100dvw - 1.5rem);
+    max-height: calc(100dvh - 2rem);
+    overflow-wrap: anywhere;
+  }
+
+  .ui-overlay, .ui-modal, .ui-menu {
+    @apply data-[state=open]:animate-in data-[state=closed]:animate-out
+      data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0;
+    animation-duration: var(--duration-fast);
+    animation-timing-function: var(--ease-out);
+  }
+
+  .ui-modal, .ui-menu {
+    @apply data-[state=open]:zoom-in-95 data-[state=closed]:zoom-out-95;
+  }
+
+  .ui-menu {
+    @apply z-50 min-w-44 overflow-y-auto overscroll-contain rounded-xl border border-border
+      bg-popover p-1.5 text-popover-foreground shadow-overlay;
+    max-width: calc(100dvw - 1.5rem);
+    /* The menu portal supplies its own direction. Keep the visual order Persian. */
+    direction: rtl;
+    text-align: start;
+    max-height: var(--radix-dropdown-menu-content-available-height);
+    transform-origin: var(--radix-dropdown-menu-content-transform-origin);
+  }
+
+  /* Score presets and accepted extensions need the same touch target. */
+  .ui-choice {
+    @apply min-h-control-sm min-w-9 cursor-pointer rounded-full border px-3 py-1 text-xs
+      font-semibold transition-colors hover:border-primary/40;
+  }
+
+  .ui-badge {
+    @apply inline-flex max-w-full select-none items-center gap-1.5 rounded-full
+      border px-2.5 py-0.5 text-xs font-semibold transition-colors;
+    overflow-wrap: anywhere;
+    background-color: color-mix(in srgb, currentColor 8%, var(--card));
+    border-color: color-mix(in srgb, currentColor 16%, var(--card));
+  }
+
+  /* Let the table scroll before status words collapse into stacked letters. */
+  td .ui-badge {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .ui-badge svg {
+    @apply size-3.5 shrink-0;
+  }
+
+  /* Tones describe the metric, independently of status and role. */
+  .stat-card {
+    --tone: var(--primary);
+    @apply grid min-w-0 items-center gap-3 rounded-2xl border border-border bg-card p-panel shadow-card;
+    container-type: inline-size;
+    grid-template-columns: auto minmax(0, 1fr);
+    background-image: linear-gradient(235deg, color-mix(in srgb, var(--tone) 6%, transparent), transparent 68%);
+  }
+
+  .stat-card[data-tone="violet"] { --tone: var(--brand-violet); }
+  .stat-card[data-tone="blue"]    { --tone: var(--info); }
+  .stat-card[data-tone="emerald"] { --tone: var(--success); }
+  .stat-card[data-tone="amber"]   { --tone: var(--warning); }
+  .stat-card[data-tone="rose"]    { --tone: var(--destructive); }
+  .stat-card[data-tone="cyan"]    { --tone: #067790; }
+  .dark .stat-card[data-tone="cyan"] { --tone: #75d6ed; }
+
+  .stat-icon {
+    @apply inline-flex size-12 items-center justify-center rounded-xl;
+    color: var(--tone);
+    background: linear-gradient(145deg, color-mix(in srgb, currentColor 17%, var(--card)),
+      color-mix(in srgb, currentColor 8%, var(--card)));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 8%, transparent);
+  }
+
+  .stat-icon svg {
+    width: var(--icon-lg);
+    height: var(--icon-lg);
+  }
+
+  .stat-value {
+    @apply text-foreground font-extrabold tabular-nums;
+    font-size: clamp(1.5rem, 11cqi, 2rem);
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+
+  .stat-label {
+    @apply mt-1 text-sm font-medium text-muted-foreground;
+    overflow-wrap: anywhere;
+  }
+
+  @container (width < 10.5rem) {
+    .stat-icon, .stat-body { grid-column: 1 / -1; }
+    .stat-icon { @apply size-9 rounded-lg; }
+    .stat-icon svg { width: var(--icon-md); height: var(--icon-md); }
+    .stat-label { @apply text-xs; }
   }
 }
 
 @layer utilities {
-  /* ---------- برند ---------- */
   .bg-brand-gradient {
-    background-image: linear-gradient(135deg, var(--brand-violet), var(--brand-blue));
+    /* Legacy on-gradient labels must stay light in both colour schemes. */
+    --color-violet-100: #fff;
+    --color-violet-200: #f1f3ff;
+    background-image: var(--gradient-brand);
   }
-
-  .bg-brand-gradient-soft {
-    background-image: linear-gradient(
-      135deg,
-      color-mix(in oklab, var(--brand-violet) 16%, transparent),
-      color-mix(in oklab, var(--brand-blue) 14%, transparent)
-    );
-  }
-
+  .bg-brand-gradient-soft { background-image: var(--gradient-soft); }
   .text-brand-gradient {
-    background-image: linear-gradient(120deg, var(--brand-violet), var(--brand-blue));
-    -webkit-background-clip: text;
+    background-image: linear-gradient(120deg, var(--primary), color-mix(in srgb, var(--primary) 80%, var(--foreground)));
     background-clip: text;
     color: transparent;
   }
 
   .bg-dots {
-    background-image: radial-gradient(rgba(255, 255, 255, 0.24) 1px, transparent 1.5px);
-    background-size: 18px 18px;
+    background-image: radial-gradient(rgb(255 255 255 / 16%) 1px, transparent 1.25px);
+    background-size: 20px 20px;
   }
 
-  /* ---------- سطوح نئومورفیک ---------- */
-  .neu-raised {
-    background-color: var(--surface-raised);
-    box-shadow: var(--neu-raised);
-    border: 1px solid color-mix(in oklab, var(--border) 65%, transparent);
+  /* Compatibility for existing pages during the staged migration. */
+  .neu-raised, .neu-raised-lg {
+    background-color: var(--card);
+    border: 1px solid var(--border);
+    box-shadow: var(--elevation-2);
   }
 
-  .neu-raised-lg {
-    background-color: var(--surface-raised);
-    box-shadow: var(--neu-raised-lg);
-    border: 1px solid color-mix(in oklab, var(--border) 65%, transparent);
-  }
+  .neu-raised-lg { box-shadow: var(--elevation-3); }
 
-  /* سطح داخلی (فرو‌رفته) برای فیلدها، تب فعال و سنجه‌ها */
   .neu-inset {
     background-color: var(--surface-inset);
-    box-shadow: var(--neu-inset);
-    border: 1px solid color-mix(in oklab, var(--border) 55%, transparent);
+    border: 1px solid var(--border);
   }
 
-  .neu-inset-sm {
-    box-shadow: var(--neu-inset-sm);
-  }
+  .neu-inset-sm { box-shadow: inset 0 0 0 1px var(--input); }
 
-  /* شیشه‌ای ملایم برای هدرها */
-  .glass-bar {
-    background: color-mix(in oklab, var(--card) 78%, transparent);
-    backdrop-filter: blur(14px) saturate(130%);
-  }
-
-  /* ---------- کارت تعاملی ---------- */
   .card-lift {
-    transition:
-      transform 200ms var(--ease-out),
-      box-shadow 240ms var(--ease-out),
-      border-color 200ms ease;
+    transition: transform var(--duration-fast) var(--ease-out),
+      box-shadow var(--duration-enter) var(--ease-out), border-color var(--duration-fast) ease;
   }
 
   @media (hover: hover) and (pointer: fine) {
     .card-lift:hover {
-      transform: translateY(-3px);
-      box-shadow: var(--neu-raised-lg);
+      transform: translateY(-2px);
+      border-color: color-mix(in srgb, var(--primary) 25%, var(--border));
+      box-shadow: var(--elevation-3);
     }
   }
 
-  /* ---------- ورود کارت‌ها با تأخیر پله‌ای ---------- */
-  .rise {
-    animation: rise-in 520ms var(--ease-out) both;
-    animation-delay: calc(var(--i, 0) * 55ms);
+  .rise, .pop {
+    animation: rise-in var(--duration-enter) var(--ease-out) backwards;
+    animation-delay: min(120ms, calc(var(--i, 0) * 25ms));
   }
 
-  .pop {
-    animation: pop-in 420ms var(--ease-out) both;
-    animation-delay: calc(var(--i, 0) * 45ms);
-  }
+  .pop { animation-name: pop-in; }
 
-  /* کاشی آیکون رنگی */
   .icon-tile {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    border-radius: 0.95rem;
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.55),
-      0 6px 16px -8px rgba(16, 17, 27, 0.35);
-  }
-
-  .dark .icon-tile {
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.12),
-      0 8px 18px -10px rgba(0, 0, 0, 0.9);
-  }
-
-  .shadow-soft {
-    box-shadow: var(--neu-raised-sm);
-  }
-
-  .shadow-soft-lg {
-    box-shadow: var(--neu-raised);
-  }
-
-  .tabular-nums {
-    font-variant-numeric: tabular-nums;
+    border-radius: var(--radius);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 15%);
   }
 
   .chart-grid line {
@@ -421,7 +613,7 @@
 @keyframes rise-in {
   from {
     opacity: 0;
-    transform: translateY(12px);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
@@ -432,20 +624,11 @@
 @keyframes pop-in {
   from {
     opacity: 0;
-    transform: scale(0.96);
+    transform: scale(0.98);
   }
   to {
     opacity: 1;
     transform: scale(1);
-  }
-}
-
-@keyframes sheen {
-  from {
-    background-position: 200% 0;
-  }
-  to {
-    background-position: -200% 0;
   }
 }
 
@@ -460,7 +643,7 @@
 
 .chart-line {
   stroke-dasharray: var(--dash, 1200);
-  animation: draw-line 900ms var(--ease-out) both;
+  animation: draw-line 540ms var(--ease-out) both;
 }
 
 /* کشوی موبایل و منوی بازشو */
@@ -469,11 +652,11 @@
 }
 
 .drawer-panel {
-  animation: drawer-in 260ms var(--ease-drawer) both;
+  animation: drawer-in var(--duration-enter) var(--ease-drawer) both;
 }
 
 .dash-down {
-  animation: dash-down 220ms var(--ease-out) both;
+  animation: dash-down var(--duration-fast) var(--ease-out) both;
   transform-origin: top center;
 }
 
@@ -489,7 +672,7 @@
 @keyframes drawer-in {
   from {
     opacity: 0.4;
-    transform: translateX(-18px);
+    transform: translateX(18px);
   }
   to {
     opacity: 1;
@@ -508,40 +691,7 @@
   }
 }
 
-@keyframes toast-in {
-  from {
-    opacity: 0;
-    transform: translateY(-10px) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-/* اسکرول‌بار ملایم */
-::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
-}
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-::-webkit-scrollbar-thumb {
-  background: color-mix(in oklab, var(--border-strong) 80%, transparent);
-  border-radius: 999px;
-  border: 2px solid transparent;
-  background-clip: padding-box;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: color-mix(in oklab, var(--brand-violet) 55%, var(--border-strong));
-  background-clip: padding-box;
-}
-
-/* ------------------------------------------------------------------
-   آپدیت ۰۵ — مدال‌های سه‌بعدی و Hero هنرجو
-   انیمیشن‌ها سبک و کم‌هزینه‌اند (فقط transform/opacity)
-   ------------------------------------------------------------------ */
+/* Achievement effects and illustration motion */
 
 .badge-3d {
   box-shadow:
@@ -560,7 +710,7 @@
 }
 
 .badge-glow {
-  animation: badge-glow-pulse 5s ease-in-out infinite;
+  animation: badge-glow-pulse 4s ease-in-out 2;
 }
 
 @keyframes badge-glow-pulse {
@@ -576,25 +726,25 @@
 }
 
 .badge-new {
-  animation: badge-new-pop 2.2s var(--ease-out) infinite;
+  animation: badge-new-pop 2.2s var(--ease-out) 2;
 }
 
 @keyframes badge-new-pop {
   0%,
   100% {
-    box-shadow: 0 0 0 0 rgba(118, 87, 246, 0.5);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--primary) 32%, transparent);
   }
   70% {
-    box-shadow: 0 0 0 7px rgba(118, 87, 246, 0);
+    box-shadow: 0 0 0 7px transparent;
   }
 }
 
 .float-slow {
-  animation: float-y 7s ease-in-out infinite;
+  animation: float-y 7s ease-in-out 1;
 }
 
 .float-slower {
-  animation: float-y 10s ease-in-out infinite;
+  animation: float-y 10s ease-in-out 1;
   animation-delay: -3s;
 }
 
@@ -608,9 +758,11 @@
   }
 }
 
-/* اسکرول نرم داخل مودال در iOS */
-.dialog-scroll {
-  -webkit-overflow-scrolling: touch;
+/* Keep long forms scrollable between the dialog's sticky header and actions. */
+.dialog-scroll > * { flex-shrink: 0; }
+
+@media (max-height: 28rem) {
+  .dialog-scroll .sticky { position: static; }
 }
 
 /* ------------------------------------------------------------------
@@ -631,24 +783,18 @@
     animation: none !important;
   }
 
+  .ui-button:active,
   .card-lift:hover {
+    scale: 1;
     transform: none;
   }
 
   *,
   *::before,
   *::after {
+    animation-delay: 0s !important;
     animation-duration: 0.001ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
   }
-}
-
-* {
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-}
-
-*::-webkit-scrollbar {
-  display: none;
 }

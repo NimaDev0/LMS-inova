@@ -218,7 +218,7 @@ export function TicketCreateForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+    <form onSubmit={handleSubmit} className="student-submit" noValidate>
       {/* انتخاب نوع گیرنده */}
       <div className="space-y-2">
         <Label>گیرنده پیام</Label>
@@ -231,7 +231,7 @@ export function TicketCreateForm({
               setError(null);
             }}
             className={cn(
-              "flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-3 py-2.5 text-xs font-bold transition-colors",
+              "student-recipient",
               recipientType === "TEACHER"
                 ? "border-transparent bg-brand-gradient text-white shadow-sm"
                 : "border-border bg-card text-foreground/80 hover:bg-secondary/60"
@@ -248,7 +248,7 @@ export function TicketCreateForm({
               setError(null);
             }}
             className={cn(
-              "flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-3 py-2.5 text-xs font-bold transition-colors",
+              "student-recipient",
               recipientType === "MANAGEMENT"
                 ? "border-transparent bg-brand-gradient text-white shadow-sm"
                 : "border-border bg-card text-foreground/80 hover:bg-secondary/60"
@@ -264,12 +264,12 @@ export function TicketCreateForm({
             مدرس نیست. پاسخ مدیریت در همین صفحه قابل مشاهده است.
           </p>
         ) : (
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-muted-foreground">
             برای هر دوره فقط مدرس‌های گروه تخصیص‌یافته به خودتان نمایش داده می‌شوند.
           </p>
         )}
         {managementUnavailable ? (
-          <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs font-semibold leading-relaxed text-amber-700">
+          <p className="ui-feedback text-warning">
             در حال حاضر حساب مدیریت فعالی برای دریافت پیام وجود ندارد.
           </p>
         ) : null}
@@ -299,11 +299,11 @@ export function TicketCreateForm({
               ))}
             </NativeSelect>
             {coursesError ? (
-              <p className="rounded-lg bg-destructive/10 px-3 py-2 text-xs font-semibold leading-relaxed text-destructive">
+              <p className="ui-feedback text-destructive">
                 {coursesError}
               </p>
             ) : courses.length === 0 && !coursesLoading ? (
-              <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs font-semibold leading-relaxed text-amber-700">
+              <p className="ui-feedback text-warning">
                 هنوز دوره فعالی به شما تخصیص نیافته است؛ اما می‌توانید با انتخاب «
                 {management.label}» پیام ارسال کنید.
               </p>
@@ -339,24 +339,24 @@ export function TicketCreateForm({
             </NativeSelect>
 
             {!courseId ? (
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-muted-foreground">
                 برای مشاهده فهرست مدرس‌ها، ابتدا دوره را انتخاب کنید.
               </p>
             ) : teachersLoading ? (
-              <p className="text-xs text-slate-400" role="status">
+              <p className="text-xs text-muted-foreground" role="status">
                 در حال بارگذاری فهرست مدرس‌های گروه شما…
               </p>
             ) : teachersError ? (
-              <p className="rounded-lg bg-destructive/10 px-3 py-2 text-xs font-semibold leading-relaxed text-destructive">
+              <p className="ui-feedback text-destructive">
                 {teachersError}
               </p>
             ) : noTeacher ? (
-              <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs font-semibold leading-relaxed text-amber-700">
+              <p className="ui-feedback text-warning">
                 برای گروه شما در این دوره مدرسی تخصیص نیافته است؛ لطفاً پیام خود را از گزینه «
                 {management.label}» ارسال کنید.
               </p>
             ) : (
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-muted-foreground">
                 فقط مدرس‌های گروه شما در دوره انتخاب‌شده نمایش داده می‌شوند.
               </p>
             )}
@@ -393,13 +393,13 @@ export function TicketCreateForm({
           {files.map((f, i) => (
             <li
               key={`${f.name}-${f.size}`}
-              className="flex items-center gap-1.5 rounded-full border border-violet-200 bg-violet-50/70 px-3 py-1 text-xs font-semibold text-violet-700"
+              className="student-file"
             >
               <span dir="ltr" className="max-w-40 truncate">{f.name}</span>
               <button
                 type="button"
                 onClick={() => setFiles(files.filter((_, idx) => idx !== i))}
-                className="cursor-pointer rounded-full p-0.5 text-violet-400 transition-colors hover:bg-violet-100 hover:text-violet-700"
+                className="student-file-remove"
                 aria-label={`حذف ${f.name}`}
               >
                 <X className="size-3.5" />
@@ -439,7 +439,7 @@ export function TicketCreateForm({
           <Paperclip />
           پیوست ({files.length}/{maxFiles})
         </Button>
-        <span className="text-xs text-slate-400">
+        <span className="text-xs text-muted-foreground">
           هر فایل تا {maxMb} مگابایت — JPG، PNG، PDF، DOCX، PPTX، ZIP
         </span>
       </div>

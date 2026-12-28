@@ -31,11 +31,11 @@ export function LoadMoreButton({
         {loading ? <Loader2 className="animate-spin" /> : <PlusCircle />}
         {label}
       </Button>
-      <p className="text-[11px] font-semibold text-muted-foreground">
+      <p className="text-xs font-medium text-muted-foreground tabular-nums">
         نمایش {faNumber(loaded)} از {faNumber(total)} مورد
       </p>
       {error ? (
-        <p className="text-[11px] font-semibold text-red-600" role="alert">
+        <p className="ui-feedback text-destructive" role="alert">
           {error}
         </p>
       ) : null}

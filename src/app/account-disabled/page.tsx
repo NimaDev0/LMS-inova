@@ -68,24 +68,20 @@ export default async function AccountDisabledPage() {
   const firstName = student.fullName.trim().split(/\s+/)[0] || "";
 
   return (
-    <main className="relative flex min-h-dvh items-center justify-center bg-background p-4 pb-10 sm:p-8">
-      <div
-        className="pointer-events-none absolute inset-x-0 -top-24 mx-auto h-64 max-w-3xl rounded-full bg-brand-gradient-soft blur-3xl"
-        aria-hidden="true"
-      />
-      <div className="absolute end-4 top-4 z-20 sm:end-6 sm:top-6">
+    <main className="access-page">
+      <div className="access-theme">
         <ThemeToggle />
       </div>
 
-      <section className="pop neu-raised-lg relative w-full max-w-xl overflow-hidden rounded-3xl bg-card">
-        <div className="bg-brand-gradient px-5 pb-10 pt-6 text-white sm:px-8 sm:pt-8">
-          <div className="flex items-center justify-between gap-3">
-            <InovaLogo light markClassName="size-10 rounded-xl" />
-            <span className="rounded-full bg-white/15 px-3 py-1 text-[11px] font-bold">
+      <section className="rise w-full max-w-xl overflow-hidden rounded-3xl border bg-card shadow-soft-lg [overflow-wrap:anywhere]">
+        <div className="access-banner">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <InovaLogo light markClassName="size-10" />
+            <span className="rounded-full border border-white/25 bg-white/10 px-3 py-1.5 text-xs font-bold">
               وضعیت حساب: غیرفعال
             </span>
           </div>
-          <div className="mt-6 flex items-start gap-3">
+          <div className="mt-6 flex flex-col items-start gap-3 sm:flex-row">
             <span className="icon-tile size-11 shrink-0 rounded-2xl bg-white/15 text-white">
               <LockKeyhole className="size-5" aria-hidden="true" />
             </span>
@@ -93,7 +89,7 @@ export default async function AccountDisabledPage() {
               <h1 className="text-xl font-extrabold leading-snug sm:text-2xl">
                 حساب کاربری شما غیرفعال شده است
               </h1>
-              <p className="mt-1.5 text-[13px] leading-6 text-violet-100/90">
+              <p className="mt-2 text-sm leading-7 text-white/90">
                 {firstName ? `${firstName} عزیز، ` : ""}
                 دسترسی به دوره‌ها، جلسات و پشتیبانی تا فعال‌سازی مجدد حساب امکان‌پذیر نیست.
               </p>
@@ -101,9 +97,9 @@ export default async function AccountDisabledPage() {
           </div>
         </div>
 
-        <div className="-mt-6 space-y-5 rounded-t-3xl bg-card px-5 pb-6 pt-6 sm:px-8">
-          <div className="neu-inset rounded-2xl px-4 py-4">
-            <p className="flex items-center gap-2 text-xs font-bold text-muted-foreground">
+        <div className="space-y-5 p-4 sm:p-7">
+          <div className="rounded-xl border border-warning/20 bg-warning/5 p-4">
+            <p className="flex items-center gap-2 text-sm font-bold text-warning">
               <MailQuestion className="size-4" aria-hidden="true" />
               علت غیرفعال‌سازی
             </p>
@@ -113,9 +109,9 @@ export default async function AccountDisabledPage() {
           </div>
 
           {amount !== null ? (
-            <div className="flex items-center justify-between gap-3 rounded-2xl border border-achievement/30 bg-achievement/10 px-4 py-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-surface-inset px-4 py-3">
               <span className="flex items-center gap-2 text-xs font-bold text-foreground/80">
-                <Wallet className="size-4 text-achievement" aria-hidden="true" />
+                <Wallet className="size-4 text-primary" aria-hidden="true" />
                 مانده شهریه
               </span>
               <span className="text-base font-extrabold tabular-nums text-foreground">
@@ -149,19 +145,19 @@ export default async function AccountDisabledPage() {
             </form>
           </div>
 
-          <p className="text-[11px] leading-6 text-muted-foreground">
+          <p className="text-xs leading-6 text-muted-foreground">
             پس از فعال‌سازی مجدد حساب توسط مدیریت مرکز، می‌توانید دوباره وارد سامانه شوید و از
             بخش «پیام و پشتیبانی» پیام بفرستید.
             {payUrl ? " کلیک روی دکمه پرداخت به معنی تأیید پرداخت نیست و حساب را به‌صورت خودکار فعال نمی‌کند." : ""}
           </p>
 
-          <div className="flex items-center justify-between gap-3 border-t border-border/60 pt-4">
-                        <p className="text-[11px] font-medium text-muted-foreground">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
+            <p className="text-xs font-medium text-muted-foreground">
               حساب: <span dir="ltr" className="font-mono">{student.username || viewer.username}</span>
             </p>
             <Link
               href="/login"
-              className="inline-flex items-center gap-1 text-[11px] font-bold text-primary hover:underline"
+              className="inline-flex min-h-9 items-center gap-1 text-xs font-bold text-primary hover:underline"
             >
               صفحه ورود
               <ArrowLeft className="size-3.5" />

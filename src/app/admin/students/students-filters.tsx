@@ -91,14 +91,14 @@ export function StudentsFilters({
 
   return (
     <section
-      className="rounded-2xl border border-border bg-card p-3.5 shadow-soft sm:p-4"
+      className="admin-filter"
       aria-label="فیلتر هنرجویان"
     >
       <form
         onSubmit={submit}
-        className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)_auto] lg:items-end"
+        className="admin-student-filter"
       >
-        <div className="space-y-1.5 sm:col-span-2 lg:col-span-1">
+        <div className="space-y-1.5 sm:col-span-2 xl:col-span-1">
           <Label htmlFor="student-search">جست‌وجو</Label>
           <div className="relative">
             <Search
@@ -156,8 +156,8 @@ export function StudentsFilters({
           ) : null}
         </div>
 
-        <div className="flex items-center gap-2 sm:col-span-2 lg:col-span-1">
-          <Button type="submit" variant="outline" loading={pending} className="flex-1 lg:flex-none">
+        <div className="flex items-center gap-2 sm:col-span-2 xl:col-span-1">
+          <Button type="submit" variant="outline" loading={pending} className="flex-1 xl:flex-none">
             اعمال فیلتر
           </Button>
           {activeCount > 0 ? (

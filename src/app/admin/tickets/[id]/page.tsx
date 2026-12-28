@@ -67,16 +67,16 @@ export default async function AdminTicketDetailPage({
   }));
 
   return (
-    <div className="mx-auto max-w-3xl space-y-5">
-      <nav className="flex items-center gap-1.5 text-sm font-medium text-slate-400">
-        <Link href="/admin/tickets" className="transition-colors hover:text-violet-600">
-          پیام‌های پشتیبانی
-        </Link>
-        <ChevronLeft className="size-4" />
-        <span className="truncate text-slate-700">{ticket.subject}</span>
+    <div className="admin-page admin-support mx-auto max-w-3xl">
+      <nav className="panel-crumbs" aria-label="مسیر صفحه">
+        <Link href="/admin/tickets">پیام‌های پشتیبانی</Link>
+        <span aria-current="page">
+          <ChevronLeft aria-hidden="true" />
+          {ticket.subject}
+        </span>
       </nav>
 
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="admin-heading admin-heading-row">
         <div className="space-y-1">
           <h1 className="text-xl font-extrabold text-slate-900">{ticket.subject}</h1>
           <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400">

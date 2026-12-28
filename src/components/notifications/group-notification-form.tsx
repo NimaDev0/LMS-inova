@@ -124,16 +124,16 @@ export function GroupNotificationForm({
     <Card className="p-4">
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="flex items-center gap-2 text-sm font-bold text-slate-800">
-            <Send className="size-4 text-violet-500" />
+          <h2 className="flex items-center gap-2 text-sm font-bold text-foreground">
+            <Send className="size-4 text-primary" />
             ارسال اعلان به گروه
           </h2>
-          <span className="text-[11px] text-muted-foreground">{scopeLabel}</span>
+          <span className="text-xs text-muted-foreground">{scopeLabel}</span>
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="grid gap-1.5">
-            <span className="text-[11px] font-semibold text-slate-500">دوره</span>
+          <label className="grid min-w-0 gap-1.5">
+            <span className="text-sm font-semibold text-foreground">دوره</span>
             <NativeSelect
               name="courseId"
               value={courseId}
@@ -152,8 +152,8 @@ export function GroupNotificationForm({
             </NativeSelect>
           </label>
 
-          <div className="grid gap-1.5">
-            <span className="text-[11px] font-semibold text-slate-500">عنوان اعلان</span>
+          <div className="grid min-w-0 gap-1.5">
+            <span className="text-sm font-semibold text-foreground">عنوان اعلان</span>
             <Input
               name="title"
               value={title}
@@ -165,8 +165,8 @@ export function GroupNotificationForm({
           </div>
         </div>
 
-        <div className="grid gap-1.5">
-          <span className="text-[11px] font-semibold text-slate-500">متن اعلان</span>
+        <div className="grid min-w-0 gap-1.5">
+          <span className="text-sm font-semibold text-foreground">متن اعلان</span>
           <textarea
             name="body"
             value={body}
@@ -175,17 +175,17 @@ export function GroupNotificationForm({
             rows={3}
             placeholder="متن اعلان برای هنرجویان گروه‌های انتخاب‌شده…"
             aria-label="متن اعلان"
-            className="w-full rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+            className="ui-field min-h-28 resize-y"
           />
-          <span className="text-[10px] text-muted-foreground">
+          <span className="text-xs text-muted-foreground">
             حداکثر {faNumber(GROUP_NOTIFICATION_BODY_MAX)} کاراکتر
           </span>
         </div>
 
         <div className="space-y-2 rounded-xl border border-border p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="flex items-center gap-1.5 text-[11px] font-bold text-slate-700">
-              <Users className="size-3.5 text-violet-500" />
+            <span className="flex items-center gap-1.5 text-xs font-bold text-secondary-foreground">
+              <Users className="size-3.5 text-primary" />
               گروه‌های این دوره
             </span>
             {courseGroups.length > 0 ? (
@@ -196,20 +196,20 @@ export function GroupNotificationForm({
           </div>
 
           {courseGroups.length === 0 ? (
-            <p className="text-[11px] text-muted-foreground">برای این دوره گروهی تعریف نشده است.</p>
+            <p className="text-xs text-muted-foreground">برای این دوره گروهی تعریف نشده است.</p>
           ) : (
             <ul className="grid gap-1.5 sm:grid-cols-2">
               {courseGroups.map((group) => (
                 <li key={group.id}>
-                  <label className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs text-slate-700 hover:bg-slate-50">
+                  <label className="group-choice">
                     <input
                       type="checkbox"
                       checked={selected.includes(group.id)}
                       onChange={() => toggleGroup(group.id)}
-                      className="size-4 accent-[var(--primary)]"
+                      className="size-4 shrink-0 accent-primary"
                     />
                     <span className="font-semibold">گروه {group.code}</span>
-                    <span className="text-[10px] text-muted-foreground">
+                    <span className="text-xs text-muted-foreground">
                       {faNumber(group.enrollmentCount)} هنرجو
                     </span>
                   </label>
@@ -224,16 +224,16 @@ export function GroupNotificationForm({
             <Send />
             {pending ? "در حال ارسال…" : "ارسال اعلان"}
           </Button>
-          <span className="text-[11px] font-semibold text-muted-foreground">
+          <span className="text-xs font-semibold text-muted-foreground">
             گیرندگان: {faNumber(recipientCount)} هنرجو در {faNumber(selectedGroups.length)} گروه
           </span>
         </div>
 
         {error ? (
-          <p className="rounded-lg bg-red-50 px-3 py-2 text-xs font-semibold text-red-700">{error}</p>
+          <p className="ui-feedback text-destructive">{error}</p>
         ) : null}
         {success ? (
-          <p className="rounded-lg bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700">
+          <p className="ui-feedback text-success">
             {success}
           </p>
         ) : null}
@@ -274,16 +274,16 @@ export function GroupBroadcastList({
       {rows.map((row) => (
         <li key={row.id} className="flex flex-wrap items-start gap-2 py-2.5">
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-bold text-slate-800">{row.title}</p>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="truncate text-sm font-bold text-foreground">{row.title}</p>
+            <p className="text-xs text-muted-foreground">
               {row.courseTitle}
               {row.groupCodes.length > 0
                 ? ` — گروه ${row.groupCodes.join("، ")}`
                 : ""}
             </p>
           </div>
-          <div className="text-end text-[11px] text-muted-foreground">
-            <p className="font-semibold text-slate-700">{faNumber(row.recipients)} گیرنده</p>
+          <div className="text-end text-xs text-muted-foreground">
+            <p className="font-semibold text-secondary-foreground">{faNumber(row.recipients)} گیرنده</p>
             <p>
               {row.actorName} · {row.createdAtLabel}
             </p>

@@ -18,14 +18,14 @@ export function ProgressBar({
   };
   return (
     <div
-      className={cn("h-2 w-full overflow-hidden rounded-full bg-slate-100", className)}
+      className={cn("h-2 w-full overflow-hidden rounded-full bg-surface-inset", className)}
       role="progressbar"
       aria-valuenow={safe}
       aria-valuemin={0}
       aria-valuemax={100}
     >
       <div
-        className={cn("h-full rounded-full transition-all duration-500", tones[tone])}
+        className={cn("student-fill", tones[tone])}
         style={{ width: `${safe}%` }}
       />
     </div>

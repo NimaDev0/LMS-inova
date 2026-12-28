@@ -57,10 +57,10 @@ export default async function TeacherBadgesPage({
   }));
 
   return (
-    <div className="space-y-6">
-      <header className="space-y-1">
-        <h1 className="flex items-center gap-2 text-2xl font-extrabold text-foreground">
-          <Award className="size-6 text-primary" aria-hidden="true" />
+    <div className="teacher-page teacher-awards">
+      <header className="teacher-heading space-y-2">
+        <h1>
+          <Award aria-hidden="true" />
           نشان‌های هنرجویان
         </h1>
         <p className="text-sm text-muted-foreground">
@@ -68,9 +68,9 @@ export default async function TeacherBadgesPage({
         </p>
       </header>
 
-      <section className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <section className="teacher-metrics teacher-metrics-three">
         <StatCard icon={Users} value={faNumber(studentCount)} label="هنرجوی دوره‌ها" tone="blue" />
-        <StatCard icon={Award} value={faNumber(total)} label="نشان اعطاشده" tone="violet" />
+        <StatCard icon={Award} value={faNumber(total)} label="نشان اعطاشده" tone="cyan" />
         <StatCard icon={Sparkles} value={faNumber(catalog.length)} label="نشان فعال سامانه" tone="emerald" />
       </section>
 

@@ -51,7 +51,7 @@ export function ReportSummaryPanel({
               شناسه کاربری: <span className="font-bold text-white">{student.username}</span>
             </p>
             <span className="inline-flex rounded-full bg-white/15 px-1 py-0.5">
-              <span className="rounded-full bg-white px-1">
+              <span className="rounded-full bg-card px-1">
                 <ReportStatusBadge status={summary.status} className="border-transparent bg-transparent" />
               </span>
             </span>
@@ -74,7 +74,7 @@ export function ReportSummaryPanel({
             </div>
             <div className="flex flex-wrap gap-2">
               {pdfHref ? (
-                <Button asChild variant="secondary" size="sm" className="bg-white/95 text-slate-900">
+                <Button asChild variant="secondary" size="sm" className="bg-card text-foreground hover:bg-secondary">
                   <a href={pdfHref}>
                     <Download />
                     دریافت PDF کارنامه
@@ -110,7 +110,7 @@ export function ReportSummaryPanel({
           index={2}
           hint={
             summary.pendingCount > 0 ? (
-              <span className="text-[10px] font-semibold text-amber-600">
+              <span className="text-xs font-semibold text-warning">
                 {faNumber(summary.pendingCount)} در انتظار ارزیابی
               </span>
             ) : null
@@ -214,7 +214,7 @@ export function AchievementsCard({ report }: { report: ReportCard }) {
               >
                 <Award className="size-3.5" />
                 <span className="max-w-[10rem] truncate">{badge.title}</span>
-                <span className="text-[10px] font-medium text-violet-500">
+                <span className="text-xs font-medium text-primary">
                   {formatJalaliDate(badge.awardedAt)}
                 </span>
               </li>

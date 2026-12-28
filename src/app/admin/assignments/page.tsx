@@ -70,14 +70,14 @@ export default async function AdminAssignmentsPage({
   ]);
 
   return (
-    <div className="space-y-6">
-      <header className="flex flex-wrap items-start justify-between gap-3">
+    <div className="admin-page admin-work">
+      <header className="admin-heading admin-heading-row">
         <div className="space-y-1">
-          <h1 className="flex items-center gap-2 text-2xl font-extrabold text-slate-900">
-            <ClipboardList className="size-6 text-violet-500" />
+          <h1>
+            <ClipboardList aria-hidden="true" />
             تکالیف و ارزیابی
           </h1>
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-muted-foreground">
             نظارت کامل بر تمام تکالیف، پاسخ‌ها، امتیازها و گزارش عملکرد سامانه
           </p>
         </div>
@@ -91,7 +91,7 @@ export default async function AdminAssignmentsPage({
         </div>
       </header>
 
-      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
+      <section className="admin-metrics admin-metrics-five">
         <StatCard icon={ClipboardList} value={faNumber(summary.activeCount)} label="تکلیف فعال" tone="violet" />
         <StatCard icon={Clock} value={faNumber(summary.pending)} label="در انتظار ارزیابی" tone="amber" />
         <StatCard icon={RotateCcw} value={faNumber(summary.revision)} label="نیازمند اصلاح" tone="blue" />
@@ -105,7 +105,7 @@ export default async function AdminAssignmentsPage({
       </section>
 
       <Card className="p-4">
-        <form className="grid gap-3 sm:grid-cols-[1fr_200px_170px_auto]" action="/admin/assignments">
+        <form className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_200px_170px_auto]" action="/admin/assignments">
           <div className="relative">
             <Search className="absolute start-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
             <Input name="q" defaultValue={q} placeholder="جست‌وجو…" className="ps-9" />

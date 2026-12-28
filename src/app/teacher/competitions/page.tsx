@@ -134,11 +134,11 @@ export default async function TeacherCompetitionsPage({
   }));
 
   return (
-    <div className="space-y-5">
-      <header className="flex flex-wrap items-start justify-between gap-3">
+    <div className="teacher-page teacher-contests">
+      <header className="teacher-heading teacher-row">
         <div className="space-y-1">
-          <h1 className="flex items-center gap-2 text-2xl font-extrabold text-foreground">
-            <Trophy className="size-6 text-primary" aria-hidden="true" />
+          <h1>
+            <Trophy aria-hidden="true" />
             مسابقات من
           </h1>
           <p className="text-sm text-muted-foreground">

@@ -16,10 +16,10 @@ export default async function TeacherSchedulePage() {
   const courseCount = new Set(slots.map((slot) => slot.courseId)).size;
 
   return (
-    <div className="space-y-5">
-      <header className="space-y-1">
-        <h1 className="flex items-center gap-2 text-2xl font-extrabold text-foreground">
-          <CalendarDays className="size-6 text-violet-500" />
+    <div className="teacher-page teacher-calendar">
+      <header className="teacher-heading space-y-2">
+        <h1>
+          <CalendarDays aria-hidden="true" />
           برنامه هفتگی من
         </h1>
         <p className="text-sm text-muted-foreground">
@@ -29,7 +29,7 @@ export default async function TeacherSchedulePage() {
 
       <div className="flex flex-wrap items-center gap-2">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-inset px-3 py-1 text-[11px] font-bold text-muted-foreground">
-          <Eye className="size-3.5 text-violet-500" />
+          <Eye className="size-3.5 text-primary" />
           فقط مشاهده — تغییر برنامه در اختیار مدیر سامانه است
         </span>
         <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-inset px-3 py-1 text-[11px] font-bold text-muted-foreground">

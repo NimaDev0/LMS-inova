@@ -68,14 +68,14 @@ export function CompetitionStaffList({
             <div className="flex flex-wrap gap-2">
               <Link
                 href={`${basePath}/${row.id}`}
-                className="inline-flex items-center gap-1 rounded-lg bg-surface-inset px-2.5 py-1.5 text-[11px] font-bold text-foreground hover:text-primary"
+                className="inline-flex min-h-control-sm items-center gap-1 rounded-lg bg-surface-inset px-3 text-xs font-bold hover:text-primary"
               >
                 مدیریت
                 <ArrowLeft className="size-3" />
               </Link>
               <Link
                 href={`${basePath}/${row.id}/edit`}
-                className="inline-flex items-center gap-1 rounded-lg bg-surface-inset px-2.5 py-1.5 text-[11px] font-bold text-foreground hover:text-primary"
+                className="inline-flex min-h-control-sm items-center gap-1 rounded-lg bg-surface-inset px-3 text-xs font-bold hover:text-primary"
               >
                 <Pencil className="size-3" />
                 ویرایش

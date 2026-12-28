@@ -94,14 +94,14 @@ export default async function StudentAttendancePage() {
   });
 
   return (
-    <div className="space-y-6">
-      <header className="flex flex-wrap items-start justify-between gap-3">
+    <div className="student-page student-attendance">
+      <header className="student-heading student-row">
         <div className="space-y-1">
-          <h1 className="flex items-center gap-2 text-2xl font-extrabold text-slate-900">
-            <CalendarCheck className="size-6 text-violet-500" />
+          <h1>
+            <CalendarCheck className="size-6 text-primary" />
             حضور و غیاب
           </h1>
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-muted-foreground">
             سابقه کامل وضعیت حضور شما در همه جلسات دوره‌هایتان — بدون درصد و امتیاز
           </p>
         </div>
@@ -113,16 +113,16 @@ export default async function StudentAttendancePage() {
         </Button>
       </header>
 
-      <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
+      <section className="student-stats student-stats-five">
         <StatCard icon={CheckCircle2} value={faNumber(overall.PRESENT)} label="حاضر" tone="emerald" />
-        <StatCard icon={XCircle} value={faNumber(overall.ABSENT)} label="غایب" tone="amber" />
-        <StatCard icon={Clock} value={faNumber(overall.LATE)} label="تأخیر" tone="violet" />
+        <StatCard icon={XCircle} value={faNumber(overall.ABSENT)} label="غایب" tone="rose" />
+        <StatCard icon={Clock} value={faNumber(overall.LATE)} label="تأخیر" tone="amber" />
         <StatCard icon={ShieldCheck} value={faNumber(overall.EXCUSED)} label="غیبت موجه" tone="blue" />
         <StatCard
           icon={FileQuestion}
           value={faNumber(overall.UNRECORDED)}
           label="ثبت‌نشده"
-          tone="violet"
+          tone="cyan"
         />
       </section>
 
@@ -147,32 +147,32 @@ export default async function StudentAttendancePage() {
                   <CardTitle className="flex flex-wrap items-center gap-2 text-sm">
                     {course.title}
                     {!course.isActive ? (
-                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-500">
+                      <span className="rounded-full bg-surface-inset px-2 py-0.5 text-[10px] font-bold text-muted-foreground">
                         غیرفعال
                       </span>
                     ) : null}
                   </CardTitle>
-                  <div className="flex flex-wrap gap-2 text-[11px] font-semibold text-slate-500">
-                    <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-emerald-700">
+                  <div className="flex flex-wrap gap-2 text-[11px] font-semibold text-muted-foreground">
+                    <span className="rounded-full bg-success/10 px-2 py-0.5 text-success">
                       حاضر {faNumber(courseCounts.PRESENT)}
                     </span>
-                    <span className="rounded-full bg-red-50 px-2 py-0.5 text-red-700">
+                    <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-destructive">
                       غایب {faNumber(courseCounts.ABSENT)}
                     </span>
-                    <span className="rounded-full bg-amber-50 px-2 py-0.5 text-amber-700">
+                    <span className="rounded-full bg-warning/10 px-2 py-0.5 text-warning">
                       تأخیر {faNumber(courseCounts.LATE)}
                     </span>
-                    <span className="rounded-full bg-blue-50 px-2 py-0.5 text-blue-700">
+                    <span className="rounded-full bg-info/10 px-2 py-0.5 text-info">
                       موجه {faNumber(courseCounts.EXCUSED)}
                     </span>
-                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-slate-600">
+                    <span className="rounded-full bg-surface-inset px-2 py-0.5 text-secondary-foreground">
                       ثبت‌نشده {faNumber(courseCounts.UNRECORDED)}
                     </span>
                   </div>
                 </CardHeader>
                 <CardContent className="p-0">
                   {rows.length === 0 ? (
-                    <p className="px-5 py-6 text-center text-xs text-slate-400">
+                    <p className="px-5 py-6 text-center text-xs text-muted-foreground">
                       برای این دوره هنوز جلسه‌ای ثبت نشده است.
                     </p>
                   ) : (

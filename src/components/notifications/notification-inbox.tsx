@@ -46,8 +46,8 @@ export function NotificationInbox({
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <p className="flex items-center gap-2 text-xs font-semibold text-slate-500">
-          <Bell className="size-4 text-violet-500" />
+        <p className="flex items-center gap-2 text-sm font-bold text-foreground">
+          <Bell className="size-4 text-primary" />
           {faNumber(total)} اعلان — {faNumber(unread)} خوانده‌نشده
         </p>
         <div className="ms-auto flex flex-wrap items-center gap-2">
@@ -66,7 +66,7 @@ export function NotificationInbox({
               description="تمام اعلان‌های صندوق شخصی شما حذف می‌شوند. سوابق حضور و غیاب، Audit Log و داده‌های آموزشی دست‌نخورده باقی می‌مانند."
               confirmText="بله، همه حذف شوند"
             >
-              <Button type="button" variant="outline" size="sm" className="text-red-600">
+              <Button type="button" variant="outline" size="sm" className="text-destructive">
                 <Trash2 />
                 حذف همه
               </Button>
@@ -76,25 +76,25 @@ export function NotificationInbox({
       </div>
 
       {items.length === 0 ? (
-        <div className="flex flex-col items-center gap-2 rounded-xl border border-border bg-card px-4 py-10 text-center">
-          <Inbox className="size-8 text-slate-300" />
-          <p className="text-xs font-semibold text-slate-500">{emptyText}</p>
+        <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed bg-card px-4 py-10 text-center">
+          <Inbox className="size-8 text-primary" />
+          <p className="text-xs font-semibold text-muted-foreground">{emptyText}</p>
         </div>
       ) : (
-        <div className="overflow-hidden rounded-xl border border-border bg-card shadow-soft">
+        <div className="overflow-hidden rounded-2xl border bg-card shadow-card">
           <ul className="divide-y divide-border/70">
             {items.map((item) => (
               <li
                 key={item.id}
                 className={cn(
-                  "flex flex-wrap items-start gap-3 px-4 py-3",
-                  !item.isRead && "bg-violet-50/40"
+                  "notice-row",
+                  !item.isRead && "notice-unread"
                 )}
               >
                 <span
                   className={cn(
-                    "mt-1.5 size-2 shrink-0 rounded-full",
-                    item.isRead ? "bg-slate-200" : "bg-violet-500"
+                    "mt-2 size-2 rounded-full",
+                    item.isRead ? "bg-border-strong" : "bg-primary ring-4 ring-primary/10"
                   )}
                   aria-hidden="true"
                 />
@@ -102,26 +102,26 @@ export function NotificationInbox({
                   {item.href ? (
                     <Link
                       href={item.href}
-                      className="text-sm font-bold text-slate-800 hover:text-violet-700"
+                      className="text-sm font-bold text-foreground hover:text-primary hover:underline"
                     >
                       {item.title}
                     </Link>
                   ) : (
-                    <p className="text-sm font-bold text-slate-800">{item.title}</p>
+                    <p className="text-sm font-bold text-foreground">{item.title}</p>
                   )}
                   {item.body ? (
-                    <p className="mt-0.5 text-xs leading-relaxed text-slate-500">{item.body}</p>
+                    <p className="mt-1 text-sm leading-7 text-secondary-foreground">{item.body}</p>
                   ) : null}
-                  <p className="mt-1 text-[11px] text-slate-400">
+                  <p className="mt-1.5 text-xs leading-6 text-muted-foreground">
                     {item.contextLabel ? (
-                      <span className="me-1.5 rounded-full bg-violet-50 px-2 py-0.5 font-bold text-violet-700">
+                      <span className="me-1.5 rounded-full bg-accent px-2 py-0.5 font-bold text-primary">
                         {item.contextLabel}
                       </span>
                     ) : null}
                     {formatJalaliDateTime(item.createdAtISO)} — {notificationTypeLabel(item.type)}
                   </p>
                 </div>
-                <div className="flex items-center gap-1">
+                <div className="col-start-2 flex items-center justify-end gap-1 sm:col-start-3">
                   {!item.isRead ? (
                     <form action={markNotificationReadFormAction.bind(null, item.id)}>
                       <Button type="submit" variant="ghost" size="iconSm" title="خوانده شد">
@@ -135,7 +135,7 @@ export function NotificationInbox({
                       variant="ghost"
                       size="iconSm"
                       title="حذف اعلان"
-                      className="text-red-500 hover:bg-red-50 hover:text-red-600"
+                      className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                     >
                       <Trash2 />
                     </Button>

@@ -245,7 +245,7 @@ export function AssignmentForm({
                   key={option}
                   type="button"
                   onClick={() => setMaxScore(String(option))}
-                  className="cursor-pointer rounded-full border border-border px-2.5 py-0.5 text-[11px] font-semibold text-slate-500 transition-colors hover:border-violet-300 hover:text-violet-700"
+                  className="ui-choice bg-card text-muted-foreground hover:text-primary"
                 >
                   {faNumber(option)}
                 </button>

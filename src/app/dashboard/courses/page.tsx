@@ -17,10 +17,10 @@ export default async function StudentCoursesPage() {
   const initialCourses = await loadStudentCoursesChunk({ studentId: student.id });
 
   return (
-    <div className="space-y-6">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-extrabold text-slate-900">دوره‌های من</h1>
-        <p className="text-sm text-slate-500">
+    <div className="student-page student-courses">
+      <header className="student-heading">
+        <h1>دوره‌های من</h1>
+        <p className="text-sm text-muted-foreground">
           فهرست دوره‌هایی که مدیریت مرکز به شما تخصیص داده است
         </p>
       </header>

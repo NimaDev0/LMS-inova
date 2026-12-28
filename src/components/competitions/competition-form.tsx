@@ -351,7 +351,7 @@ export function CompetitionForm({
                   "rounded-xl border px-3 py-2.5 text-start text-xs font-semibold transition-colors",
                   audienceType === type
                     ? "border-primary/40 bg-primary/8 text-foreground"
-                    : "border-border bg-card text-muted-foreground hover:border-primary/25"
+                    : "bg-card text-muted-foreground"
                 )}
               >
                 {COMPETITION_AUDIENCE_LABELS[type]}
@@ -640,10 +640,10 @@ function ExtensionChip({
       onClick={onToggle}
       aria-pressed={active}
       className={cn(
-        "rounded-full border px-2.5 py-1 text-[11px] font-bold transition-colors",
+        "ui-choice",
         active
           ? "border-primary/40 bg-primary/10 text-primary"
-          : "border-border bg-card text-muted-foreground hover:border-primary/25"
+          : "bg-card text-muted-foreground"
       )}
     >
       {COMPETITION_EXTENSION_LABELS[ext] ?? ext}

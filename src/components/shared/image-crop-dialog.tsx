@@ -393,7 +393,7 @@ export function ImageCropDialog({
             >
               <Plus />
             </Button>
-            <span className="w-12 text-center text-[11px] font-semibold text-muted-foreground" dir="ltr">
+            <span className="w-12 text-center text-xs font-semibold text-muted-foreground tabular-nums" dir="ltr">
               {Math.round(zoom * 100)}%
             </span>
           </div>
@@ -410,7 +410,7 @@ export function ImageCropDialog({
           </div>
 
           {displayError ? (
-            <p className="rounded-lg bg-red-50 px-3 py-2 text-xs font-medium text-red-700" role="alert">
+            <p className="ui-feedback text-destructive" role="alert">
               {displayError}
             </p>
           ) : null}

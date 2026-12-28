@@ -3,15 +3,7 @@ import { ClipboardList, QrCode, Sparkles, TrendingUp, Trophy } from "lucide-reac
 import { RankBadge } from "@/components/gamification/rank-badge";
 import { faNumber } from "@/lib/utils";
 
-/**
- * Hero داشبورد هنرجو — Modern Playful EdTech (آپدیت ۰۶.۱)
- *
- * - تصویرسازی سه‌بعدی باکیفیت (فایل محلی و بهینه، بدون درخواست خارجی)
- * - چیدمان مستقل از RTL: متن در ابتدا و تصویر در انتهای ردیف
- * - موبایل: تصویر کوچک و بالای متن؛ دسکتاپ: تصویر بزرگ در ستون کنار متن
- * - حرکت‌ها سبک و فقط transform/opacity؛ با prefers-reduced-motion خاموش می‌شود
- * - همه اعداد از داده واقعی صفحه گرفته می‌شوند
- */
+/** Local illustration and decorative orbits. All scores come from the dashboard. */
 export function StudentDashboardHero({
   fullName,
   coursesCount,
@@ -34,40 +26,21 @@ export function StudentDashboardHero({
   overallTotalStudents: number;
 }) {
   return (
-    <section className="rise relative isolate overflow-hidden rounded-[1.75rem] border border-white/10 bg-[linear-gradient(130deg,#3b2ba8_0%,#5b3ce0_42%,#4d8dff_100%)] p-4 text-white shadow-[0_24px_60px_-30px_rgba(54,35,150,0.85)] sm:rounded-[2rem] sm:p-7">
-      {/* لایه‌های نور و بافت */}
-      <div className="pointer-events-none absolute inset-0 bg-dots opacity-60" aria-hidden="true" />
-      <div
-        className="pointer-events-none absolute -top-24 -start-10 size-64 rounded-full bg-[#b6a6ff]/35 blur-3xl"
-        aria-hidden="true"
-      />
-      <div
-        className="pointer-events-none absolute -bottom-28 end-24 size-72 rounded-full bg-[#57d8ff]/25 blur-3xl"
-        aria-hidden="true"
-      />
-
-      {/* اشکال هندسی شناور — فقط دسکتاپ */}
-      <div className="pointer-events-none absolute inset-0 hidden md:block" aria-hidden="true">
-        <span className="float-slow absolute end-[34%] top-8 size-5 rotate-12 rounded-md bg-[linear-gradient(140deg,#ffe9a8,#f0a93a)] shadow-[0_8px_18px_-6px_rgba(0,0,0,0.4)]" />
-        <span className="float-slower absolute end-[26%] bottom-10 size-4 -rotate-12 rounded-full bg-[linear-gradient(140deg,#8ff5c8,#0f9d63)] shadow-[0_8px_18px_-6px_rgba(0,0,0,0.4)]" />
-        <span className="float-slow absolute start-[46%] bottom-6 size-3 rounded-sm bg-white/40" />
-        <span className="float-slower absolute start-[40%] top-6 size-2.5 rounded-full bg-white/60" />
-      </div>
-
-      <div className="relative flex flex-col gap-4 sm:flex-row-reverse sm:items-center sm:justify-between sm:gap-6">
+    <section className="student-hero rise">
+      <div className="student-hero-inner">
         <HeroArtwork />
 
-        <div className="min-w-0 flex-1 space-y-3.5">
-          <p className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[11px] font-bold text-white/90 backdrop-blur">
+        <div className="student-welcome">
+          <p className="student-welcome-label">
             <Sparkles className="size-3.5" aria-hidden="true" />
             به مسیر یادگیری‌ات برگشتی
           </p>
 
-          <h1 className="break-words text-[1.55rem] font-black leading-tight sm:text-3xl">
-            سلام <span className="text-[#ffe9a8]">{fullName}</span> 👋
+          <h1 className="text-2xl font-black leading-snug sm:text-3xl xl:text-4xl">
+            سلام <span className="text-[#ffe7a0]">{fullName}</span> <span className="student-wave">👋</span>
           </h1>
 
-          <p className="max-w-xl text-[13px] leading-relaxed text-white/85 sm:text-sm">
+          <p className="max-w-xl text-[13px] leading-7 text-white/95 sm:text-sm sm:leading-7">
             {coursesCount > 0
               ? `${faNumber(coursesCount)} دوره فعال، ${faNumber(openAssignments)} تکلیف باز و ${
                   badgesCount > 0 ? `${faNumber(badgesCount)} نشان` : "مسیری تازه"
@@ -75,49 +48,40 @@ export function StudentDashboardHero({
               : "هنوز دوره‌ای برایت ثبت نشده است؛ به‌محض تخصیص دوره از سوی مرکز، همین‌جا نمایش داده می‌شود."}
           </p>
 
-          <div className="flex flex-wrap gap-2 pt-0.5">
-            <Link
-              href="/dashboard/attendance/scan"
-              className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-white px-4 py-2 text-xs font-extrabold text-[#4a34c4] shadow-[0_10px_20px_-12px_rgba(0,0,0,0.7)] transition-transform duration-150 hover:-translate-y-0.5 active:scale-[0.97]"
-            >
+          <div className="student-hero-actions">
+            <Link href="/dashboard/attendance/scan">
               <QrCode className="size-4" aria-hidden="true" />
               ثبت حضور با QR
             </Link>
-            <Link
-              href="/dashboard/assignments"
-              className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-white/15 px-4 py-2 text-xs font-bold text-white backdrop-blur transition-colors duration-150 hover:bg-white/25"
-            >
+            <Link href="/dashboard/assignments">
               <ClipboardList className="size-4" aria-hidden="true" />
               تکالیف من
             </Link>
-            <Link
-              href="/dashboard/progress"
-              className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-white/15 px-4 py-2 text-xs font-bold text-white backdrop-blur transition-colors duration-150 hover:bg-white/25"
-            >
+            <Link href="/dashboard/progress">
               <TrendingUp className="size-4" aria-hidden="true" />
               پیشرفت من
             </Link>
           </div>
 
-          <dl className="grid grid-cols-3 gap-2 pt-1">
-            <div className="rounded-2xl bg-white/12 px-2.5 py-2 text-center backdrop-blur">
-              <dt className="text-[10px] font-semibold text-white/75">امتیاز کل</dt>
-              <dd className="mt-0.5 text-lg font-black tabular-nums">{faNumber(totalScore)}</dd>
+          <dl className="student-scores">
+            <div>
+              <dt>امتیاز کل</dt>
+              <dd>{faNumber(totalScore)}</dd>
             </div>
-            <div className="rounded-2xl bg-white/12 px-2.5 py-2 text-center backdrop-blur">
-              <dt className="text-[10px] font-semibold text-white/75">رتبه کلی</dt>
-              <dd className="mt-0.5 text-lg font-black tabular-nums">
+            <div>
+              <dt>رتبه کلی</dt>
+              <dd>
                 {overallRank ? faNumber(overallRank) : "—"}
               </dd>
             </div>
-            <div className="rounded-2xl bg-white/12 px-2.5 py-2 text-center backdrop-blur">
-              <dt className="text-[10px] font-semibold text-white/75">نشان</dt>
-              <dd className="mt-0.5 text-lg font-black tabular-nums">{faNumber(badgesCount)}</dd>
+            <div>
+              <dt>نشان</dt>
+              <dd>{faNumber(badgesCount)}</dd>
             </div>
           </dl>
 
-          <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold text-white/85">
-            <Trophy className="size-3.5" aria-hidden="true" />
+          <div className="student-rank-label">
+            <Trophy className="size-4 text-[#ffdf88]" aria-hidden="true" />
             مقام فعلی
             <RankBadge
               title={rankTitle}
@@ -125,7 +89,7 @@ export function StudentDashboardHero({
               size="sm"
               className="border-white/25 bg-white/15 text-white"
             />
-            <span className="text-white/60">
+            <span className="text-white/90">
               از {faNumber(overallTotalStudents)} هنرجو
             </span>
           </div>
@@ -135,30 +99,72 @@ export function StudentDashboardHero({
   );
 }
 
-/** تصویرسازی سه‌بعدی Hero — تصویر محلی ۶۵ کیلوبایتی، بدون وابستگی خارجی */
 function HeroArtwork() {
   return (
-    <div className="group relative mx-auto shrink-0 sm:mx-0">
-      <div
-        className="pointer-events-none absolute -inset-4 rounded-[2rem] bg-[radial-gradient(circle_at_35%_25%,rgba(255,255,255,0.35),transparent_62%)] blur-xl"
+    <div className="student-sky">
+      <svg
+        className="student-orbits"
+        viewBox="0 0 440 316"
+        fill="none"
         aria-hidden="true"
-      />
-      <div className="float-slow relative">
-        <div className="relative transition-transform duration-300 ease-[var(--ease-out)] group-hover:scale-[1.02]">
-          {/* آپدیت ۱۷: تصویر جدید داشبورد هنرجو — فایل محلی و بهینه با شفافیت حفظ‌شده.
-              ارتفاع ثابت و عرض خودکار، نسبت تصویر را بدون کشیدگی/برش نگه می‌دارد. */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/images/hero-inova-mascot.webp"
-            alt="ماسکوت سه‌بعدی دستیار آموزشی اینوا"
-            width={600}
-            height={640}
-            fetchPriority="high"
-            decoding="async"
-            className="h-32 w-auto max-w-[9rem] object-contain drop-shadow-[0_18px_30px_rgba(9,6,40,0.55)] sm:h-56 sm:max-w-none lg:h-64"
-          />
-        </div>
-        <span className="absolute -bottom-2 -start-2 inline-flex items-center gap-1 rounded-full bg-white/95 px-2 py-0.5 text-[10px] font-extrabold text-[#4a34c4] shadow-md">
+        focusable="false"
+      >
+        <defs>
+          <linearGradient id="student-orbit" x1="0" x2="1" y1="0" y2="1">
+            <stop stopColor="#c5fff0" stopOpacity=".09" />
+            <stop offset=".54" stopColor="#abffed" stopOpacity=".74" />
+            <stop offset="1" stopColor="#e9fff7" stopOpacity=".12" />
+          </linearGradient>
+          <radialGradient id="student-planet" cx=".28" cy=".2" r=".8">
+            <stop stopColor="#fff8b0" />
+            <stop offset=".52" stopColor="#ffbf52" />
+            <stop offset="1" stopColor="#ee7942" />
+          </radialGradient>
+          <path id="student-star" d="M0-12Q1-2 10 0Q1 1 0 12Q-1 1-10 0Q-1-2 0-12" />
+        </defs>
+        <g stroke="url(#student-orbit)">
+          <ellipse cx="220" cy="158" rx="206" ry="76" transform="rotate(-19 220 158)" />
+          <ellipse cx="220" cy="158" rx="190" ry="90" transform="rotate(22 220 158)" strokeDasharray="4 7" />
+          <circle cx="220" cy="158" r="141" opacity=".5" />
+        </g>
+        <g className="student-planet">
+          <g transform="translate(78 79) rotate(-23)">
+            <circle r="22" fill="url(#student-planet)" />
+            <path d="M-21-5C-68 3-10 16 26 7Q56 0 21-5" stroke="#fff1bc" strokeWidth="4" strokeLinecap="round" />
+            <path d="M-11-12Q-6-17 1-16" stroke="#fff" strokeWidth="3" strokeLinecap="round" opacity=".72" />
+          </g>
+        </g>
+        <g fill="#ffdf88" className="student-stars">
+          <use href="#student-star" x="333" y="46" />
+          <use href="#student-star" x="103" y="237" />
+          <use href="#student-star" x="389" y="151" />
+        </g>
+        <g fill="#c6fff7">
+          <use href="#student-star" transform="translate(354 63) scale(.5)" />
+          <use href="#student-star" transform="translate(44 176) scale(.8)" />
+          <use href="#student-star" transform="translate(120 44) scale(.6)" />
+          <circle cx="356" cy="238" r="5" />
+          <circle cx="40" cy="135" r="3" />
+          <circle cx="132" cy="272" r="3" />
+          <circle cx="398" cy="105" r="3" />
+        </g>
+        <g className="student-comet" stroke="#ddfff9" strokeLinecap="round">
+          <path d="m52 272 50-25m-41 28 24-12" strokeOpacity=".6" />
+          <circle cx="102" cy="247" r="2" fill="white" />
+        </g>
+      </svg>
+      <div className="student-mascot">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/images/hero-inova-mascot.webp"
+          alt="ماسکوت سه‌بعدی دستیار آموزشی اینوا"
+          width={600}
+          height={640}
+          fetchPriority="high"
+          decoding="async"
+          className="h-full w-auto"
+        />
+        <span className="student-signature">
           <Sparkles className="size-3" aria-hidden="true" />
           INOVA AI
         </span>

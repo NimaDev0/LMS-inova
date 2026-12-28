@@ -18,7 +18,7 @@ import { StatCard } from "@/components/shared/stat-card";
 import { EmptyState } from "@/components/shared/empty-state";
 import { TicketStatusBadge } from "@/components/tickets/status-badge";
 import { AdminAnalytics } from "@/components/analytics/admin-analytics";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { faNumber, formatJalaliDateTime, excerpt } from "@/lib/utils";
 
@@ -54,51 +54,32 @@ export default async function AdminDashboardPage() {
   ]);
 
   return (
-    <div className="space-y-7">
+    <div className="admin-page admin-overview">
       {/* خوشامدگویی */}
-      <section className="rise neu-raised-lg relative overflow-hidden rounded-3xl bg-brand-gradient p-6 text-white sm:p-8">
-        <div className="absolute inset-0 bg-dots opacity-70" aria-hidden="true" />
-        <div
-          className="absolute -bottom-24 -start-10 size-64 rounded-full bg-white/15 blur-3xl"
-          aria-hidden="true"
-        />
-        <div
-          className="absolute -top-16 end-16 size-48 rounded-full bg-[#a99aff]/40 blur-3xl"
-          aria-hidden="true"
-        />
-
-        <div className="relative flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+      <section className="admin-hero rise">
+        <div className="admin-hero-inner">
           <div className="space-y-2">
-            <p className="flex items-center gap-1.5 text-xs font-semibold text-white/85">
+            <p className="flex items-center gap-2 text-xs font-semibold text-white/95">
               <Sparkles className="size-3.5" aria-hidden="true" />
               مرکز کنترل اینوا
             </p>
-            <h1 className="text-2xl font-extrabold sm:text-3xl">داشبورد مدیریت</h1>
-            <p className="max-w-xl text-sm leading-relaxed text-white/85">
+            <h1 className="text-2xl font-black sm:text-3xl">داشبورد مدیریت</h1>
+            <p className="max-w-xl text-sm leading-relaxed text-white/95">
               {faNumber(studentsCount)} هنرجو، {faNumber(teachersCount)} مدرس و{" "}
               {faNumber(coursesCount)} دوره فعال؛ نمای کلی سامانه در یک نگاه.
             </p>
           </div>
 
-          <div className="flex flex-wrap gap-2">
-            <Link
-              href="/admin/analytics"
-              className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2 text-xs font-bold text-[#4a34c4] transition-transform duration-150 hover:bg-white/90 active:scale-[0.97]"
-            >
+          <div className="admin-hero-actions">
+            <Link href="/admin/analytics">
               <ChartLine className="size-4" aria-hidden="true" />
               تحلیل و آمار
             </Link>
-            <Link
-              href="/admin/students"
-              className="inline-flex items-center gap-2 rounded-xl bg-white/15 px-4 py-2 text-xs font-bold text-white backdrop-blur transition-colors hover:bg-white/25"
-            >
+            <Link href="/admin/students">
               <Users className="size-4" aria-hidden="true" />
               هنرجویان
             </Link>
-            <Link
-              href="/admin/courses"
-              className="inline-flex items-center gap-2 rounded-xl bg-white/15 px-4 py-2 text-xs font-bold text-white backdrop-blur transition-colors hover:bg-white/25"
-            >
+            <Link href="/admin/courses">
               <BookOpen className="size-4" aria-hidden="true" />
               دوره‌ها
             </Link>
@@ -106,7 +87,7 @@ export default async function AdminDashboardPage() {
         </div>
       </section>
 
-      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
+      <section className="admin-totals">
         <StatCard icon={Users} value={faNumber(studentsCount)} label="هنرجو" tone="violet" index={0} />
         <StatCard icon={UserRoundCheck} value={faNumber(teachersCount)} label="مدرس" tone="blue" index={1} />
         <StatCard icon={BookOpen} value={faNumber(coursesCount)} label="دوره آموزشی" tone="emerald" index={2} />
@@ -122,58 +103,49 @@ export default async function AdminDashboardPage() {
       </section>
 
       {/* تکالیف و میان‌برها */}
-      <section className="grid gap-4 md:grid-cols-3">
-        <Card interactive className="flex items-start gap-3 p-5">
-          <span
-            className="icon-tile size-11 shrink-0 bg-[linear-gradient(140deg,#8f74ff,#4d8dff)] text-white"
-            aria-hidden="true"
-          >
+      <section className="admin-shortcuts">
+        <Card interactive className="admin-shortcut">
+          <span className="admin-glyph text-primary" aria-hidden="true">
             <ClipboardList className="size-5" />
           </span>
           <div>
             <p className="text-sm font-bold text-foreground">تکالیف و ارزیابی</p>
-            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+            <p className="admin-shortcut-description">
               ساخت تکلیف، بررسی پاسخ‌ها و ارزیابی نهایی هنرجویان.
             </p>
-            <Button asChild variant="gradient" size="sm" className="mt-3">
+            <Button asChild variant="gradient" size="sm" className="self-start">
               <Link href="/admin/assignments">مدیریت تکالیف</Link>
             </Button>
           </div>
         </Card>
 
-        <Card interactive className="flex items-start gap-3 p-5">
-          <span
-            className="icon-tile size-11 shrink-0 bg-[linear-gradient(140deg,#ffcf68,#e39a1c)] text-white"
-            aria-hidden="true"
-          >
+        <Card interactive className="admin-shortcut">
+          <span className="admin-glyph text-achievement" aria-hidden="true">
             <Sparkles className="size-5" />
           </span>
           <div>
             <p className="text-sm font-bold text-foreground">گیمیفیکیشن</p>
-            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+            <p className="admin-shortcut-description">
               مقام‌ها، نشان‌ها، آستانه امتیاز و بازسازی امتیازها.
             </p>
-            <Button asChild variant="outline" size="sm" className="mt-3">
+            <Button asChild variant="outline" size="sm" className="self-start">
               <Link href="/admin/gamification">تنظیمات گیمیفیکیشن</Link>
             </Button>
           </div>
         </Card>
 
-        <Card interactive className="flex items-start gap-3 p-5">
-          <span
-            className="icon-tile size-11 shrink-0 bg-[linear-gradient(140deg,#43dfa2,#0f9d63)] text-white"
-            aria-hidden="true"
-          >
+        <Card interactive className="admin-shortcut">
+          <span className="admin-glyph text-success" aria-hidden="true">
             <TicketIcon className="size-5" />
           </span>
           <div>
             <p className="text-sm font-bold text-foreground">پاسخ به پیام‌ها</p>
-            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+            <p className="admin-shortcut-description">
               {openTickets > 0
                 ? `${faNumber(openTickets)} پیام بی‌پاسخ در سامانه است.`
                 : "در حال حاضر پیام بی‌پاسخی ندارید."}
             </p>
-            <Button asChild variant="outline" size="sm" className="mt-3">
+            <Button asChild variant="outline" size="sm" className="self-start">
               <Link href="/admin/tickets">
                 <TicketIcon />
                 صندوق پیام‌ها
@@ -185,7 +157,7 @@ export default async function AdminDashboardPage() {
 
       {/* تحلیل‌ها */}
       <section className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="admin-section-heading">
           <div>
             <h2 className="flex items-center gap-2 text-lg font-bold text-foreground">
               <ChartLine className="size-4 text-primary" aria-hidden="true" />
@@ -207,7 +179,7 @@ export default async function AdminDashboardPage() {
 
       {/* پیام‌های اخیر */}
       <section className="space-y-4">
-        <div className="flex items-center justify-between">
+        <div className="admin-section-heading">
           <h2 className="text-lg font-bold text-foreground">آخرین پیام‌های پشتیبانی</h2>
           <Button asChild variant="ghost" size="sm">
             <Link href="/admin/tickets">
@@ -224,16 +196,16 @@ export default async function AdminDashboardPage() {
             description="پیام‌های پشتیبانی هنرجویان این‌جا نمایش داده می‌شوند."
           />
         ) : (
-          <div className="grid grid-cols-1 gap-3">
+          <div className="admin-latest">
             {latestTickets.map((ticket, index) => (
               <Link
                 key={ticket.id}
                 href={`/admin/tickets/${ticket.id}`}
                 style={{ "--i": index } as React.CSSProperties}
-                className="rise group flex min-w-0 items-center gap-4 rounded-2xl border border-border/70 bg-card p-4 transition-[transform,border-color,box-shadow] duration-200 ease-[var(--ease-out)] hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-soft"
+                className="rise admin-ticket"
               >
                 <span
-                  className="icon-tile size-11 shrink-0 bg-[linear-gradient(140deg,#a99aff,#7657f6)] font-bold text-white"
+                  className="admin-avatar"
                   aria-hidden="true"
                 >
                   {ticket.student.fullName.trim().charAt(0) || "؟"}

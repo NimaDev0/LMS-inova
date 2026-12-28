@@ -136,27 +136,27 @@ export default async function TeacherAttendanceSessionPage({
   }
 
   return (
-    <div className="space-y-6">
-      <header className="space-y-2">
+    <div className="teacher-page teacher-attendance">
+      <header className="teacher-heading space-y-2">
         <Link
           href={`/teacher/attendance/course/${attendance.courseId}`}
-          className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-violet-700"
+          className="inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground hover:text-primary"
         >
           <ArrowRight className="size-3.5" />
           بازگشت به جلسات دوره
         </Link>
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="flex items-center gap-2 text-2xl font-extrabold text-slate-900">
-            <CalendarCheck className="size-6 text-violet-500" />
+          <h1>
+            <CalendarCheck aria-hidden="true" />
             جلسه {faNumber(attendance.session.sortOrder + 1)} — {attendance.session.title}
           </h1>
           <AttendanceSessionStatusBadge status={attendance.status} />
         </div>
-        <p className="text-sm text-slate-500">
+        <p className="text-sm text-muted-foreground">
           دوره {attendance.course.title} — ثبت حضور و غیاب، QR زنده و گزارش جلسه
         </p>
         {attendance.startedAt ? (
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-muted-foreground">
             شروع: {formatJalaliDateTime(attendance.startedAt)}
             {attendance.endedAt
               ? ` — پایان: ${formatJalaliDateTime(attendance.endedAt)}${
@@ -181,13 +181,12 @@ export default async function TeacherAttendanceSessionPage({
       <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
         {(["PRESENT", "ABSENT", "LATE", "EXCUSED", "UNRECORDED"] as const).map((status) => (
           <div
-            key={status}
-            className="rounded-xl border border-border bg-card px-4 py-3 shadow-soft"
+            key={status} data-status={status} className="teacher-tally"
           >
-            <p className="text-xs font-semibold text-slate-500">
+            <p className="text-xs font-semibold text-muted-foreground">
               {ATTENDANCE_STATUS_LABELS[status]}
             </p>
-            <p className="mt-1 text-xl font-extrabold tabular-nums text-slate-900">
+            <p className="mt-1 text-xl font-extrabold tabular-nums text-foreground">
               {faNumber(counts[status])}
             </p>
           </div>
@@ -197,11 +196,11 @@ export default async function TeacherAttendanceSessionPage({
       <div className="grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0 space-y-4">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
-              <UserCheck className="size-5 text-violet-500" />
+            <h2 className="flex items-center gap-2 text-base font-bold text-foreground">
+              <UserCheck className="size-5 text-primary" />
               فهرست هنرجویان دوره
             </h2>
-            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
+            <span className="rounded-full bg-surface-inset px-2 py-0.5 text-[11px] font-semibold text-secondary-foreground">
               {faNumber(roster.length)} هنرجو
             </span>
             <Button asChild variant="outline" size="sm" className="ms-auto">
@@ -237,15 +236,15 @@ export default async function TeacherAttendanceSessionPage({
               <CardHeader>
                 <CardTitle className="text-sm">QR جلسه</CardTitle>
               </CardHeader>
-              <CardContent className="space-y-2 text-xs leading-relaxed text-slate-500">
+              <CardContent className="space-y-2 text-xs leading-relaxed text-muted-foreground">
                 <p className="flex items-center gap-1.5">
-                  <ListChecks className="size-4 text-slate-400" />
+                  <ListChecks className="size-4 text-muted-foreground" />
                   {attendance.status === "SCHEDULED"
                     ? "پس از شروع جلسه، QR اختصاصی به‌صورت خودکار فعال می‌شود."
                     : "این جلسه پایان یافته و QR آن باطل شده است."}
                 </p>
                 <p className="flex items-center gap-1.5">
-                  <Timer className="size-4 text-slate-400" />
+                  <Timer className="size-4 text-muted-foreground" />
                   مدت این جلسه: {faNumber(effectiveDuration)} دقیقه
                 </p>
               </CardContent>
@@ -256,7 +255,7 @@ export default async function TeacherAttendanceSessionPage({
             <CardHeader>
               <CardTitle className="text-sm">توجه</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-2 text-[11px] leading-relaxed text-slate-500">
+            <CardContent className="space-y-2 text-[11px] leading-relaxed text-muted-foreground">
               <p>وضعیت پیش‌فرض همه هنرجویان «ثبت‌نشده» است.</p>
               <p>هیچ غیبت خودکاری ثبت نمی‌شود و هیچ درصدی محاسبه نمی‌گردد.</p>
               <p>

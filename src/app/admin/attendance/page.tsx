@@ -45,14 +45,14 @@ export default async function AdminAttendancePage({
   });
 
   return (
-    <div className="space-y-6">
-      <header className="flex flex-wrap items-start justify-between gap-3">
+    <div className="admin-page admin-attendance">
+      <header className="admin-heading admin-heading-row">
         <div className="min-w-0 space-y-1">
-          <h1 className="flex items-center gap-2 text-xl font-extrabold text-slate-900 sm:text-2xl">
-            <CalendarCheck className="size-6 shrink-0 text-violet-500" />
+          <h1>
+            <CalendarCheck aria-hidden="true" />
             مدیریت حضور و غیاب
           </h1>
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-muted-foreground">
             برای مشاهده جلسات و سوابق هر دوره، روی نام دوره کلیک کنید
           </p>
         </div>

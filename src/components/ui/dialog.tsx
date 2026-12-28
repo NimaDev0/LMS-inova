@@ -15,10 +15,7 @@ const DialogOverlay = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DialogPrimitive.Overlay
     ref={ref}
-    className={cn(
-      "fixed inset-0 z-50 bg-slate-950/40 backdrop-blur-[2px] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
-      className
-    )}
+    className={cn("ui-overlay", className)}
     {...props}
   />
 ));
@@ -42,16 +39,13 @@ const DialogContent = React.forwardRef<
     <DialogOverlay />
     <DialogPrimitive.Content
       ref={ref}
-      className={cn(
-        "fixed left-1/2 top-1/2 z-50 flex max-h-[calc(100dvh-1rem)] w-[calc(100dvw-1rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-soft-lg duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 sm:max-h-[calc(100dvh-2rem)] sm:w-[calc(100dvw-2rem)]",
-        className
-      )}
+      className={cn("ui-modal flex max-w-lg flex-col overflow-hidden", className)}
       {...props}
     >
-      <div className="dialog-scroll flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-4 sm:px-6">
+      <div className="dialog-scroll flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-panel">
         {children}
       </div>
-      <DialogPrimitive.Close className="absolute inset-e-3 top-3 z-20 rounded-md bg-card/80 p-1 text-slate-400 backdrop-blur transition-colors hover:bg-secondary hover:text-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 sm:inset-e-4 sm:top-4">
+      <DialogPrimitive.Close className="absolute end-3 top-3 z-20 grid size-9 cursor-pointer place-items-center rounded-lg bg-surface-inset text-muted-foreground transition-colors hover:bg-accent hover:text-primary">
         <X className="size-4" />
         <span className="sr-only">بستن پنجره</span>
       </DialogPrimitive.Close>
@@ -65,7 +59,7 @@ function DialogHeader({ className, ...props }: React.HTMLAttributes<HTMLDivEleme
   return (
     <div
       className={cn(
-        "sticky top-0 z-10 -mx-4 -mt-5 mb-1 flex flex-col gap-1.5 border-b border-border/50 bg-card px-4 pb-2.5 pt-5 pe-10 text-start sm:-mx-6 sm:-mt-6 sm:px-6 sm:pt-6 sm:pe-12",
+        "sticky top-0 z-10 -mx-panel mb-4 flex flex-col gap-1.5 border-b border-border bg-card px-panel py-4 pe-15 text-start",
         className
       )}
       {...props}
@@ -78,7 +72,7 @@ function DialogFooter({ className, ...props }: React.HTMLAttributes<HTMLDivEleme
   return (
     <div
       className={cn(
-        "sticky bottom-0 z-10 -mx-4 -mb-5 mt-1 flex flex-col-reverse gap-2 border-t border-border/50 bg-card px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:-mx-6 sm:-mb-6 sm:flex-row sm:justify-start sm:px-6 sm:pb-[max(1rem,env(safe-area-inset-bottom))]",
+        "sticky bottom-0 z-10 -mx-panel mt-4 flex flex-col-reverse gap-2 border-t border-border bg-card px-panel pt-3 pb-[max(0.875rem,env(safe-area-inset-bottom))] sm:flex-row sm:flex-wrap sm:justify-start",
         className
       )}
       {...props}
@@ -92,7 +86,7 @@ const DialogTitle = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DialogPrimitive.Title
     ref={ref}
-    className={cn("text-lg font-bold leading-snug text-slate-900", className)}
+    className={cn("text-lg font-extrabold text-foreground", className)}
     {...props}
   />
 ));
@@ -104,7 +98,7 @@ const DialogDescription = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DialogPrimitive.Description
     ref={ref}
-    className={cn("text-sm leading-relaxed text-slate-500", className)}
+    className={cn("text-sm leading-relaxed text-muted-foreground", className)}
     {...props}
   />
 ));

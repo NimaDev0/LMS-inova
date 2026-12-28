@@ -66,8 +66,8 @@ export default async function AdminAssignmentDetailPage({
   const late = submissions.filter((s) => s.versions[0]?.isLate).length;
 
   return (
-    <div className="space-y-6">
-      <header className="space-y-2">
+    <div className="admin-page admin-work">
+      <header className="admin-heading space-y-2">
         <Link
           href="/admin/assignments"
           className="inline-flex items-center gap-1 text-xs font-semibold text-slate-400 hover:text-violet-600"
@@ -76,7 +76,7 @@ export default async function AdminAssignmentDetailPage({
           بازگشت به فهرست تکالیف
         </Link>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h1 className="text-2xl font-extrabold text-slate-900">جزئیات تکلیف</h1>
+          <h1>جزئیات تکلیف</h1>
           {!assignment.isArchived ? (
             <Button asChild variant="outline" size="sm">
               <Link href={`/admin/assignments/${assignment.id}/edit`}>ویرایش تکلیف</Link>
@@ -109,7 +109,7 @@ export default async function AdminAssignmentDetailPage({
         />
       </AssignmentSummary>
 
-      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <section className="admin-metrics">
         <StatCard icon={Clock} value={faNumber(pending)} label="در انتظار ارزیابی" tone="amber" />
         <StatCard icon={RotateCcw} value={faNumber(revision)} label="نیازمند اصلاح" tone="blue" />
         <StatCard icon={CheckCircle2} value={faNumber(evaluated)} label="ارزیابی‌شده" tone="emerald" />
@@ -159,7 +159,7 @@ export default async function AdminAssignmentDetailPage({
                         maxScore={submission.score.maxScore}
                       />
                     ) : (
-                      <span className="text-[11px] text-slate-300">—</span>
+                      <span className="text-[11px] text-slate-500">—</span>
                     )}
                   </TableCell>
                   <TableCell className="text-[11px] text-slate-500">

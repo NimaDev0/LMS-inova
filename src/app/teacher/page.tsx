@@ -24,7 +24,7 @@ import {
   teacherTicketScopeWhere,
 } from "@/lib/course-groups";
 import { StatCard } from "@/components/shared/stat-card";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ActiveBadge } from "@/components/shared/status-badges";
 import { faNumber, excerpt } from "@/lib/utils";
@@ -117,22 +117,17 @@ export default async function TeacherDashboardPage() {
   ]);
 
   return (
-    <div className="space-y-7">
+    <div className="teacher-page teacher-overview">
       {/* خوشامدگویی */}
-      <section className="rise neu-raised-lg relative overflow-hidden rounded-3xl bg-brand-gradient p-6 text-white sm:p-8">
-        <div className="absolute inset-0 bg-dots opacity-70" aria-hidden="true" />
-        <div
-          className="absolute -bottom-24 -start-10 size-60 rounded-full bg-white/15 blur-3xl"
-          aria-hidden="true"
-        />
-        <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+      <section className="teacher-hero rise">
+        <div className="teacher-hero-inner">
           <div className="space-y-2">
-            <p className="flex items-center gap-1.5 text-xs font-semibold text-white/85">
+            <p className="flex items-center gap-2 text-xs font-semibold text-white/95">
               <Sparkles className="size-3.5" aria-hidden="true" />
               پنل مدرس اینوا
             </p>
-            <h1 className="text-2xl font-extrabold sm:text-3xl">{teacher.fullName} عزیز</h1>
-            <p className="max-w-xl text-sm leading-relaxed text-white/85">
+            <h1 className="text-2xl font-black sm:text-3xl">{teacher.fullName} عزیز</h1>
+            <p className="text-sm leading-7 text-white/95">
               {myCourses.length > 0
                 ? `${faNumber(groupIds.length)} گروه در ${faNumber(myCourses.length)} دوره، ${faNumber(
                     distinctStudents.length
@@ -140,25 +135,16 @@ export default async function TeacherDashboardPage() {
                 : "هنوز دوره‌ای به شما تخصیص نیافته است."}
             </p>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <Link
-              href="/teacher/assignments"
-              className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2 text-xs font-bold text-[#4a34c4] transition-transform duration-150 hover:bg-white/90 active:scale-[0.97]"
-            >
+          <div className="teacher-hero-actions">
+            <Link href="/teacher/assignments">
               <ClipboardList className="size-4" aria-hidden="true" />
               ارزیابی تکالیف
             </Link>
-            <Link
-              href="/teacher/attendance"
-              className="inline-flex items-center gap-2 rounded-xl bg-white/15 px-4 py-2 text-xs font-bold text-white backdrop-blur transition-colors hover:bg-white/25"
-            >
+            <Link href="/teacher/attendance">
               <CalendarCheck className="size-4" aria-hidden="true" />
               حضور و غیاب
             </Link>
-            <Link
-              href="/teacher/tickets"
-              className="inline-flex items-center gap-2 rounded-xl bg-white/15 px-4 py-2 text-xs font-bold text-white backdrop-blur transition-colors hover:bg-white/25"
-            >
+            <Link href="/teacher/tickets">
               <LifeBuoy className="size-4" aria-hidden="true" />
               پیام‌ها
             </Link>
@@ -166,8 +152,8 @@ export default async function TeacherDashboardPage() {
         </div>
       </section>
 
-      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard icon={BookOpen} value={faNumber(groupIds.length)} label="گروه اختصاص‌یافته" tone="violet" index={0} />
+      <section className="teacher-metrics">
+        <StatCard icon={BookOpen} value={faNumber(groupIds.length)} label="گروه اختصاص‌یافته" tone="cyan" index={0} />
         <StatCard
           icon={Users}
           value={faNumber(distinctStudents.length)}
@@ -185,8 +171,8 @@ export default async function TeacherDashboardPage() {
         />
       </section>
 
-      <section className="space-y-3">
-        <div className="flex items-center justify-between gap-2">
+      <section className="teacher-review">
+        <div className="teacher-row">
           <h2 className="flex items-center gap-2 text-lg font-bold text-foreground">
             <ClipboardList className="size-4 text-primary" aria-hidden="true" />
             تکالیف و ارزیابی
@@ -198,15 +184,15 @@ export default async function TeacherDashboardPage() {
             </Link>
           </Button>
         </div>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <StatCard icon={ClipboardList} value={faNumber(activeAssignments)} label="تکلیف فعال" tone="violet" index={0} />
+        <div className="teacher-review-stats">
+          <StatCard icon={ClipboardList} value={faNumber(activeAssignments)} label="تکلیف فعال" tone="cyan" index={0} />
           <StatCard icon={Clock} value={faNumber(pendingSubmissions)} label="در انتظار ارزیابی" tone="amber" index={1} />
           <StatCard icon={RotateCcw} value={faNumber(revisionSubmissions)} label="نیازمند اصلاح" tone="blue" index={2} />
         </div>
       </section>
 
       <section className="space-y-4">
-        <div className="flex items-center justify-between">
+        <div className="teacher-row">
           <h2 className="flex items-center gap-2 text-lg font-bold text-foreground">
             <BookOpen className="size-4 text-primary" aria-hidden="true" />
             دوره‌های من
@@ -233,30 +219,29 @@ export default async function TeacherDashboardPage() {
             </CardContent>
           </Card>
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="teacher-grid">
             {myCourses.slice(0, 6).map((course, index) => (
               <Card
                 key={course.id}
                 interactive
                 style={{ "--i": index } as React.CSSProperties}
-                className="rise relative flex flex-col overflow-hidden p-5"
+                className="teacher-course rise"
               >
-                <span
-                  className="absolute inset-x-0 top-0 h-1 bg-brand-gradient"
-                  aria-hidden="true"
-                />
-                <div className="flex items-start justify-between gap-2">
-                  <h3 className="text-[15px] font-bold leading-snug text-foreground">
+                <div className="teacher-course-title">
+                  <span className="teacher-glyph" aria-hidden="true">
+                    <BookOpen className="size-5" />
+                  </span>
+                  <h3 className="min-w-0 flex-1 text-base font-bold text-foreground">
                     {course.title}
                   </h3>
                   <ActiveBadge isActive={course.isActive} />
                 </div>
                 {course.description ? (
-                  <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+                  <p className="teacher-course-description">
                     {excerpt(course.description, 100)}
                   </p>
                 ) : null}
-                <div className="mt-3 flex flex-wrap items-center gap-3 text-[11px] font-semibold text-muted-foreground">
+                <div className="teacher-course-meta">
                   <span className="flex items-center gap-1.5">
                     <Layers className="size-3.5 text-primary" aria-hidden="true" />
                     {faNumber(course._count.sessions)} جلسه
@@ -266,7 +251,7 @@ export default async function TeacherDashboardPage() {
                     {faNumber(course._count.enrollments)} هنرجو
                   </span>
                 </div>
-                <div className="mt-4 flex items-center gap-2 border-t border-border/70 pt-3">
+                <div className="teacher-course-actions">
                   <Button asChild variant="outline" size="sm">
                     <Link href={`/teacher/courses/${course.id}`}>مدیریت دوره</Link>
                   </Button>
@@ -283,40 +268,34 @@ export default async function TeacherDashboardPage() {
         )}
       </section>
 
-      <section className="grid gap-4 md:grid-cols-2">
-        <Card interactive className="flex items-start gap-3 p-5">
-          <span
-            className="icon-tile size-11 shrink-0 bg-[linear-gradient(140deg,#6aa4ff,#3574e8)] text-white"
-            aria-hidden="true"
-          >
+      <section className="teacher-shortcuts">
+        <Card interactive className="teacher-shortcut">
+          <span className="teacher-glyph text-primary" aria-hidden="true">
             <ListOrdered className="size-5" />
           </span>
           <div className="min-w-0">
             <p className="text-sm font-bold text-foreground">جلسات و جزوه‌ها</p>
-            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+            <p className="teacher-shortcut-description">
               فهرست همه جلسات دوره‌های شما و مدیریت محتوای آموزشی هر جلسه
             </p>
-            <Button asChild variant="gradient" size="sm" className="mt-3">
+            <Button asChild variant="gradient" size="sm" className="self-start">
               <Link href="/teacher/sessions">مدیریت جلسات</Link>
             </Button>
           </div>
         </Card>
 
-        <Card interactive className="flex items-start gap-3 p-5">
-          <span
-            className="icon-tile size-11 shrink-0 bg-[linear-gradient(140deg,#ffcf68,#e39a1c)] text-white"
-            aria-hidden="true"
-          >
+        <Card interactive className="teacher-shortcut">
+          <span className="teacher-glyph text-warning" aria-hidden="true">
             <LifeBuoy className="size-5" />
           </span>
           <div className="min-w-0">
             <p className="text-sm font-bold text-foreground">پیام‌های پشتیبانی</p>
-            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+            <p className="teacher-shortcut-description">
               {openTickets > 0
                 ? `${faNumber(openTickets)} پیام در انتظار پاسخ شماست.`
                 : "در حال حاضر پیام بی‌پاسخی ندارید."}
             </p>
-            <Button asChild variant="outline" size="sm" className="mt-3">
+            <Button asChild variant="outline" size="sm" className="self-start">
               <Link href="/teacher/tickets">
                 <BookOpenCheck />
                 پیام‌ها

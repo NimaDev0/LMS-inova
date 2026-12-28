@@ -25,7 +25,7 @@ export function RankBadge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border font-bold",
+        "inline-flex max-w-full items-center gap-1.5 rounded-full border font-bold wrap-anywhere",
         TONES[color] ?? TONES.violet,
         size === "sm"
           ? "px-2.5 py-0.5 text-[11px]"

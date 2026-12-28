@@ -112,7 +112,7 @@ function DangerConfirm({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="cursor-pointer rounded-md p-1.5 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600"
+        className="grid size-9 cursor-pointer place-items-center rounded-lg text-destructive hover:bg-destructive/10"
         aria-label={title}
       >
         {children}
@@ -221,8 +221,8 @@ export function RanksManager({ ranks }: { ranks: RankRow[] }) {
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-xs leading-relaxed text-slate-400">
+      <div className="admin-rule-tools">
+        <p>
           آستانه‌ها و عنوان مقام‌ها را تغییر دهید؛ مقام‌ها بلافاصله برای همه هنرجویان بازمحاسبه
           می‌شوند.
         </p>
@@ -273,7 +273,7 @@ export function RanksManager({ ranks }: { ranks: RankRow[] }) {
                         setEditing(rank);
                         setOpen(true);
                       }}
-                      className="cursor-pointer rounded-md p-1.5 text-slate-400 hover:bg-violet-50 hover:text-violet-600"
+                      className="grid size-9 cursor-pointer place-items-center rounded-lg text-primary hover:bg-accent"
                       aria-label={`ویرایش ${rank.title}`}
                     >
                       <Pencil className="size-3.5" />
@@ -578,8 +578,8 @@ export function BadgesManager({ badges }: { badges: BadgeRow[] }) {
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-xs leading-relaxed text-slate-400">
+      <div className="admin-rule-tools">
+        <p>
           قوانین دریافت Badgeها را تعریف کنید. Badgeهای «امتیازی» با تغییر جدول مقام‌ها همگام
           می‌شوند.
         </p>
@@ -641,7 +641,7 @@ export function BadgesManager({ badges }: { badges: BadgeRow[] }) {
                 type="button"
                 disabled={pending}
                 onClick={() => toggle(badge.id)}
-                className="cursor-pointer rounded-md px-1.5 py-1 text-[10px] font-bold text-slate-500 hover:bg-slate-200 disabled:opacity-50"
+                className="min-h-9 cursor-pointer rounded-lg px-2 text-xs font-bold text-primary hover:bg-accent disabled:opacity-50"
               >
                 {badge.isActive ? "غیرفعال" : "فعال"}
               </button>
@@ -651,7 +651,7 @@ export function BadgesManager({ badges }: { badges: BadgeRow[] }) {
                   setEditing(badge);
                   setOpen(true);
                 }}
-                className="cursor-pointer rounded-md p-1.5 text-slate-400 hover:bg-violet-50 hover:text-violet-600"
+                className="grid size-9 cursor-pointer place-items-center rounded-lg text-primary hover:bg-accent"
                 aria-label={`ویرایش ${badge.title}`}
               >
                 <Pencil className="size-3.5" />

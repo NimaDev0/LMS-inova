@@ -19,7 +19,7 @@ export function InovaMark({ className }: { className?: string }) {
       decoding="async"
       draggable={false}
       aria-hidden="true"
-      className={cn("h-10 w-10 shrink-0 object-contain", className)}
+      className={cn("size-10 shrink-0 object-contain", className)}
     />
   );
 }
@@ -42,8 +42,8 @@ export function InovaLogo({
       <div className="min-w-0 leading-tight">
         <div
           className={cn(
-            "text-lg font-extrabold tracking-tight",
-            light ? "text-white" : "text-slate-900"
+            "text-lg font-black",
+            light ? "text-white" : "text-foreground"
           )}
         >
           اینوا
@@ -51,8 +51,8 @@ export function InovaLogo({
         {subtitle ? (
           <div
             className={cn(
-              "hidden text-[11px] font-medium sm:flex lg:hidden",
-              light ? "text-violet-200/90" : "text-slate-500"
+              "inova-subtitle hidden text-[11px] font-medium sm:flex lg:hidden",
+              light ? "text-violet-200/90" : "text-muted-foreground"
             )}
           >
             مرکز هوش مصنوعی

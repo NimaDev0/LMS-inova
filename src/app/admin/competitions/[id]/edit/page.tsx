@@ -29,7 +29,7 @@ export default async function AdminEditCompetitionPage({
   const courses = await competitionFormCourses(admin);
 
   return (
-    <div className="space-y-5">
+    <div className="admin-page admin-contests">
       <Link
         href={`/admin/competitions/${competition.id}`}
         className="inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground hover:text-primary"
@@ -38,9 +38,9 @@ export default async function AdminEditCompetitionPage({
         بازگشت به مسابقه
       </Link>
 
-      <header className="space-y-1">
-        <h1 className="flex items-center gap-2 text-2xl font-extrabold text-foreground">
-          <Pencil className="size-6 text-primary" aria-hidden="true" />
+      <header className="admin-heading space-y-2">
+        <h1>
+          <Pencil aria-hidden="true" />
           ویرایش مسابقه
         </h1>
         <p className="text-sm text-muted-foreground">

@@ -91,19 +91,19 @@ export default async function AdminSubmissionPage({
   }));
 
   return (
-    <div className="min-w-0 space-y-6">
-      <header className="min-w-0 space-y-2">
+    <div className="admin-page admin-work">
+      <header className="admin-heading space-y-2">
         <Link
           href={`/admin/assignments/${assignmentId}`}
           className="inline-flex min-h-11 max-w-full items-start gap-1 text-xs font-semibold text-slate-400 hover:text-violet-600 sm:min-h-0 sm:py-1"
         >
           <ArrowRight className="mt-0.5 size-3.5 shrink-0" />
-          <span className="break-words">
+          <span className="wrap-anywhere">
             بازگشت به تکلیف «{submission.assignment.title}»
           </span>
         </Link>
         <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <h1 className="break-words text-xl font-extrabold text-slate-900 sm:text-2xl">
+          <h1>
             بررسی پاسخ هنرجو
           </h1>
           <SubmissionStatusBadge status={submission.status} />
@@ -136,7 +136,7 @@ export default async function AdminSubmissionPage({
                     maxScore={submission.score.maxScore}
                   />
                 ) : null}
-                <span className="break-words">
+                <span className="wrap-anywhere">
                   آخرین ارسال: {formatJalaliDateTime(submission.lastSubmittedAt)}
                 </span>
               </div>

@@ -10,13 +10,11 @@ export default async function AdminAnalyticsPage() {
   await requireAdmin();
 
   return (
-    <div className="space-y-6">
-      <header className="flex flex-wrap items-end justify-between gap-3">
+    <div className="admin-page">
+      <header className="admin-heading admin-heading-row">
         <div className="space-y-1">
-          <h1 className="flex items-center gap-2 text-2xl font-extrabold text-foreground">
-            <span className="icon-tile size-9 bg-[linear-gradient(140deg,#8f74ff,#4d8dff)] text-white">
-              <ChartLine className="size-5" />
-            </span>
+          <h1>
+            <ChartLine aria-hidden="true" />
             تحلیل و آمار سامانه
           </h1>
           <p className="text-sm text-muted-foreground">

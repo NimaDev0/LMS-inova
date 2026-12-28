@@ -24,12 +24,9 @@ Label.displayName = "Label";
 
 // ---------- Input ----------
 
-const fieldBase =
-  "flex w-full rounded-xl border border-transparent bg-surface-inset px-3 py-2 text-sm text-foreground neu-inset-sm transition-[box-shadow,border-color,background-color] duration-150 placeholder:text-muted-foreground/70 focus-visible:border-primary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/25 disabled:cursor-not-allowed disabled:opacity-55 aria-invalid:border-destructive aria-invalid:ring-destructive/25";
-
 const Input = React.forwardRef<HTMLInputElement, React.ComponentProps<"input">>(
   ({ className, type, ...props }, ref) => (
-    <input ref={ref} type={type} className={cn(fieldBase, "h-10", className)} {...props} />
+    <input ref={ref} type={type} className={cn("ui-field h-control", className)} {...props} />
   )
 );
 Input.displayName = "Input";
@@ -42,7 +39,7 @@ const Textarea = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <textarea
     ref={ref}
-    className={cn(fieldBase, "min-h-24 resize-y leading-relaxed", className)}
+    className={cn("ui-field min-h-28 resize-y leading-relaxed", className)}
     {...props}
   />
 ));
@@ -57,8 +54,7 @@ const NativeSelect = React.forwardRef<
   <select
     ref={ref}
     className={cn(
-      fieldBase,
-      "h-10 cursor-pointer appearance-none bg-[length:16px] bg-[left_0.75rem_center] bg-no-repeat py-2 pe-3 ps-9",
+      "ui-field h-control cursor-pointer appearance-none bg-[length:16px] bg-[left_0.75rem_center] bg-no-repeat pe-10",
       "bg-[url('data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%237c82a0%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22m6%209%206%206%206-6%22%2F%3E%3C%2Fsvg%3E')]",
       className
     )}
@@ -78,7 +74,7 @@ const Checkbox = React.forwardRef<
   <CheckboxPrimitive.Root
     ref={ref}
     className={cn(
-      "peer size-4.5 shrink-0 cursor-pointer rounded-[6px] border border-border bg-surface-inset neu-inset-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground",
+      "peer size-5 shrink-0 cursor-pointer rounded-sm border border-input bg-card shadow-soft transition-colors hover:border-primary disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground",
       className
     )}
     {...props}
@@ -99,12 +95,12 @@ const Switch = React.forwardRef<
   <SwitchPrimitive.Root
     ref={ref}
     className={cn(
-      "peer neu-inset-sm inline-flex h-5.5 w-10 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:bg-primary data-[state=unchecked]:bg-border-strong",
+      "peer inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:bg-primary data-[state=unchecked]:bg-muted-foreground/65",
       className
     )}
     {...props}
   >
-    <SwitchPrimitive.Thumb className="pointer-events-none block size-4.5 rounded-full bg-white shadow-sm ring-0 transition-transform data-[state=checked]:-translate-x-[18px] data-[state=unchecked]:-translate-x-0.5 rtl:data-[state=checked]:-translate-x-[18px]" />
+    <SwitchPrimitive.Thumb className="pointer-events-none block size-5 rounded-full bg-white shadow-sm transition-transform data-[state=checked]:-translate-x-5 dark:data-[state=checked]:bg-primary-foreground" />
   </SwitchPrimitive.Root>
 ));
 Switch.displayName = "Switch";
@@ -114,7 +110,7 @@ Switch.displayName = "Switch";
 function FieldError({ message }: { message?: string | null }) {
   if (!message) return null;
   return (
-    <p className="text-xs font-medium text-destructive" role="alert">
+    <p className="text-xs font-semibold leading-relaxed text-destructive" role="alert">
       {message}
     </p>
   );

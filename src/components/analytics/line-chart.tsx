@@ -83,7 +83,7 @@ export function LineChart({
 
   if (!hasData) {
     return (
-      <div className="neu-inset flex h-[220px] flex-col items-center justify-center gap-2 rounded-xl px-4 text-center">
+      <div className="admin-chart-empty">
         <svg viewBox="0 0 48 24" className="size-12 text-muted-foreground/50" aria-hidden="true">
           <path
             d="M2 20 L12 12 L20 16 L30 6 L38 11 L46 4"
@@ -95,7 +95,7 @@ export function LineChart({
           />
         </svg>
         <p className="text-sm font-semibold text-muted-foreground">{emptyText}</p>
-        <p className="text-xs text-muted-foreground/80">با ثبت رکوردهای جدید، روند این‌جا شکل می‌گیرد.</p>
+        <p className="text-xs text-muted-foreground">با ثبت رکوردهای جدید، روند این‌جا شکل می‌گیرد.</p>
       </div>
     );
   }
@@ -135,7 +135,7 @@ export function LineChart({
           >
             <defs>
               <linearGradient id={`fill-${gradientId}`} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor={series[0]?.color ?? "var(--brand-violet)"} stopOpacity="0.28" />
+                <stop offset="0%" stopColor={series[0]?.color ?? "var(--brand-violet)"} stopOpacity="0.2" />
                 <stop offset="100%" stopColor={series[0]?.color ?? "var(--brand-violet)"} stopOpacity="0" />
               </linearGradient>
             </defs>
@@ -217,7 +217,7 @@ export function LineChart({
 
           {active !== null ? (
             <div
-              className="neu-raised pointer-events-none absolute top-1 z-10 min-w-32 rounded-xl px-3 py-2 text-[11px] shadow-soft"
+              className="admin-tooltip"
               style={{
                 left: `min(max(${(x(active) / VIEW_W) * 100}%, 4rem), calc(100% - 4rem))`,
                 transform: "translateX(-50%)",

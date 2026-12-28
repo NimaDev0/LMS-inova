@@ -200,7 +200,7 @@ export function StudentsTable({
                   </TableCell>
                   <TableCell className="sticky start-0 z-10 bg-card">
                     <div className="flex items-center gap-3">
-                      <span className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand-gradient text-sm font-bold text-white">
+                      <span className="admin-avatar">
                         {avatar ? (
                           // eslint-disable-next-line @next/next/no-img-element
                           <img
@@ -214,13 +214,13 @@ export function StudentsTable({
                           student.fullName.trim().charAt(0) || "؟"
                         )}
                       </span>
-                      <span className="font-bold text-slate-800">{student.fullName}</span>
+                      <span className="font-semibold text-foreground">{student.fullName}</span>
                     </div>
                   </TableCell>
                   <TableCell>
                     <code
                       dir="ltr"
-                      className="rounded-md bg-slate-100 px-2 py-1 font-mono text-xs text-slate-600"
+                      className="admin-id"
                     >
                       {student.username}
                     </code>
@@ -229,12 +229,12 @@ export function StudentsTable({
                     {student.nationalId ? (
                       <code
                         dir="ltr"
-                        className="whitespace-nowrap rounded-md bg-slate-100 px-2 py-1 font-mono text-xs text-slate-700"
+                        className="whitespace-nowrap admin-id"
                       >
                         {student.nationalId}
                       </code>
                     ) : (
-                      <span className="text-xs text-slate-300">—</span>
+                      <span className="text-xs text-slate-500">—</span>
                     )}
                   </TableCell>
                   <TableCell className="hidden lg:table-cell">
@@ -242,13 +242,13 @@ export function StudentsTable({
                       <a
                         href={`tel:${student.phone}`}
                         dir="ltr"
-                        className="flex items-center gap-1.5 font-mono text-xs font-semibold whitespace-nowrap text-violet-700 transition-colors hover:text-violet-900"
+                        className="flex items-center gap-1.5 font-mono text-xs font-semibold whitespace-nowrap text-primary hover:underline"
                       >
                         <Phone className="size-3.5" />
                         {student.phone}
                       </a>
                     ) : (
-                      <span className="text-xs text-slate-300">—</span>
+                      <span className="text-xs text-slate-500">—</span>
                     )}
                   </TableCell>
                   <TableCell className="px-2 text-center">
@@ -387,7 +387,7 @@ export function StudentsTable({
                           variant="ghost"
                           size="iconSm"
                           title="حذف هنرجو"
-                          className="text-red-500 hover:bg-red-50 hover:text-red-600"
+                          className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                         >
                           <Trash2 />
                         </Button>
@@ -430,7 +430,7 @@ export function StudentsTable({
                 <article
                   key={student.id}
                   data-state={selected.has(student.id) ? "selected" : undefined}
-                  className={cn("neu-raised rounded-2xl p-3.5", selected.has(student.id) && "bg-accent/60")}
+                  className={cn("admin-person", selected.has(student.id) && "bg-accent/60")}
                 >
                   <div className="flex items-start gap-3">
                     <Checkbox
@@ -439,7 +439,7 @@ export function StudentsTable({
                       aria-label={`انتخاب ${student.fullName}`}
                       className="mt-1"
                     />
-                    <span className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand-gradient text-sm font-bold text-white">
+                    <span className="admin-avatar">
                       {avatar ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img src={avatar} alt="" className="size-full object-cover" width={40} height={40} />
@@ -466,7 +466,7 @@ export function StudentsTable({
                     <ActiveBadge isActive={student.isActive} />
                   </div>
 
-                  <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border/60 pt-3">
+                  <div className="admin-person-actions">
                     <AssignedCoursesDialog
                       userId={student.id}
                       fullName={student.fullName}
@@ -478,7 +478,7 @@ export function StudentsTable({
                         </Button>
                       }
                     />
-                    <div className="ms-auto flex items-center gap-1">
+                    <div className="contents">
                       {student.isActive ? (
                         <DeactivateStudentDialog
                           student={student}
@@ -575,7 +575,7 @@ export function StudentsTable({
                           size="iconSm"
                           title="حذف هنرجو"
                           aria-label={`حذف ${student.fullName}`}
-                          className="text-red-500 hover:bg-red-50 hover:text-red-600"
+                          className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                         >
                           <Trash2 />
                         </Button>

@@ -67,7 +67,7 @@ export function ConfirmActionButton({
           ) : null}
         </AlertDialogHeader>
         {error ? (
-          <p className="rounded-lg bg-red-50 px-3 py-2 text-sm font-medium text-red-700" role="alert">
+          <p className="ui-feedback text-destructive" role="alert">
             {error}
           </p>
         ) : null}
@@ -75,7 +75,7 @@ export function ConfirmActionButton({
           <AlertDialogCancel disabled={pending}>{cancelText}</AlertDialogCancel>
           <AlertDialogAction
             onClick={handleConfirm}
-            className={destructive ? undefined : "bg-primary hover:bg-primary/90"}
+            className={destructive ? undefined : "bg-primary text-primary-foreground hover:bg-primary/90"}
           >
             {pending ? "در حال انجام…" : confirmText}
           </AlertDialogAction>

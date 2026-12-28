@@ -14,10 +14,7 @@ const AlertDialogOverlay = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <AlertDialogPrimitive.Overlay
     ref={ref}
-    className={cn(
-      "fixed inset-0 z-50 bg-slate-950/40 backdrop-blur-[2px] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
-      className
-    )}
+    className={cn("ui-overlay", className)}
     {...props}
   />
 ));
@@ -33,7 +30,7 @@ const AlertDialogContent = React.forwardRef<
       ref={ref}
       className={cn(
         // مرکز واقعی صفحه، عرض امن موبایل و اسکرول داخلی برای پیام‌های طولانی
-        "fixed left-1/2 top-1/2 z-50 grid max-h-[calc(100dvh-1.5rem)] w-[calc(100dvw-1.5rem)] max-w-md -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto overscroll-contain rounded-2xl border border-border bg-card p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-soft-lg duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 sm:p-6",
+        "ui-modal grid max-w-md gap-4 overflow-y-auto overscroll-contain p-panel pb-[max(1.25rem,env(safe-area-inset-bottom))]",
         className
       )}
       {...props}
@@ -49,7 +46,7 @@ function AlertDialogHeader({ className, ...props }: React.HTMLAttributes<HTMLDiv
 function AlertDialogFooter({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn("flex flex-col-reverse gap-2 sm:flex-row sm:justify-start", className)}
+      className={cn("flex flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:flex-wrap sm:justify-start", className)}
       {...props}
     />
   );
@@ -61,7 +58,7 @@ const AlertDialogTitle = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <AlertDialogPrimitive.Title
     ref={ref}
-    className={cn("text-lg font-bold text-slate-900", className)}
+    className={cn("text-lg font-extrabold text-foreground", className)}
     {...props}
   />
 ));
@@ -73,7 +70,7 @@ const AlertDialogDescription = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <AlertDialogPrimitive.Description
     ref={ref}
-    className={cn("text-sm leading-relaxed text-slate-500", className)}
+    className={cn("text-sm leading-relaxed text-muted-foreground", className)}
     {...props}
   />
 ));

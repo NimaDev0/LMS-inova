@@ -45,20 +45,20 @@ export default async function StudentAttendanceScanPage({
   });
 
   return (
-    <div className="space-y-5">
-      <header className="space-y-2">
+    <div className="student-page student-scan">
+      <header className="student-heading">
         <Link
           href="/dashboard/attendance"
-          className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-violet-700"
+          className="inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground hover:text-primary"
         >
           <ArrowRight className="size-3.5" />
           بازگشت به حضور و غیاب
         </Link>
-        <h1 className="flex items-center gap-2 text-2xl font-extrabold text-slate-900">
-          <QrCode className="size-6 text-violet-500" />
+        <h1>
+          <QrCode className="size-6 text-primary" />
           ثبت حضور با QR
         </h1>
-        <p className="text-sm text-slate-500">
+        <p className="text-sm text-muted-foreground">
           دوربین گوشی را فعال کنید و QR جلسه را اسکن نمایید. ثبت نهایی با حساب خودتان و در سرور
           اعتبارسنجی می‌شود.
         </p>
@@ -79,21 +79,21 @@ export default async function StudentAttendanceScanPage({
         </CardHeader>
         <CardContent className="space-y-2">
           {activeSessions.length === 0 ? (
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-muted-foreground">
               در این لحظه جلسه فعالی در دوره‌های شما وجود ندارد.
             </p>
           ) : (
             activeSessions.map((row) => (
               <div
                 key={`${row.course.title}-${row.session.sortOrder}`}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-emerald-50/60 px-3 py-2 text-xs"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-success/10 px-3 py-2 text-xs"
               >
-                <span className="font-bold text-emerald-800">
+                <span className="font-bold text-success">
                   جلسه {row.session.sortOrder + 1} — {row.session.title}
                 </span>
-                <span className="text-emerald-700">{row.course.title}</span>
+                <span className="text-success">{row.course.title}</span>
                 {row.startedAt ? (
-                  <span className="text-[11px] text-emerald-700">
+                  <span className="text-[11px] text-success">
                     شروع: {formatJalaliDateTime(row.startedAt)}
                   </span>
                 ) : null}
@@ -103,7 +103,7 @@ export default async function StudentAttendanceScanPage({
         </CardContent>
       </Card>
 
-      <p className="rounded-xl border border-border bg-card px-4 py-3 text-[11px] leading-relaxed text-slate-500">
+      <p className="rounded-xl border border-border bg-card px-4 py-3 text-[11px] leading-relaxed text-muted-foreground">
         نکته امنیتی: اسکن QR فقط اعتبار کد جلسه و عضویت شما در دوره را بررسی می‌کند و تأیید
         حضور فیزیکی در کلاس محسوب نمی‌شود. برای استفاده از دوربین، مرورگر باید به صفحه امن
         (https یا localhost) دسترسی داشته باشد.

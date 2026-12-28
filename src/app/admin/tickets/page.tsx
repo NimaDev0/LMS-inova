@@ -124,16 +124,16 @@ export default async function AdminTicketsPage({
   });
 
   return (
-    <div className="space-y-6">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-extrabold text-foreground">پیام‌های پشتیبانی</h1>
+    <div className="admin-page admin-support">
+      <header className="admin-heading space-y-2">
+        <h1>پیام‌های پشتیبانی</h1>
         <p className="text-sm text-muted-foreground">
           نظارت کامل بر تمام پیام‌های سامانه و مکاتبات هنرجویان و مدرس‌ها
         </p>
       </header>
 
       {/* صافی وضعیت */}
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="admin-tabs">
         {FILTER_TABS.map((tab) => {
           const params = new URLSearchParams();
           if (tab.key !== "all") params.set("status", tab.key);
@@ -146,7 +146,7 @@ export default async function AdminTicketsPage({
               key={tab.key}
               href={`/admin/tickets${qs ? `?${qs}` : ""}`}
               className={cn(
-                "flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition-colors",
+                "flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm font-semibold transition-colors",
                 filter === tab.key
                   ? "border-transparent bg-brand-gradient text-white shadow-sm"
                   : "border-border bg-card text-foreground/80 hover:bg-secondary/60"
@@ -167,7 +167,7 @@ export default async function AdminTicketsPage({
       </div>
 
       {/* فیلترهای دوره/مدرس/هنرجو */}
-      <form method="get" action="/admin/tickets" className="flex flex-wrap items-end gap-3">
+      <form method="get" action="/admin/tickets" className="admin-filter flex flex-wrap items-end gap-3">
         {filter !== "all" ? <input type="hidden" name="status" value={filter} /> : null}
         <div className="w-full sm:w-48">
           <label htmlFor="filter-course" className="mb-1.5 block text-xs font-bold text-muted-foreground">
@@ -195,7 +195,7 @@ export default async function AdminTicketsPage({
             ))}
           </NativeSelect>
         </div>
-        <div className="w-full flex-1 sm:min-w-52">
+        <div className="w-full sm:min-w-52 sm:flex-1">
           <label htmlFor="filter-q" className="mb-1.5 block text-xs font-bold text-muted-foreground">
             هنرجو (نام یا نام کاربری)
           </label>

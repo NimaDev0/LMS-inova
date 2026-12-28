@@ -63,12 +63,12 @@ export function TeacherCoursesList({ initial }: { initial: CourseChunk<CourseLis
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="teacher-grid">
         {rows.map((course, index) => (
           <Link
             key={course.id}
             href={`/teacher/courses/${course.id}`}
-            className="group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-soft transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-soft-lg"
+            className="group teacher-cover-card card-lift"
           >
             <CourseCover
               courseId={course.id}
@@ -77,11 +77,11 @@ export function TeacherCoursesList({ initial }: { initial: CourseChunk<CourseLis
               priority={index < 3}
             >
               {course.groupCodes.length > 0 ? (
-                <div className="absolute bottom-3 end-3 flex max-w-[75%] flex-wrap justify-end gap-1">
+                <div className="teacher-cover-groups">
                   {course.groupCodes.map((code) => (
                     <span
                       key={code}
-                      className="rounded-full bg-black/35 px-2 py-0.5 text-[10px] font-bold text-white backdrop-blur"
+                      className="teacher-group-code"
                     >
                       گروه {code}
                     </span>
@@ -93,7 +93,7 @@ export function TeacherCoursesList({ initial }: { initial: CourseChunk<CourseLis
             <div className="flex flex-1 flex-col gap-3 p-4 sm:p-5">
               <div className="flex items-start justify-between gap-2">
                 <h2
-                  className="line-clamp-2 min-h-[2rem] min-w-0 break-words text-base font-bold leading-snug text-foreground"
+                  className="line-clamp-2 min-w-0 text-base font-bold text-foreground"
                   title={course.title}
                 >
                   {course.title}
@@ -109,8 +109,8 @@ export function TeacherCoursesList({ initial }: { initial: CourseChunk<CourseLis
                 <p className="min-h-[2.5rem] text-sm text-muted-foreground">بدون توضیح</p>
               )}
 
-              <div className="mt-auto flex items-center justify-between gap-3 border-t border-border/70 pt-3">
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs font-semibold text-muted-foreground">
+              <div className="mt-auto flex items-center justify-between gap-2 border-t pt-3">
+                <div className="teacher-course-meta">
                   <span className="flex items-center gap-1.5">
                     <Layers className="size-4 text-primary" aria-hidden="true" />
                     {faNumber(course.sessionCount)} جلسه
@@ -121,7 +121,7 @@ export function TeacherCoursesList({ initial }: { initial: CourseChunk<CourseLis
                   </span>
                 </div>
                 <ChevronLeft
-                  className="size-5 shrink-0 text-border-strong transition-all group-hover:-translate-x-1 group-hover:text-primary"
+                  className="size-5 shrink-0 text-primary transition-transform group-hover:-translate-x-1"
                   aria-hidden="true"
                 />
               </div>

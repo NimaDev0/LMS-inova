@@ -27,7 +27,7 @@ export function LoginForm() {
   const showKeyboardHint = hasPersianArabicCharacters(username);
 
   return (
-    <form action={formAction} className="mt-8 space-y-5" noValidate>
+    <form action={formAction} className="mt-6 space-y-5 md:mt-8" noValidate>
       <div className="space-y-2">
         <Label htmlFor="username">نام کاربری</Label>
         <Input
@@ -35,7 +35,7 @@ export function LoginForm() {
           name="username"
           autoComplete="username"
           dir="ltr"
-          className="text-start placeholder:text-right"
+          className="text-start"
           placeholder="مثلاً: ali.hosseini"
           value={username}
           onChange={(event) => setUsername(event.target.value)}
@@ -48,7 +48,7 @@ export function LoginForm() {
             id="username-keyboard-hint"
             role="status"
             aria-live="polite"
-            className="flex items-start gap-1.5 rounded-xl border border-warning/25 bg-warning/10 px-3 py-2 text-xs font-medium leading-relaxed text-warning"
+            className="ui-feedback flex items-start gap-2 text-xs text-warning"
           >
             <Keyboard className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
             <span>کیبورد شما فارسی است؛ لطفاً زبان کیبورد را به انگلیسی تغییر دهید.</span>
@@ -64,7 +64,7 @@ export function LoginForm() {
           type="password"
           autoComplete="current-password"
           dir="ltr"
-          className="text-start placeholder:text-right"
+          className="text-start"
           placeholder="••••••••"
           required
         />
@@ -77,8 +77,8 @@ export function LoginForm() {
         {!pending ? <LogIn /> : null}
       </Button>
 
-      <p className="flex items-center justify-center gap-1.5 pt-2 text-center text-xs leading-relaxed text-slate-400">
-        <ShieldCheck className="size-3.5" />
+      <p className="access-note">
+        <ShieldCheck className="size-4 shrink-0" />
         ثبت‌نام عمومی وجود ندارد؛ حساب‌ها فقط از طرف مدیریت ساخته می‌شوند.
       </p>
     </form>

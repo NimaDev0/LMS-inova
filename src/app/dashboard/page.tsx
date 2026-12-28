@@ -136,7 +136,7 @@ export default async function StudentDashboardPage() {
   const nextBadge = overview.badges.slice(-3).reverse();
 
   return (
-    <div className="space-y-7">
+    <div className="student-page student-overview">
       {/* Hero هنرجو — بازطراحی آپدیت ۰۵ */}
       <StudentDashboardHero
         fullName={student.fullName}
@@ -151,10 +151,10 @@ export default async function StudentDashboardPage() {
       />
 
       {/* شاخص‌های سریع */}
-      <section className="grid grid-cols-2 gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
+      <section className="student-stats">
         <StatCard
           icon={BookOpen}
-          tone="violet"
+          tone="cyan"
           value={faNumber(courses.length)}
           label="دوره فعال"
           index={0}
@@ -184,7 +184,7 @@ export default async function StudentDashboardPage() {
 
       {/* دوره‌ها */}
       <section className="space-y-4">
-        <div className="flex items-center justify-between gap-2">
+        <div className="student-row">
           <h2 className="flex items-center gap-2 text-lg font-bold text-foreground">
             <BookOpen className="size-4 text-primary" aria-hidden="true" />
             دوره‌های من
@@ -204,7 +204,7 @@ export default async function StudentDashboardPage() {
             description="به‌محض اینکه مدیریت مرکز شما را در دوره‌ای ثبت کند، اینجا نمایش داده می‌شود."
           />
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="student-grid">
             {courses.slice(0, 6).map((course, index) => {
               const enrollment = course.enrollments[0] ?? null;
               const groupId = enrollment?.groupId ?? null;
@@ -237,7 +237,7 @@ export default async function StudentDashboardPage() {
         <Card className="flex min-w-0 flex-col">
           <CardHeader className="flex-row items-center justify-between gap-2 pb-3">
             <CardTitle className="flex items-center gap-2 text-sm">
-              <span className="icon-tile size-8 bg-[linear-gradient(140deg,#6aa4ff,#3574e8)] text-white">
+              <span className="icon-tile size-8 student-glyph text-info">
                 <ClipboardList className="size-4" />
               </span>
               تکالیف نزدیک
@@ -260,13 +260,13 @@ export default async function StudentDashboardPage() {
                   <li key={row.id}>
                     <Link
                       href={`/dashboard/assignments/${row.id}`}
-                      className="group flex items-center gap-3 rounded-xl border border-border/70 bg-card p-3 transition-[border-color,background-color,transform] duration-150 hover:-translate-y-0.5 hover:border-primary/40"
+                      className="student-task card-lift"
                     >
                       <span
                         className={`icon-tile size-9 shrink-0 ${
                           row.submissionStatus === "NEEDS_REVISION"
-                            ? "bg-[linear-gradient(140deg,#ff8fa2,#e0405c)] text-white"
-                            : "bg-[linear-gradient(140deg,#8f74ff,#6144ea)] text-white"
+                            ? "student-glyph text-destructive"
+                            : "student-glyph text-primary"
                         }`}
                         aria-hidden="true"
                       >
@@ -302,7 +302,7 @@ export default async function StudentDashboardPage() {
         <Card className="flex min-w-0 flex-col">
           <CardHeader className="flex-row items-center justify-between gap-2 pb-3">
             <CardTitle className="flex items-center gap-2 text-sm">
-              <span className="icon-tile size-8 bg-[linear-gradient(140deg,#43dfa2,#0f9d63)] text-white">
+              <span className="icon-tile size-8 student-glyph text-success">
                 <CalendarCheck className="size-4" />
               </span>
               حضور و غیاب من
@@ -315,11 +315,11 @@ export default async function StudentDashboardPage() {
             </Button>
           </CardHeader>
           <CardContent className="flex-1">
-            <ul className="grid grid-cols-5 gap-2 text-center">
+            <ul className="student-presence">
               {[
                 { label: "حاضر", value: attendance.PRESENT, icon: CheckCircle2, tone: "text-success" },
                 { label: "غایب", value: attendance.ABSENT, icon: XCircle, tone: "text-destructive" },
-                { label: "تأخیر", value: attendance.LATE, icon: Clock, tone: "text-achievement" },
+                { label: "تأخیر", value: attendance.LATE, icon: Clock, tone: "text-warning" },
                 { label: "موجه", value: attendance.EXCUSED, icon: ShieldCheck, tone: "text-info" },
                 {
                   label: "ثبت‌نشده",
@@ -328,7 +328,7 @@ export default async function StudentDashboardPage() {
                   tone: "text-muted-foreground",
                 },
               ].map((item) => (
-                <li key={item.label} className="neu-inset rounded-xl px-1 py-3">
+                <li key={item.label} className="rounded-xl bg-surface-inset px-1 py-3">
                   <item.icon className={`mx-auto size-4 ${item.tone}`} aria-hidden="true" />
                   <p className="mt-1 text-lg font-extrabold tabular-nums text-foreground">
                     {faNumber(item.value)}
@@ -353,7 +353,7 @@ export default async function StudentDashboardPage() {
           />
           <CardHeader className="relative flex-row items-center gap-2 pb-3">
             <CardTitle className="flex items-center gap-2 text-sm">
-              <span className="icon-tile size-8 bg-[linear-gradient(140deg,#ffcf68,#e39a1c)] text-white">
+              <span className="icon-tile size-8 student-glyph text-achievement">
                 <Trophy className="size-4" />
               </span>
               پیشرفت و رتبه
@@ -397,9 +397,9 @@ export default async function StudentDashboardPage() {
                     : "🏆"}
                 </span>
               </div>
-              <div className="neu-inset h-2.5 overflow-hidden rounded-full">
+              <div className="h-2.5 overflow-hidden rounded-full bg-surface-inset">
                 <div
-                  className="h-full rounded-full bg-brand-gradient transition-[width] duration-500 ease-[var(--ease-out)]"
+                  className="student-fill bg-brand-gradient"
                   style={{ width: `${Math.max(4, Math.round(overview.progressPercent))}%` }}
                 />
               </div>
@@ -440,10 +440,10 @@ export default async function StudentDashboardPage() {
                   <li
                     key={badge.id}
                     style={{ "--i": index } as React.CSSProperties}
-                    className="pop neu-raised flex flex-col items-center gap-1.5 rounded-xl px-2 py-3 text-center"
+                    className="student-medal pop"
                   >
                     <span
-                      className="icon-tile size-10 rounded-full bg-[linear-gradient(140deg,#ffcf68,#e39a1c)] text-white"
+                      className="icon-tile size-10 rounded-full student-glyph text-achievement"
                       aria-hidden="true"
                     >
                       <BadgeIcon
@@ -470,7 +470,7 @@ export default async function StudentDashboardPage() {
         <Card className="min-w-0">
           <CardHeader className="flex-row items-center justify-between gap-2 pb-3">
             <CardTitle className="flex items-center gap-2 text-sm">
-              <span className="icon-tile size-8 bg-[linear-gradient(140deg,#ff8fa2,#e0405c)] text-white">
+              <span className="icon-tile size-8 student-glyph text-destructive">
                 <Bell className="size-4" />
               </span>
               آخرین اعلان‌ها
@@ -507,7 +507,7 @@ export default async function StudentDashboardPage() {
                             {item.body}
                           </p>
                         ) : null}
-                        <p className="mt-1 text-[10px] text-muted-foreground/80">
+                        <p className="mt-1 text-xs text-muted-foreground">
                           {formatJalaliDateTime(item.createdAt)}
                         </p>
                       </div>
@@ -524,9 +524,9 @@ export default async function StudentDashboardPage() {
           </CardContent>
         </Card>
 
-        <Card className="flex min-w-0 flex-col justify-between gap-4 p-5">
+        <Card className="student-help">
           <div className="flex items-start gap-3">
-            <span className="icon-tile size-11 bg-[linear-gradient(140deg,#5fe0f0,#1aa7bd)] text-white">
+            <span className="icon-tile size-11 student-glyph text-primary">
               <LifeBuoy className="size-5" aria-hidden="true" />
             </span>
             <div>

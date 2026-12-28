@@ -32,10 +32,10 @@ export default async function TeacherStudentsPage({
   });
 
   return (
-    <div className="space-y-6">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-extrabold text-slate-900">هنرجویان من</h1>
-        <p className="text-sm text-slate-500">
+    <div className="teacher-page teacher-roster">
+      <header className="teacher-heading space-y-2">
+        <h1>هنرجویان من</h1>
+        <p className="text-sm text-muted-foreground">
           هنرجویان عضو گروه‌های تخصیص‌یافته به شما ({faNumber(result.total)} نفر)
         </p>
       </header>
@@ -48,20 +48,20 @@ export default async function TeacherStudentsPage({
         />
       ) : (
         <div className="space-y-3">
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="teacher-learners">
             {result.items.map((student) => (
-              <Card key={student.id} className="flex items-center gap-4 p-4">
-                <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-brand-gradient text-base font-bold text-white">
+              <Card key={student.id} className="teacher-learner">
+                <span className="teacher-avatar">
                   {student.fullName.trim().charAt(0) || "؟"}
                 </span>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className="truncate font-bold text-slate-800">{student.fullName}</p>
+                    <p className="truncate font-bold text-foreground">{student.fullName}</p>
                     <ActiveBadge isActive={student.isActive} />
                   </div>
                   <p
                     dir="ltr"
-                    className="mt-0.5 truncate text-start font-mono text-[11px] text-slate-400"
+                    className="mt-0.5 truncate text-start font-mono text-[11px] text-muted-foreground"
                   >
                     {student.username}
                   </p>
@@ -69,7 +69,7 @@ export default async function TeacherStudentsPage({
                     {student.courses.map((title) => (
                       <span
                         key={title}
-                        className="truncate rounded-full bg-violet-50 px-2 py-0.5 text-[11px] font-semibold text-violet-700"
+                        className="teacher-chip truncate"
                       >
                         {title}
                       </span>
@@ -97,10 +97,10 @@ export default async function TeacherStudentsPage({
         </div>
       )}
 
-      <p className="flex items-center gap-2 text-xs leading-relaxed text-slate-400">
+      <p className="teacher-note">
         <Users className="size-3.5" />
         برای مشاهده جلسات هر دوره به{" "}
-        <Link href="/teacher/sessions" className="font-bold text-violet-500 hover:text-violet-700">
+        <Link href="/teacher/sessions" className="font-bold text-primary hover:underline">
           جلسات و جزوه‌ها
         </Link>{" "}
         مراجعه کنید.

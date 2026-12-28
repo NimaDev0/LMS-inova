@@ -54,7 +54,7 @@ export function TicketStatusControls({
             size="sm"
             disabled={pending}
             onClick={() => set("CLOSED")}
-            className="text-red-600 hover:bg-red-50"
+            className="text-destructive hover:bg-destructive/10 hover:text-destructive"
           >
             <Lock />
             بستن پیام

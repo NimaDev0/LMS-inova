@@ -131,7 +131,7 @@ export function TeachersTable({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="admin-search">
         <div className="relative w-full sm:max-w-xs">
           <Search className="absolute start-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
           <Input
@@ -203,7 +203,7 @@ export function TeachersTable({
                   </TableCell>
                   <TableCell className="sticky start-0 z-10 bg-card">
                     <div className="flex items-center gap-3">
-                      <span className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-blue-100 text-sm font-bold text-blue-700">
+                      <span className="admin-avatar">
                         {avatar ? (
                           // eslint-disable-next-line @next/next/no-img-element
                           <img
@@ -217,13 +217,13 @@ export function TeachersTable({
                           teacher.fullName.trim().charAt(0) || "؟"
                         )}
                       </span>
-                      <span className="font-bold text-slate-800">{teacher.fullName}</span>
+                      <span className="font-semibold text-foreground">{teacher.fullName}</span>
                     </div>
                   </TableCell>
                   <TableCell>
                     <code
                       dir="ltr"
-                      className="rounded-md bg-slate-100 px-2 py-1 font-mono text-xs text-slate-600"
+                      className="admin-id"
                     >
                       {teacher.username}
                     </code>
@@ -232,12 +232,12 @@ export function TeachersTable({
                     {teacher.nationalId ? (
                       <code
                         dir="ltr"
-                        className="whitespace-nowrap rounded-md bg-slate-100 px-2 py-1 font-mono text-xs text-slate-700"
+                        className="whitespace-nowrap admin-id"
                       >
                         {teacher.nationalId}
                       </code>
                     ) : (
-                      <span className="text-xs text-slate-300">—</span>
+                      <span className="text-xs text-slate-500">—</span>
                     )}
                   </TableCell>
                   <TableCell className="px-2 text-center">
@@ -332,7 +332,7 @@ export function TeachersTable({
                           variant="ghost"
                           size="iconSm"
                           title="حذف مدرس"
-                          className="text-red-500 hover:bg-red-50 hover:text-red-600"
+                          className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                         >
                           <Trash2 />
                         </Button>
@@ -351,9 +351,9 @@ export function TeachersTable({
             {filtered.map((teacher) => {
               const avatar = avatarSrc(teacher.id, teacher.avatarKey);
               return (
-                <article key={teacher.id} className="neu-raised rounded-2xl p-3.5">
+                <article key={teacher.id} className="admin-person">
                   <div className="flex items-start gap-3">
-                    <span className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-blue-100 text-sm font-bold text-blue-700">
+                    <span className="admin-avatar">
                       {avatar ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img src={avatar} alt="" className="size-full object-cover" width={40} height={40} />
@@ -375,7 +375,7 @@ export function TeachersTable({
                     <ActiveBadge isActive={teacher.isActive} />
                   </div>
 
-                  <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border/60 pt-3">
+                  <div className="admin-person-actions">
                     <AssignedCoursesDialog
                       userId={teacher.id}
                       fullName={teacher.fullName}
@@ -387,7 +387,7 @@ export function TeachersTable({
                         </Button>
                       }
                     />
-                    <div className="ms-auto flex items-center gap-1">
+                    <div className="contents">
                       <ActiveToggle
                         checked={teacher.isActive}
                         action={toggleTeacherActiveAction.bind(null, teacher.id)}
@@ -440,7 +440,7 @@ export function TeachersTable({
                           size="iconSm"
                           title="حذف مدرس"
                           aria-label={`حذف ${teacher.fullName}`}
-                          className="text-red-500 hover:bg-red-50 hover:text-red-600"
+                          className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                         >
                           <Trash2 />
                         </Button>

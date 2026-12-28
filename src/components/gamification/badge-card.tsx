@@ -76,10 +76,10 @@ export function BadgeCard({ badge, index = 0 }: { badge: BadgeCardData; index?: 
     <div
       style={{ "--i": index } as React.CSSProperties}
       className={cn(
-        "group pop relative flex flex-col overflow-hidden rounded-2xl border p-4 transition-[transform,border-color,box-shadow] duration-200 ease-[var(--ease-out)] sm:p-5",
+        "student-badge group pop",
         earned
           ? cn(
-              "border-border/70 bg-gradient-to-b from-card via-card to-surface-inset shadow-soft hover:-translate-y-0.5 hover:shadow-soft-lg",
+              "student-earned border-border bg-card shadow-card",
               style.ring
             )
           : "border-dashed border-border bg-surface-inset/60"
@@ -123,7 +123,7 @@ export function BadgeCard({ badge, index = 0 }: { badge: BadgeCardData; index?: 
       <div className="relative mx-auto mt-3 mb-3 flex size-24 items-center justify-center">
         {earned ? (
           <span
-            className="badge-glow absolute inset-0 rounded-full blur-xl"
+            className="badge-glow absolute inset-1 rounded-full blur-lg"
             style={{ background: style.aura }}
             aria-hidden="true"
           />
@@ -182,12 +182,12 @@ export function BadgeCard({ badge, index = 0 }: { badge: BadgeCardData; index?: 
         >
           {badge.title}
         </h3>
-        <p className="min-h-8 text-[11px] leading-relaxed text-muted-foreground">
+        <p className="min-h-8 text-xs leading-relaxed text-muted-foreground">
           {badge.description}
         </p>
       </div>
 
-      <div className="relative mt-3 space-y-1.5">
+      <div className="relative mt-auto space-y-1.5 pt-4">
         {earned ? (
           <p className="text-center text-[11px] font-semibold text-muted-foreground">
             {badge.context ? (

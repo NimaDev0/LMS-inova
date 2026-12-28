@@ -1,0 +1,313 @@
+/* Student pages only. Keep the shared header and staff panels independent. */
+@layer components {
+  .student-page {
+    @apply min-w-0 space-y-5 lg:space-y-6;
+    --student-cyan: #037793;
+    --student-edge: color-mix(in srgb, var(--primary) 14%, var(--border));
+    --student-wash: color-mix(in srgb, var(--primary) 5%, var(--card));
+    overflow-wrap: anywhere;
+  }
+  .dark .student-page { --student-cyan: #7adefa; }
+  .student-page :where(.grid > *, form, label, .student-row > *) { min-width: 0; }
+  .student-row { @apply flex flex-wrap items-center justify-between gap-3; }
+  .student-heading { @apply relative min-w-0 ps-4; }
+  .student-heading::before {
+    @apply absolute inset-y-1 start-0 w-1 rounded-full;
+    content: "";
+    background: linear-gradient(var(--primary), var(--student-cyan));
+  }
+  .student-heading:not(.student-row) { @apply space-y-2; }
+  .student-heading h1 {
+    @apply text-xl font-extrabold leading-snug text-foreground sm:text-2xl;
+  }
+  .student-heading h1:has(> svg) { @apply flex items-center gap-2; }
+  .student-heading p { @apply leading-7; }
+  .student-page > .panel-crumbs { @apply mb-3; }
+  .student-grid { @apply grid gap-4 sm:grid-cols-2 xl:grid-cols-3; }
+  .student-page .ui-field { @apply max-w-full; }
+  .student-page table { @apply tabular-nums; overflow-wrap: normal; }
+  .student-page thead th { @apply text-xs font-bold text-secondary-foreground; background: var(--student-wash); }
+  .student-page .overflow-x-auto { @apply overscroll-x-contain; }
+  .student-page .text-card-foreground > .flex-col.p-panel:first-child {
+    border-radius: inherit;
+    background-image: linear-gradient(var(--student-wash), transparent);
+  }
+
+  /* The mascot keeps its natural aspect ratio inside a separate illustration column. */
+  .student-hero, .student-rank {
+    @apply relative isolate overflow-hidden rounded-3xl text-white shadow-soft-lg;
+    background:
+      radial-gradient(ellipse at 12% 105%, #12cca861, transparent 47%),
+      linear-gradient(114deg, #074d60, var(--gradient-end) 30%, var(--gradient-start) 68%, #064634);
+  }
+  .student-hero::before, .student-rank::before {
+    @apply pointer-events-none absolute inset-0 -z-10;
+    content: "";
+    background:
+      radial-gradient(circle, #f8fff8a8 1px, transparent 1.5px) 2px 6px / 53px 53px,
+      radial-gradient(circle, #adfff488 1px, transparent 1.5px) 15px 19px / 83px 83px,
+      repeating-radial-gradient(ellipse 52% 135% at 2% 150%, transparent 0 24px, #96ffdf24 25px, transparent 26px 52px);
+    mask-image: linear-gradient(90deg, black, transparent 62%);
+  }
+  .student-hero-inner {
+    @apply relative flex flex-col items-center gap-3 p-4 sm:gap-6 sm:p-6 md:flex-row-reverse lg:px-9 lg:py-7;
+  }
+  .student-sky {
+    @apply relative mx-auto w-full max-w-56 shrink-0 md:mx-0 md:w-[37%] md:max-w-[28rem];
+    aspect-ratio: 440 / 316;
+    background: radial-gradient(closest-side, #88ffe944, transparent);
+  }
+  .student-sky::before {
+    @apply absolute inset-x-1/4 bottom-[7%] h-[6%] rounded-[50%];
+    content: "";
+    background: radial-gradient(ellipse, #002d4780, transparent 70%);
+  }
+  .student-orbits { @apply absolute inset-0 size-full; }
+  .student-mascot {
+    @apply absolute inset-y-[7%] inset-x-0 flex justify-center;
+    filter: drop-shadow(0 10px 12px #002d4e40);
+  }
+  .student-signature {
+    @apply absolute bottom-0 inline-flex items-center gap-1 rounded-full border border-white/40
+      bg-[#024747] px-2.5 py-1 text-[10px] font-extrabold text-white shadow-soft;
+    inset-inline-start: 10%;
+  }
+  .student-welcome { @apply w-full min-w-0 space-y-3 md:flex-1; }
+  .student-wave { @apply inline-block; transform-origin: 70% 80%; }
+  .student-welcome-label, .student-rank-label {
+    @apply flex flex-wrap items-center gap-2 text-xs font-semibold text-white/95;
+  }
+  .student-welcome-label { @apply text-[#a6ffdf]; }
+  .student-hero-actions { @apply flex flex-wrap gap-2; }
+  .student-hero-actions a {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/30
+      bg-black/10 px-4 py-2 text-xs font-bold transition-colors hover:bg-white/15 focus-visible:outline-white;
+  }
+  .student-hero-actions a:first-child {
+    @apply border-white bg-white font-extrabold text-[#075849] shadow-soft hover:bg-[#e1fff6];
+  }
+  .student-scores {
+    @apply grid max-w-xl grid-cols-3 rounded-2xl border border-white/15 bg-black/10 py-2.5 text-center;
+  }
+  .student-scores > div + div { @apply border-s border-white/20; }
+  .student-scores dt { @apply text-xs font-medium text-white/90; }
+  .student-scores dd { @apply mt-0.5 text-xl font-black tabular-nums; }
+  .student-rank-label { @apply text-[11px] sm:text-xs; }
+
+  /* The overview and status totals */
+  .student-stats { @apply grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4; }
+  .student-stats-three { @apply sm:grid-cols-3; }
+  .student-stats-five { @apply sm:grid-cols-3 lg:grid-cols-5; }
+  .student-stats .stat-card {
+    @apply gap-x-3 gap-y-1.5 p-3.5 sm:p-4 lg:px-5;
+    background-image: linear-gradient(224deg, color-mix(in srgb, var(--tone) 10%, transparent), transparent 70%);
+    border-color: color-mix(in srgb, var(--tone) 12%, var(--border));
+  }
+  .student-stats .stat-icon { @apply size-10 rounded-2xl lg:size-12; }
+  .student-stats .stat-label { @apply text-xs font-semibold lg:text-sm; }
+  .student-presence { @apply grid grid-cols-5 gap-1.5 text-center sm:gap-2; }
+  .student-task { @apply flex items-center gap-3 rounded-xl border bg-card p-3; }
+  .student-help {
+    @apply flex min-w-0 flex-col justify-between gap-5 p-panel;
+    background-image: var(--gradient-soft);
+  }
+  .student-medal { @apply flex flex-col items-center gap-2 rounded-xl bg-surface-inset px-2 py-3 text-center; }
+  .student-glyph, .student-scan-status {
+    background: color-mix(in srgb, currentColor 11%, var(--card));
+  }
+
+  /* Courses and coursework */
+  .student-course, .student-assignment, .student-lesson {
+    @apply flex min-w-0 rounded-2xl border bg-card shadow-card;
+  }
+  .student-course { @apply flex-col overflow-hidden; }
+  .student-course-tag {
+    @apply absolute top-3 max-w-[43%] rounded-lg bg-black/60 px-2.5 py-1 text-xs font-bold text-white;
+  }
+  .student-course-link {
+    @apply inline-flex min-h-10 items-center gap-1 rounded-lg bg-accent px-3 text-xs font-bold
+      text-accent-foreground transition-colors hover:bg-primary hover:text-primary-foreground;
+  }
+  /* Recolour the bundled fallback only. Uploaded artwork keeps its own colours. */
+  .student-course img[src="/images/course-cover-default.svg"] {
+    filter: hue-rotate(var(--student-hue, -86deg)) saturate(.88) brightness(.79) contrast(1.48);
+  }
+  .student-course:nth-child(3n+2) { --student-hue: -55deg; }
+  .student-course:nth-child(3n) { --student-hue: -32deg; }
+  .student-lesson { @apply items-center gap-3 p-4 sm:gap-4; }
+  .student-lesson-number {
+    @apply inline-flex size-11 shrink-0 items-center justify-center rounded-xl bg-accent text-base
+      font-extrabold text-primary;
+  }
+  .student-assignment { @apply flex-col gap-3 p-4 sm:p-5; }
+  .student-filters { @apply flex flex-wrap items-center gap-2; }
+  .student-filters a { @apply inline-flex min-h-10 items-center justify-center rounded-xl border px-3.5 text-xs font-bold transition-colors; }
+  .student-filters [aria-current] { @apply border-transparent; }
+  .student-submit { @apply min-w-0 space-y-4; }
+  .student-file {
+    @apply flex min-w-0 max-w-full items-center gap-1.5 rounded-xl border border-primary/20 bg-accent
+      ps-3 pe-1 py-1 text-xs font-semibold text-accent-foreground;
+  }
+  .student-file-remove {
+    @apply inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg
+      text-primary transition-colors hover:bg-primary/10;
+  }
+  .student-file-remove svg { @apply size-4; }
+  .student-submit .ui-feedback, .student-scan .ui-feedback { @apply flex items-start gap-2 text-xs; }
+  .student-recipient {
+    @apply flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-2
+      py-2.5 text-xs font-bold transition-colors;
+  }
+  .student-recipient svg { @apply shrink-0; }
+  .student-thread, .student-scan { @apply mx-auto max-w-3xl; }
+  .student-camera { @apply relative overflow-hidden rounded-2xl border bg-slate-950; }
+  .student-code { @apply space-y-2 rounded-xl border bg-surface-inset p-4; }
+  .student-scan-status { @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold; }
+
+  /* Progress, badges and competitions */
+  .student-rank { @apply p-panel lg:p-7; }
+  .student-rank-scores, .student-contest-stats { @apply grid grid-cols-3 gap-2 sm:gap-3; }
+  .student-rank-scores { @apply w-full md:w-auto; }
+  .student-rank-score { @apply rounded-xl border border-white/15 bg-black/10 px-2 py-3 text-center sm:px-5; }
+  .student-fill { @apply relative h-full overflow-hidden rounded-full; transform-origin: right; }
+  .student-chart { @apply w-full overflow-x-auto; }
+  .student-badge { @apply relative flex min-w-0 flex-col overflow-hidden rounded-2xl border p-4 sm:p-5; }
+  .student-earned { background-image: linear-gradient(transparent 45%, var(--student-wash)); }
+  .student-earned .badge-3d { @apply overflow-hidden; }
+  .student-contest, .student-challenge-head { @apply overflow-hidden; }
+  .student-challenge-head, .student-ranking .bg-surface-inset.text-card-foreground {
+    background-image: linear-gradient(220deg, var(--student-wash), transparent 62%);
+  }
+  .student-contest-stats > div { @apply shadow-card; }
+  .student-contest > a { display: block; }
+  .student-contest .student-contest-cover { aspect-ratio: 16 / 7; }
+  .student-contest-cover {
+    @apply relative isolate overflow-hidden;
+    background: radial-gradient(ellipse at 50% 115%, #72f4d367, transparent 70%),
+      linear-gradient(135deg, #00644f, #085c70);
+  }
+  .student-contest-cover:not(:has(img))::before {
+    @apply absolute inset-0 -z-10;
+    content: "";
+    background: repeating-radial-gradient(circle at 50% 50%, transparent 0 15px, #bfffe741 16px, transparent 17px 32px);
+  }
+  .student-contest-icon { @apply text-white; filter: drop-shadow(0 6px 6px #00282255); }
+
+  @media (width >= 48rem) {
+    /* A single entry in a competition category has room for a landscape card. */
+    .student-contest:only-child { grid-column: 1 / -1; }
+    .student-contest:only-child > a {
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    }
+    .student-contest:only-child .student-contest-cover:not(:has(img)) { aspect-ratio: auto; }
+    .student-contest:only-child .student-contest-cover:has(img) { align-self: center; }
+  }
+
+  @media (width < 48rem) {
+    .student-hero::before { mask-image: linear-gradient(black, transparent 58%); }
+    .student-signature { inset-inline-start: 0; }
+    .student-welcome-label, .student-rank-label, .student-hero-actions { @apply justify-center; }
+    .student-welcome { @apply text-center; }
+    .student-welcome > p, .student-scores { @apply mx-auto; }
+    .student-stats-five > :last-child { grid-column: 1 / -1; }
+  }
+  @media (width < 40rem) {
+    .student-stats-three > :last-child { grid-column: 1 / -1; }
+    .student-hero-actions a { @apply grow px-2; }
+    .student-hero-actions a:first-child { @apply basis-full; }
+    .student-heading .ui-button { @apply grow; }
+    .student-filters a { @apply grow px-2.5; }
+    .student-contest-stats .p-3 { @apply flex-col text-center; }
+    .student-contest-stats .icon-tile { @apply size-8; }
+    .student-submit > .flex > .ui-button { @apply grow; }
+    .student-presence { @apply gap-1; }
+    .student-presence li { @apply px-0.5; }
+  }
+}
+
+@layer utilities {
+  .student-schedule .scrollbar-none.overflow-x-auto { @apply mx-0 px-0; }
+  .student-contest-stats > .text-card-foreground { @apply bg-card; }
+  @media (width < 40rem) {
+    .student-contest-stats .p-3 { @apply px-1; }
+  }
+  /* Shared score and assignment components keep their colours in other panels. */
+  :is(.student-reports, .student-work, .student-assignments)
+    :is(.text-violet-400, .text-violet-500, .text-violet-600, .text-violet-700) { @apply text-primary; }
+  :is(.student-work, .student-assignments) .bg-violet-50 { @apply bg-accent; }
+  .student-work .bg-violet-500 { @apply bg-primary; }
+  .student-reports .stat-card[data-tone="violet"] { --tone: var(--primary); }
+  .student-reports .bg-brand-gradient:has(h1) {
+    background-image: linear-gradient(115deg, var(--gradient-end), var(--gradient-start) 65%, #064634);
+  }
+  .student-reports .bg-brand-gradient [class*="text-violet-100"] { @apply text-white/95; }
+}
+
+/* All decorative motion settles without an ongoing animation loop. */
+@media (prefers-reduced-motion: no-preference) {
+  .student-mascot { animation: student-arrive 1.15s var(--ease-out) both, student-hover 2.8s 1.15s ease-in-out; }
+  .student-planet { animation: student-hover 2.2s ease-in-out 2; }
+  .student-stars { animation: student-twinkle 1.45s ease-in-out 3; }
+  .student-comet { animation: student-shoot 1.4s 300ms ease-out backwards; }
+  .student-wave { animation: student-wave 920ms 340ms ease-in-out 2; }
+  .student-scores dd, .student-rank-score { animation: pop-in 430ms 220ms var(--ease-out) backwards; }
+  .student-fill { animation: student-fill 870ms 140ms var(--ease-out) backwards; }
+  .student-trend {
+    stroke-dasharray: 1;
+    animation: student-trace 1.1s 120ms var(--ease-out) backwards;
+  }
+  .student-earned .badge-glow { animation-iteration-count: 1; }
+  .student-earned .badge-3d::before, .student-fill::before {
+    @apply pointer-events-none absolute inset-0;
+    content: "";
+    background: linear-gradient(105deg, transparent 35%, #fff8, transparent 65%);
+    animation: student-glint 850ms 480ms both;
+  }
+  .student-heading h1 > svg, .student-contest-icon { animation: pop-in 380ms var(--ease-out) backwards; }
+  .student-hero-actions a, .student-lesson-number, .student-course img, .student-contest-icon {
+    transition: transform 280ms var(--ease-out), background-color var(--duration-fast);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .student-sky:hover .student-mascot img { animation: student-nod 720ms ease-in-out; }
+    .student-hero-actions a:hover { transform: translateY(-2px); }
+    .student-hero-actions a:active { transform: scale(.97); }
+    .student-lesson:is(:hover, :focus-visible) .student-lesson-number,
+    .student-contest:is(:hover, :focus-within) .student-contest-icon { transform: rotate(-7deg) scale(1.09); }
+    .student-course:is(:hover, :focus-within) img { transform: scale(1.035); }
+    .student-earned:hover .badge-3d, .student-stats .stat-card:hover .stat-icon {
+      animation: student-nod 620ms ease-in-out;
+    }
+  }
+}
+
+@keyframes student-arrive {
+  0% { opacity: 0; transform: translate(-12%, 12%) rotate(-9deg) scale(.87); }
+  65% { opacity: 1; transform: translateY(-3%) rotate(2deg); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes student-hover {
+  50% { transform: translateY(-7px) rotate(1deg); }
+}
+@keyframes student-twinkle {
+  45% { opacity: .35; }
+}
+@keyframes student-shoot {
+  0% { opacity: 0; transform: translate(120px, -60px); }
+  42% { opacity: 1; }
+  100% { transform: none; }
+}
+@keyframes student-wave {
+  25%, 65% { transform: rotate(17deg); }
+  45%, 85% { transform: rotate(-8deg); }
+}
+@keyframes student-nod {
+  35% { transform: translateY(-5px) rotate(-6deg); }
+  70% { transform: rotate(4deg); }
+}
+@keyframes student-fill { from { transform: scaleX(0); } }
+@keyframes student-trace { from { stroke-dashoffset: 1; } }
+@keyframes student-glint {
+  from { transform: translateX(100%); }
+  to { transform: translateX(-100%); }
+}

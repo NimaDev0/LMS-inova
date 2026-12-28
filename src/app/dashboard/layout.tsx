@@ -14,15 +14,15 @@ export default async function StudentLayout({ children }: { children: ReactNode 
   const { answered: answeredTickets } = await getStudentTicketCounts(student.id);
 
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div data-panel="STUDENT" className="flex min-h-dvh flex-col">
       <StudentHeader
         studentName={student.fullName}
         studentAvatarUrl={avatarSrc(student.id, student.avatarKey)}
         answeredTickets={answeredTickets}
       />
-      <main className="mx-auto w-full max-w-7xl flex-1 p-4 pb-10 sm:p-6 lg:p-8">{children}</main>
-      <footer className="border-t border-border/60 py-4">
-        <p className="text-center text-xs font-medium text-muted-foreground">
+      <main className="panel-main">{children}</main>
+      <footer className="panel-footer">
+        <p className="text-center">
           سامانه آموزشی مرکز هوش مصنوعی اینوا
         </p>
       </footer>

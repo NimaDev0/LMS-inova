@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { BookOpen, CodeXml, Play } from "lucide-react";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/session";
 import { InovaLogo } from "@/components/brand/logo";
@@ -12,50 +13,55 @@ export default async function LoginPage() {
   if (user) redirect(user.role === "ADMIN" ? "/admin" : "/dashboard");
 
   return (
-    <main className="relative flex min-h-dvh items-center justify-center p-4 sm:p-8">
-      <div className="absolute end-4 top-4 z-10 sm:end-6 sm:top-6">
+    <main className="access-page">
+      <div className="access-theme">
         <ThemeToggle />
       </div>
-      <div className="pop neu-raised-lg grid w-full max-w-4xl overflow-hidden rounded-3xl md:grid-cols-2">
-        {/* پنل برند */}
-        <section className="relative hidden flex-col justify-between overflow-hidden bg-brand-gradient p-10 text-white md:flex">
-          <div className="absolute inset-0 bg-dots" aria-hidden="true" />
-          <div
-            className="absolute -bottom-24 -start-24 size-72 rounded-full bg-white/10 blur-2xl"
-            aria-hidden="true"
-          />
-          <div
-            className="absolute -top-20 -end-16 size-64 rounded-full bg-blue-400/20 blur-2xl"
-            aria-hidden="true"
-          />
-
-          <div className="relative">
-            <InovaLogo light markClassName="size-12 rounded-2xl" />
+      <div className="access-login rise">
+        <section className="access-brand">
+          <InovaLogo light markClassName="size-10 md:size-12" />
+          <div className="access-scene" aria-hidden="true">
+            <div className="access-orbit" />
+            <span className="access-star top-1/3 left-2" />
+            <span className="access-star top-[9%] right-[12%] size-3" />
+            <span className="access-star bottom-[22%] right-[11%] size-5" />
+            <span className="access-tile top-[7%] left-[12%] -rotate-12">
+              <BookOpen />
+            </span>
+            <span className="access-tile right-0 top-[38%] rotate-12">
+              <Play />
+            </span>
+            <span className="access-tile bottom-[16%] left-[4%] rotate-6">
+              <CodeXml />
+            </span>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/images/hero-inova-mascot.webp"
+              width={600}
+              height={640}
+              alt=""
+              draggable={false}
+            />
           </div>
-
-          <div className="relative space-y-4">
-            <h1 className="text-3xl font-extrabold leading-snug">
-             سامانه آموزشی اینوا
+          <div className="hidden text-center md:block">
+            <h1 className="text-2xl font-black leading-snug lg:text-3xl">
+              سامانه آموزشی اینوا
             </h1>
-            <p className="max-w-xs text-sm leading-7 text-violet-100/90">
+            <p className="mx-auto mt-3 max-w-sm text-sm leading-7 text-white/90">
               دسترسی اختصاصی هنرجویان دوره‌های حضوری به جلسات، جزوه‌ها، ویدیوها و
               پشتیبانی آموزشی — همه در یک‌جا.
             </p>
           </div>
 
-          <div className="relative flex items-center gap-2 text-xs font-medium text-violet-100/80">
-            <span className="inline-block size-1.5 animate-pulse rounded-full bg-emerald-300" />
+          <div className="hidden items-center justify-center gap-2 text-xs font-medium text-white/85 md:flex">
+            <span className="size-1.5 rounded-full bg-emerald-400" />
             نسخه ۳٫۰ — اجرای محلی
           </div>
         </section>
 
-        {/* فرم ورود */}
-        <section className="flex flex-col justify-center p-8 sm:p-12">
-          <div className="mb-8 md:hidden">
-            <InovaLogo markClassName="size-11" />
-          </div>
-          <h2 className="text-2xl font-extrabold text-foreground">ورود به سامانه</h2>
-          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+        <section className="access-form">
+          <h2 className="text-2xl font-black text-foreground lg:text-3xl">ورود به سامانه</h2>
+          <p className="mt-2 text-sm leading-7 text-muted-foreground">
             نام کاربری و رمز عبوری را که مدیریت مرکز برایتان ساخته است وارد کنید.
           </p>
           <LoginForm />

@@ -45,8 +45,8 @@ export default async function AdminEditAssignmentPage({
   const courses = await getCoursesWithStudents(courseIds);
 
   return (
-    <div className="space-y-6">
-      <header className="space-y-2">
+    <div className="admin-page admin-work">
+      <header className="admin-heading space-y-2">
         <Link
           href={`/admin/assignments/${assignment.id}`}
           className="inline-flex items-center gap-1 text-xs font-semibold text-slate-400 hover:text-violet-600"
@@ -54,11 +54,11 @@ export default async function AdminEditAssignmentPage({
           <ArrowRight className="size-3.5" />
           بازگشت به جزئیات تکلیف
         </Link>
-        <h1 className="flex items-center gap-2 text-2xl font-extrabold text-slate-900">
-          <Pencil className="size-6 text-violet-500" />
+        <h1>
+          <Pencil aria-hidden="true" />
           ویرایش تکلیف
         </h1>
-        <p className="text-sm text-slate-500">{assignment.title}</p>
+        <p className="text-sm text-muted-foreground">{assignment.title}</p>
       </header>
 
       <AssignmentForm

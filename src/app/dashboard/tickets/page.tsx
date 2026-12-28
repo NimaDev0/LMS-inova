@@ -69,15 +69,15 @@ export default async function StudentTicketsPage({
   }));
 
   return (
-    <div className="space-y-6">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-extrabold text-foreground">پیام‌ها و پشتیبانی</h1>
+    <div className="student-page student-inbox">
+      <header className="student-heading">
+        <h1>پیام‌ها و پشتیبانی</h1>
         <p className="text-sm text-muted-foreground">
           ارسال پرسش به مدرس گروه خود یا مدیریت سامانه و پیگیری پاسخ‌ها همراه با امکان پیوست فایل
         </p>
       </header>
 
-      <div className="grid gap-6 lg:grid-cols-5">
+      <div className="grid items-start gap-5 lg:grid-cols-5">
         {/* فرم پیام جدید */}
         <Card className="lg:col-span-2">
           <CardHeader>

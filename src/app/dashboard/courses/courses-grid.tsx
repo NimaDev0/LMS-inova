@@ -59,7 +59,7 @@ export function StudentCoursesGrid({ initial }: { initial: CourseChunk<StudentCo
 
   return (
     <div className="space-y-4">
-      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="student-grid">
         {rows.map((course, index) => (
           <StudentCourseCard
             key={course.id}
@@ -90,7 +90,7 @@ export function StudentCoursesGrid({ initial }: { initial: CourseChunk<StudentCo
       ) : null}
 
       {error && nextOffset === null ? (
-        <p className="text-center text-[11px] font-semibold text-red-600" role="alert">
+        <p className="text-center text-xs text-destructive" role="alert">
           {error}
         </p>
       ) : null}

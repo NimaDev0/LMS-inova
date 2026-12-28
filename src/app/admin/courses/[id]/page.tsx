@@ -73,20 +73,20 @@ export default async function AdminCourseDetailPage({
   );
 
   return (
-    <div className="space-y-6">
+    <div className="admin-page admin-courses">
       {/* مسیر و عنوان */}
-      <nav className="flex items-center gap-1.5 text-sm font-medium text-slate-400">
-        <Link href="/admin/courses" className="transition-colors hover:text-violet-600">
-          دوره‌ها
-        </Link>
-        <ChevronLeft className="size-4" />
-        <span className="text-slate-700">{course.title}</span>
+      <nav className="panel-crumbs" aria-label="مسیر صفحه">
+        <Link href="/admin/courses">دوره‌ها</Link>
+        <span aria-current="page">
+          <ChevronLeft aria-hidden="true" />
+          {course.title}
+        </span>
       </nav>
 
-      <header className="flex flex-wrap items-center justify-between gap-3">
+      <header className="admin-heading admin-heading-row">
         <div className="space-y-1.5">
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="min-w-0 break-words text-2xl font-extrabold text-foreground">
+            <h1>
               {course.title}
             </h1>
             <ActiveBadge isActive={course.isActive} />
@@ -121,7 +121,7 @@ export default async function AdminCourseDetailPage({
         </div>
       </header>
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+      <div className="grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-3">
         {/* ستون تنظیمات */}
         <div className="space-y-5">
           <Card>

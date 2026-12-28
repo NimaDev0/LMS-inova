@@ -113,21 +113,21 @@ export default async function AdminGamificationPage({
   const rankInfo = await getRanks();
 
   return (
-    <div className="space-y-6">
-      <header className="flex flex-wrap items-start justify-between gap-3">
+    <div className="admin-page admin-awards">
+      <header className="admin-heading admin-heading-row">
         <div className="space-y-1">
-          <h1 className="flex items-center gap-2 text-2xl font-extrabold text-slate-900">
-            <Sparkles className="size-6 text-violet-500" />
+          <h1>
+            <Sparkles aria-hidden="true" />
             تنظیمات گیمیفیکیشن
           </h1>
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-muted-foreground">
             مدیریت مقام‌ها، Badgeها، قوانین امتیازدهی و بازسازی داده‌های امتیازی
           </p>
         </div>
         <RecalculateButton />
       </header>
 
-      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <section className="admin-metrics">
         <StatCard
           icon={Users}
           value={faNumber(scoredStudents.length)}
@@ -189,7 +189,7 @@ export default async function AdminGamificationPage({
         </CardContent>
       </Card>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-4 xl:grid-cols-3">
         <Card>
           <CardHeader>
             <CardTitle className="text-sm">قوانین امتیازدهی</CardTitle>
@@ -199,7 +199,7 @@ export default async function AdminGamificationPage({
           </CardContent>
         </Card>
 
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2 xl:col-span-2">
           <LeaderboardCard
             title="برترین‌های کل سامانه"
             subtitle="مجموع امتیاز قطعی هنرجویان"

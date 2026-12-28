@@ -125,7 +125,7 @@ export function TeacherBadgeAwards({
   return (
     <div className="space-y-3">
       {items.length > 0 ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-surface-inset/60 px-3 py-2.5">
+        <div className="teacher-selection-bar">
           <label className="flex cursor-pointer select-none items-center gap-2 text-[11px] font-bold text-muted-foreground">
             <Checkbox
               checked={allSelected ? true : someSelected ? "indeterminate" : false}
@@ -178,7 +178,7 @@ export function TeacherBadgeAwards({
             <li
               key={item.id}
               className={cn(
-                "flex min-w-0 items-center gap-3 py-2.5 transition-colors",
+                "teacher-award-row",
                 checked && "bg-accent/30"
               )}
             >
@@ -189,7 +189,7 @@ export function TeacherBadgeAwards({
                 aria-label={`انتخاب نشان «${item.badgeTitle}» هنرجو ${item.studentName}`}
               />
               <span
-                className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand-gradient text-xs font-bold text-white"
+                className="teacher-avatar"
                 aria-hidden="true"
               >
                 {item.avatar ? (
@@ -217,7 +217,7 @@ export function TeacherBadgeAwards({
                 type="button"
                 onClick={() => openSingle(item)}
                 disabled={pending}
-                className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive disabled:cursor-not-allowed disabled:opacity-50"
+                className="teacher-award-remove"
                 aria-label={`حذف نشان «${item.badgeTitle}» هنرجو ${item.studentName}`}
               >
                 <Trash2 className="size-4" />

@@ -30,13 +30,13 @@ export default async function EditAssignmentPage({
   if (assignment.isArchived) {
     return (
       <Card className="p-8 text-center">
-        <p className="text-sm font-bold text-slate-700">تکلیف آرشیوشده قابل ویرایش نیست.</p>
-        <p className="mt-1 text-xs text-slate-400">
+        <p className="text-sm font-bold text-secondary-foreground">تکلیف آرشیوشده قابل ویرایش نیست.</p>
+        <p className="mt-1 text-xs text-muted-foreground">
           ابتدا از صفحه جزئیات، تکلیف را بازیابی کنید.
         </p>
         <Link
           href={`/teacher/assignments/${assignment.id}`}
-          className="mt-4 inline-block text-xs font-semibold text-violet-600 hover:underline"
+          className="mt-4 inline-block text-xs font-semibold text-primary hover:underline"
         >
           بازگشت به جزئیات تکلیف
         </Link>
@@ -48,20 +48,20 @@ export default async function EditAssignmentPage({
   const courses = await getCoursesWithStudents(courseIds, teacher.id);
 
   return (
-    <div className="space-y-6">
-      <header className="space-y-2">
+    <div className="teacher-page teacher-work">
+      <header className="teacher-heading space-y-2">
         <Link
           href={`/teacher/assignments/${assignment.id}`}
-          className="inline-flex items-center gap-1 text-xs font-semibold text-slate-400 hover:text-violet-600"
+          className="inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground hover:text-primary"
         >
           <ArrowRight className="size-3.5" />
           بازگشت به جزئیات تکلیف
         </Link>
-        <h1 className="flex items-center gap-2 text-2xl font-extrabold text-slate-900">
-          <Pencil className="size-6 text-violet-500" />
+        <h1>
+          <Pencil aria-hidden="true" />
           ویرایش تکلیف
         </h1>
-        <p className="text-sm text-slate-500">{assignment.title}</p>
+        <p className="text-sm text-muted-foreground">{assignment.title}</p>
       </header>
 
       <AssignmentForm

@@ -87,14 +87,14 @@ export default async function TeacherReportsPage({
   };
 
   return (
-    <div className="space-y-6">
-      <header className="flex flex-wrap items-start justify-between gap-3">
+    <div className="teacher-page teacher-reports">
+      <header className="teacher-heading teacher-row">
         <div className="space-y-1">
-          <h1 className="flex items-center gap-2 text-2xl font-extrabold text-slate-900">
-            <FileSpreadsheet className="size-6 text-violet-500" />
+          <h1>
+            <FileSpreadsheet aria-hidden="true" />
             گزارش دوره‌های من
           </h1>
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-muted-foreground">
             عملکرد هنرجویان دوره‌های اختصاص‌یافته — فقط داده‌های مجاز شما نمایش داده می‌شود.
           </p>
         </div>
@@ -107,7 +107,7 @@ export default async function TeacherReportsPage({
       </header>
 
       <Card className="p-4">
-        <form className="grid gap-3 sm:grid-cols-[1fr_1fr_220px_auto_auto]" action={BASE_PATH}>
+        <form className="teacher-report-filter" action={BASE_PATH}>
           <NativeSelect name="courseId" defaultValue={courseId ? String(courseId) : ""}>
             <option value="">همه دوره‌های من</option>
             {courses.map((course) => (
@@ -130,7 +130,7 @@ export default async function TeacherReportsPage({
           </Button>
           <Link
             href={BASE_PATH}
-            className="flex items-center justify-center rounded-lg px-3 text-xs font-semibold text-slate-400 hover:text-violet-600"
+            className="flex min-h-10 items-center justify-center rounded-lg px-3 text-xs font-semibold text-muted-foreground hover:text-primary"
           >
             حذف فیلترها
           </Link>
@@ -145,12 +145,12 @@ export default async function TeacherReportsPage({
         />
       ) : (
         <>
-          <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <section className="teacher-metrics">
             <StatCard
               icon={ClipboardList}
               value={faNumber(overview.totals.assignments)}
               label="تکلیف فعال"
-              tone="violet"
+              tone="cyan"
             />
             <StatCard
               icon={Users}
@@ -176,14 +176,14 @@ export default async function TeacherReportsPage({
             <CardHeader>
               <CardTitle className="flex flex-wrap items-center gap-2 text-sm">
                 عملکرد هنرجویان
-                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold tabular-nums text-slate-600">
+                <span className="rounded-full bg-surface-inset px-2 py-0.5 text-[10px] font-bold tabular-nums text-secondary-foreground">
                   {faNumber(studentsPage.total)} هنرجو
                 </span>
               </CardTitle>
             </CardHeader>
             <CardContent className="p-0">
               {studentsPage.items.length === 0 ? (
-                <p className="px-5 py-8 text-center text-xs text-slate-400">
+                <p className="px-5 py-8 text-center text-xs text-muted-foreground">
                   داده‌ای برای این بازه ثبت نشده است.
                 </p>
               ) : (
@@ -203,25 +203,25 @@ export default async function TeacherReportsPage({
                   <TableBody>
                     {studentsPage.items.map((row) => (
                       <TableRow key={`${row.studentId}-${row.courseTitle}`}>
-                        <TableCell className="font-semibold text-slate-800">
+                        <TableCell className="font-semibold text-foreground">
                           {row.studentName}
                         </TableCell>
-                        <TableCell className="text-xs text-slate-500">
+                        <TableCell className="text-xs text-muted-foreground">
                           {row.groupCode
                             ? `${row.courseTitle} - ${row.groupCode}`
                             : row.courseTitle}
                         </TableCell>
                         <TableCell className="text-xs">{faNumber(row.submitted)}</TableCell>
-                        <TableCell className="text-xs text-emerald-600">
+                        <TableCell className="text-xs text-success">
                           {faNumber(row.successful)}
                         </TableCell>
-                        <TableCell className="text-xs text-amber-600">
+                        <TableCell className="text-xs text-warning">
                           {faNumber(row.pending)}
                         </TableCell>
-                        <TableCell className="text-xs text-blue-600">
+                        <TableCell className="text-xs text-info">
                           {faNumber(row.revision)}
                         </TableCell>
-                        <TableCell className="text-xs font-bold text-slate-800">
+                        <TableCell className="text-xs font-bold text-foreground">
                           {faNumber(row.totalScore)}
                         </TableCell>
                         <TableCell className="text-xs">
@@ -254,18 +254,18 @@ export default async function TeacherReportsPage({
                 {overview.courses.map((course) => (
                   <div
                     key={course.courseId}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50/70 px-3 py-2.5"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface-inset/70 px-3 py-2.5"
                   >
                     <div>
-                      <p className="text-xs font-bold text-slate-800">{course.courseTitle}</p>
-                      <p className="text-[10px] text-slate-400">
+                      <p className="text-xs font-bold text-foreground">{course.courseTitle}</p>
+                      <p className="text-[10px] text-muted-foreground">
                         {faNumber(course.students)} هنرجو — {faNumber(course.assignments)} تکلیف
                       </p>
                     </div>
-                    <div className="flex items-center gap-3 text-[11px] text-slate-500">
+                    <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
                       <span>{faNumber(course.submissions)} ارسال</span>
-                      <span className="text-amber-600">{faNumber(course.pending)} در انتظار</span>
-                      <span className="font-bold text-slate-700">
+                      <span className="text-warning">{faNumber(course.pending)} در انتظار</span>
+                      <span className="font-bold text-secondary-foreground">
                         {faNumber(course.averageScore)} میانگین
                       </span>
                     </div>
@@ -280,19 +280,19 @@ export default async function TeacherReportsPage({
               </CardHeader>
               <CardContent className="space-y-2">
                 {overview.monthly.length === 0 ? (
-                  <p className="py-4 text-center text-xs text-slate-400">داده‌ای ثبت نشده است.</p>
+                  <p className="py-4 text-center text-xs text-muted-foreground">داده‌ای ثبت نشده است.</p>
                 ) : (
                   overview.monthly.map((row) => (
                     <div
                       key={row.monthKey}
-                      className="flex items-center justify-between rounded-lg bg-slate-50/70 px-3 py-2 text-xs"
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface-inset px-3 py-2.5 text-xs"
                     >
-                      <span className="font-bold text-slate-700">
+                      <span className="font-bold text-secondary-foreground">
                         {formatMonthKeyFa(row.monthKey)}
                       </span>
-                      <span className="text-slate-500">{faNumber(row.submissions)} ارسال</span>
-                      <span className="text-emerald-600">{faNumber(row.successful)} موفق</span>
-                      <span className="font-bold text-violet-600">
+                      <span className="text-muted-foreground">{faNumber(row.submissions)} ارسال</span>
+                      <span className="text-success">{faNumber(row.successful)} موفق</span>
+                      <span className="font-bold text-primary">
                         {faNumber(row.totalScore)} امتیاز
                       </span>
                     </div>

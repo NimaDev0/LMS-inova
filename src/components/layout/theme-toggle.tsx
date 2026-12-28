@@ -55,18 +55,15 @@ export function ThemeToggle({ className }: { className?: string }) {
     <button
       type="button"
       onClick={toggle}
-      className={cn(
-        "neu-inset group flex size-9 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
-        className
-      )}
+      className={cn("panel-tool theme-toggle", className)}
       aria-label={theme === "dark" ? "تغییر به تم روشن" : "تغییر به تم تیره"}
       title={theme === "dark" ? "تم روشن" : "تم تیره"}
       aria-pressed={theme === "dark"}
     >
       {mounted && theme === "dark" ? (
-        <Sun className="size-4 transition-transform duration-200 group-hover:rotate-12" />
+        <Sun aria-hidden="true" />
       ) : (
-        <Moon className="size-4 transition-transform duration-200 group-hover:-rotate-12" />
+        <Moon aria-hidden="true" />
       )}
     </button>
   );

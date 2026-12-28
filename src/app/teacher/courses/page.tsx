@@ -19,9 +19,9 @@ export default async function TeacherCoursesPage() {
   const initialCourses = await loadTeacherCoursesChunk({ teacherId: teacher.id });
 
   return (
-    <div className="space-y-6">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-extrabold text-foreground">دوره‌های من</h1>
+    <div className="teacher-page teacher-courses">
+      <header className="teacher-heading space-y-2">
+        <h1>دوره‌های من</h1>
         <p className="text-sm text-muted-foreground">
           دوره‌هایی که مدیریت مرکز به شما تخصیص داده است
           {initialCourses.total > 0 ? ` (${faNumber(initialCourses.total)} دوره)` : ""}

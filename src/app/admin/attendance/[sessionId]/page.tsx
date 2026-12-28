@@ -135,23 +135,23 @@ export default async function AdminAttendanceSessionPage({
   }
 
   return (
-    <div className="space-y-6">
-      <header className="space-y-2">
+    <div className="admin-page admin-attendance">
+      <header className="admin-heading space-y-2">
         <Link
           href={`/admin/attendance/course/${attendance.courseId}`}
-          className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-violet-700"
+          className="inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground hover:text-violet-700"
         >
           <ArrowRight className="size-3.5" />
           بازگشت به جلسات دوره
         </Link>
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="flex items-center gap-2 text-2xl font-extrabold text-slate-900">
-            <CalendarCheck className="size-6 text-violet-500" />
+          <h1>
+            <CalendarCheck aria-hidden="true" />
             جلسه {faNumber(attendance.session.sortOrder + 1)} — {attendance.session.title}
           </h1>
           <AttendanceSessionStatusBadge status={attendance.status} />
         </div>
-        <p className="text-sm text-slate-500">دوره {attendance.course.title}</p>
+        <p className="text-sm text-muted-foreground">دوره {attendance.course.title}</p>
         <p className="text-xs text-slate-400">
           {attendance.startedAt
             ? `شروع: ${formatJalaliDateTime(attendance.startedAt)}`
@@ -177,7 +177,7 @@ export default async function AdminAttendanceSessionPage({
 
       <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
         {(["PRESENT", "ABSENT", "LATE", "EXCUSED", "UNRECORDED"] as const).map((status) => (
-          <div key={status} className="rounded-xl border border-border bg-card px-4 py-3 shadow-soft">
+          <div key={status} data-status={status} className="admin-tally">
             <p className="text-xs font-semibold text-slate-500">
               {ATTENDANCE_STATUS_LABELS[status]}
             </p>

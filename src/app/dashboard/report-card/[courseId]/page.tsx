@@ -24,12 +24,14 @@ export default async function StudentCourseReportCardPage({
   if (!report || !course) notFound();
 
   return (
-    <CourseReportDetail
-      course={course}
-      backHref="/dashboard/report-card"
-      pdfHref={
-        isPdfEngineAvailable() ? `/api/report-card/pdf?courseId=${course.id}` : null
-      }
-    />
+    <div className="student-page student-reports">
+      <CourseReportDetail
+        course={course}
+        backHref="/dashboard/report-card"
+        pdfHref={
+          isPdfEngineAvailable() ? `/api/report-card/pdf?courseId=${course.id}` : null
+        }
+      />
+    </div>
   );
 }

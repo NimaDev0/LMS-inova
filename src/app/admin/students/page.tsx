@@ -68,17 +68,17 @@ export default async function AdminStudentsPage({
   const filterKey = `${studentsPage.page}|${q}|${courseId ?? ""}|${groupId ?? ""}`;
 
   return (
-    <div className="space-y-6">
-      <header className="flex flex-wrap items-end justify-between gap-3">
+    <div className="admin-page admin-people">
+      <header className="admin-heading admin-heading-row">
         <div className="space-y-1">
-          <h1 className="text-2xl font-extrabold text-slate-900">مدیریت هنرجویان</h1>
-          <p className="text-sm text-slate-500">
+          <h1>مدیریت هنرجویان</h1>
+          <p className="text-sm text-muted-foreground">
             فیلتر بر اساس دوره و گروه، جست‌وجو و مدیریت حساب هنرجویان
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {admin.role === "ADMIN" ? (
-            <Button asChild variant="gradient" className="w-full sm:w-auto">
+            <Button asChild variant="outline" className="w-full sm:w-auto">
               <Link href="/api/admin/students/export" prefetch={false}>
                 <Download />
                 خروجی Excel
@@ -122,10 +122,10 @@ export default async function AdminStudentsPage({
         />
       ) : null}
 
-      <p className="flex flex-wrap items-center gap-2 text-xs leading-relaxed text-slate-400">
+      <p className="admin-footnote">
         <UserPlus className="size-3.5" />
         با غیرفعال‌کردن حساب، نشست فعال هنرجو نیز بی‌درنگ باطل می‌شود.
-        <Users className="ms-2 size-3.5" />
+        <Users className="size-3.5" />
         حذف هنرجو، پیام‌های سیستم قدیم، مکاتبات و ثبت‌نام‌های او را نیز حذف می‌کند.
       </p>
     </div>

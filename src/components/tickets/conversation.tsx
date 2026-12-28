@@ -26,9 +26,15 @@ function RoleIcon({ role }: { role: string }) {
 }
 
 const ROLE_STYLES: Record<string, { box: string; icon: string }> = {
-  ADMIN: { box: "border-emerald-200 bg-emerald-50/50", icon: "bg-emerald-100 text-emerald-700" },
-  TEACHER: { box: "border-blue-200 bg-blue-50/50", icon: "bg-blue-100 text-blue-700" },
-  STUDENT: { box: "border-violet-200 bg-violet-50/50", icon: "bg-violet-100 text-violet-700" },
+  ADMIN: {
+    box: "border-violet-500/25 bg-violet-500/5",
+    icon: "bg-violet-500/15 text-violet-800",
+  },
+  TEACHER: { box: "border-info/25 bg-info/5", icon: "bg-info/10 text-info" },
+  STUDENT: {
+    box: "border-emerald-500/25 bg-emerald-500/5",
+    icon: "bg-emerald-500/15 text-emerald-800",
+  },
 };
 
 /** فهرست پیوست‌های یک پیام — با دانلود و پیش‌نمایش تصویر */
@@ -53,7 +59,7 @@ function Attachments({
               target="_blank"
               rel="noopener noreferrer"
               title={`مشاهده ${img.originalName}`}
-              className="block overflow-hidden rounded-lg border border-border bg-card transition-all hover:border-violet-300 hover:shadow-soft"
+              className="block overflow-hidden rounded-lg border border-border bg-card transition-all hover:border-primary/45 hover:shadow-soft"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -74,21 +80,21 @@ function Attachments({
               <li key={file.id}>
                 <a
                   href={`/api/ticket-attachments/${file.id}`}
-                  className="flex items-center gap-3 rounded-lg border border-border bg-card px-3 py-2 transition-colors hover:border-violet-300 hover:bg-accent/60"
+                  className="flex items-center gap-3 rounded-lg border border-border bg-card px-3 py-2 transition-colors hover:border-primary/45 hover:bg-accent/60"
                 >
-                  <span className="flex size-9 shrink-0 flex-col items-center justify-center rounded-lg bg-violet-50 text-violet-600">
+                  <span className="flex size-9 shrink-0 flex-col items-center justify-center rounded-lg bg-accent text-primary">
                     <FileText className="size-4" />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span dir="ltr" className="block truncate text-start text-sm font-bold text-slate-700">
+                    <span dir="ltr" className="block truncate text-start text-sm font-bold text-secondary-foreground">
                       {file.originalName}
                     </span>
-                    <span className="mt-0.5 block text-[11px] text-slate-400">
+                    <span className="mt-0.5 block text-xs text-muted-foreground">
                       {EXTENSION_LABELS[ext] ?? "فایل"} · {formatFileSize(file.fileSize)} ·{" "}
                       {formatJalaliDateTime(file.createdAt)}
                     </span>
                   </span>
-                  <Download className="size-4 shrink-0 text-slate-400" />
+                  <Download className="size-4 shrink-0 text-muted-foreground" />
                 </a>
               </li>
             );
@@ -115,27 +121,27 @@ export function TicketConversation({
         return (
           <article
             key={message.id}
-            className={cn("rounded-xl border p-4 shadow-soft", style.box)}
+            className={cn("min-w-0 rounded-2xl border p-3 shadow-soft [overflow-wrap:anywhere] sm:p-5", style.box)}
           >
             <header className="flex flex-wrap items-center gap-2">
               <span
                 className={cn(
-                  "flex size-8 items-center justify-center rounded-full",
+                  "flex size-9 shrink-0 items-center justify-center rounded-xl",
                   style.icon
                 )}
               >
                 <RoleIcon role={message.senderRole} />
               </span>
-              <span className="text-sm font-bold text-slate-800">{message.senderName}</span>
-              <span className="rounded-full bg-card/80 px-2 py-0.5 text-[11px] font-bold text-muted-foreground">
+              <span className="text-sm font-bold text-foreground">{message.senderName}</span>
+              <span className="rounded-full bg-card px-2 py-0.5 text-xs font-bold text-muted-foreground">
                 {ROLE_LABELS[message.senderRole] ?? message.senderRole}
               </span>
-              <span className="ms-auto text-[11px] font-medium text-slate-400">
+              <span className="ms-auto text-xs font-medium text-muted-foreground">
                 {formatJalaliDateTime(message.createdAt)}
               </span>
             </header>
 
-            <p className="mt-3 whitespace-pre-wrap text-sm leading-7 text-slate-700">
+            <p className="mt-3 whitespace-pre-wrap text-sm leading-7 text-secondary-foreground">
               {message.messageBody}
             </p>
 

@@ -82,26 +82,23 @@ export default async function StudentSessionPage({
   const videos = session.materials.filter((m) => m.type === "VIDEO_LINK");
 
   return (
-    <div className="space-y-6">
-      <nav className="flex flex-wrap items-center gap-1.5 text-sm font-medium text-slate-400">
-        <Link href="/dashboard/courses" className="transition-colors hover:text-violet-600">
-          دوره‌های من
-        </Link>
-        <ChevronLeft className="size-4" />
-        <Link
-          href={`/dashboard/courses/${session.course.id}`}
-          className="transition-colors hover:text-violet-600"
-        >
+    <div className="student-page student-materials">
+      <nav className="panel-crumbs" aria-label="مسیر صفحه">
+        <Link href="/dashboard/courses">دوره‌های من</Link>
+        <Link href={`/dashboard/courses/${session.course.id}`}>
+          <ChevronLeft aria-hidden="true" />
           {session.course.title}
         </Link>
-        <ChevronLeft className="size-4" />
-        <span className="text-slate-700">{session.title}</span>
+        <span aria-current="page">
+          <ChevronLeft aria-hidden="true" />
+          {session.title}
+        </span>
       </nav>
 
-      <header className="space-y-2">
-        <h1 className="text-2xl font-extrabold text-slate-900">{session.title}</h1>
+      <header className="student-heading">
+        <h1>{session.title}</h1>
         {session.description ? (
-          <p className="max-w-3xl text-sm leading-7 text-slate-500">{session.description}</p>
+          <p className="max-w-3xl text-sm leading-7 text-muted-foreground">{session.description}</p>
         ) : null}
       </header>
 
@@ -117,8 +114,8 @@ export default async function StudentSessionPage({
           {/* فایل‌های آموزشی */}
           {files.length > 0 ? (
             <section className="min-w-0 space-y-3">
-              <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900">
-                <FileText className="size-5 text-violet-500" />
+              <h2 className="flex items-center gap-2 text-lg font-bold text-foreground">
+                <FileText className="size-5 text-primary" />
                 فایل‌های آموزشی
               </h2>
               <div className="min-w-0 space-y-3">
@@ -174,8 +171,8 @@ export default async function StudentSessionPage({
           {/* ویدیوهای آموزشی */}
           {videos.length > 0 ? (
             <section className="min-w-0 space-y-3">
-              <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900">
-                <Video className="size-5 text-blue-500" />
+              <h2 className="flex items-center gap-2 text-lg font-bold text-foreground">
+                <Video className="size-5 text-info" />
                 ویدیوهای آموزشی
               </h2>
               <div className="min-w-0 space-y-3">

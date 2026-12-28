@@ -32,7 +32,7 @@ export default async function TeacherEditCompetitionPage({
   const scheduleLocked = phase === "ACTIVE" || phase === "COMPLETED";
 
   return (
-    <div className="space-y-5">
+    <div className="teacher-page teacher-contests">
       <Link
         href={`/teacher/competitions/${competition.id}`}
         className="inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground hover:text-primary"
@@ -41,9 +41,9 @@ export default async function TeacherEditCompetitionPage({
         بازگشت به مسابقه
       </Link>
 
-      <header className="space-y-1">
-        <h1 className="flex items-center gap-2 text-2xl font-extrabold text-foreground">
-          <Pencil className="size-6 text-primary" aria-hidden="true" />
+      <header className="teacher-heading space-y-2">
+        <h1>
+          <Pencil aria-hidden="true" />
           ویرایش مسابقه
         </h1>
         {scheduleLocked ? (

@@ -17,18 +17,20 @@ export default function GlobalError({
   }, [error]);
 
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-slate-50 p-6 text-center">
-      <div className="flex size-16 items-center justify-center rounded-2xl bg-red-100 text-red-600">
-        <AlertTriangle className="size-8" />
+    <main className="access-page">
+      <div className="access-status rise">
+        <div className="access-symbol text-destructive" aria-hidden="true">
+          <AlertTriangle className="size-10" />
+        </div>
+        <h1 className="text-2xl font-black">خطایی رخ داد</h1>
+        <p className="text-sm leading-7 text-muted-foreground">
+          مشکلی در پردازش درخواست شما پیش آمد. لطفاً دوباره تلاش کنید؛ اگر مشکل ادامه
+          داشت با مدیریت مرکز تماس بگیرید.
+        </p>
+        <Button variant="gradient" onClick={reset}>
+          تلاش مجدد
+        </Button>
       </div>
-      <h1 className="text-2xl font-extrabold text-slate-900">خطایی رخ داد</h1>
-      <p className="max-w-sm text-sm leading-relaxed text-slate-500">
-        مشکلی در پردازش درخواست شما پیش آمد. لطفاً دوباره تلاش کنید؛ اگر مشکل ادامه
-        داشت با مدیریت مرکز تماس بگیرید.
-      </p>
-      <Button variant="gradient" onClick={reset}>
-        تلاش مجدد
-      </Button>
     </main>
   );
 }

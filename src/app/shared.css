@@ -1,0 +1,170 @@
+/* Public screens and the personal page outside the panel shell. */
+@layer components {
+  .access-page {
+    @apply relative flex min-h-dvh items-center justify-center px-3 py-6 sm:px-6;
+    background:
+      radial-gradient(ellipse at 92% 8%, color-mix(in srgb, var(--brand-blue) 11%, transparent), transparent 49%),
+      radial-gradient(ellipse at 6% 94%, color-mix(in srgb, var(--brand-violet) 10%, transparent), transparent 48%);
+  }
+
+  .access-page:has(.access-theme) { @apply pt-16 sm:pb-16; }
+  .access-theme { @apply absolute end-4 top-3 sm:end-6 sm:top-4; }
+  .access-theme .panel-tool { @apply rounded-full border border-border bg-card text-primary shadow-soft hover:bg-accent; }
+
+  .access-login {
+    @apply grid w-full max-w-md grid-cols-1 rounded-3xl border bg-card p-1.5 shadow-overlay
+      md:max-w-5xl md:grid-cols-2 md:p-2;
+  }
+  .access-brand {
+    @apply relative flex min-w-0 items-center justify-between overflow-hidden rounded-2xl
+      px-5 text-white md:flex-col md:items-stretch md:gap-5 md:px-7 md:py-7 lg:px-9;
+    background:
+      radial-gradient(ellipse at 85% 32%, #008bdb 0%, transparent 48%),
+      radial-gradient(ellipse at 12% 48%, #7855ff 0%, transparent 58%),
+      linear-gradient(155deg, #182377 0%, #2740b6 53%, #151a56 98%);
+  }
+  .access-brand, .access-banner { --color-violet-200: #f1f3ff; }
+  .access-brand::before {
+    content: "";
+    @apply pointer-events-none absolute inset-0;
+    background: radial-gradient(circle, #fff5 0.75px, transparent 1px) center / 20px 20px;
+    mask-image: radial-gradient(ellipse at 50% 25%, #000, transparent 65%);
+  }
+
+  /* Keep the illustration independent of the form's dynamic validation height. */
+  .access-scene {
+    @apply relative pointer-events-none h-24 w-28 shrink-0 select-none;
+  }
+  .access-scene img {
+    @apply absolute left-1/2 top-1 -translate-x-1/2;
+    width: 116%;
+    max-width: none;
+    filter: drop-shadow(0 10px 12px #06125c40);
+  }
+  .access-tile, .access-star, .access-orbit { @apply hidden; }
+  @media (width >= 48rem) {
+    .access-scene {
+      @apply mx-auto w-full max-w-96;
+      height: clamp(15rem, 30vw, 18rem);
+    }
+    .access-scene img { @apply top-0 h-full w-auto; }
+    .access-scene::before {
+      content: "";
+      @apply absolute inset-x-0 bottom-0 mx-auto h-[12%] w-[66%] rounded-[50%];
+      background: radial-gradient(ellipse, #9cfaff, #718fff 50%, #6096fc66 68%, transparent 71%);
+      box-shadow: 0 2px 0 #99e6ffb0, 0 8px 0 #81bfff50, 0 10px 28px #5ecbff88;
+    }
+    .access-orbit {
+      @apply absolute inset-x-0 top-[21%] block h-1/2 -rotate-[19deg] rounded-[50%] border border-white/40;
+      box-shadow: 0 0 12px #8acbff66, inset 0 0 10px #8acbff55;
+    }
+    .access-orbit::after {
+      content: "";
+      @apply absolute -inset-4 rounded-[50%] border border-white/20;
+    }
+    .access-tile {
+      @apply absolute grid size-10 place-items-center rounded-xl border border-white/45 lg:size-12;
+      background: linear-gradient(140deg, #e4faff61, #97bddf0f), #34389788;
+      box-shadow: inset 0 0 10px #acdcff4a, 0 7px 18px #13136a40;
+    }
+    .access-tile svg { @apply size-5 lg:size-6; }
+    .access-star {
+      @apply absolute block size-4 bg-white;
+      clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+    }
+  }
+
+  .access-form { @apply flex min-w-0 flex-col justify-center px-4 py-6 sm:p-8 lg:px-14; }
+  .access-form input { @apply min-h-12 rounded-xl px-4 placeholder:text-right; }
+  .access-note { @apply flex items-start gap-2 border-t pt-4 text-xs leading-6 text-muted-foreground; }
+  .access-note svg { @apply mt-1 text-primary; }
+
+  .access-status {
+    @apply flex w-full max-w-md flex-col items-center gap-4 rounded-3xl border bg-card
+      px-5 py-10 text-center shadow-soft-lg sm:p-12;
+    background-image: linear-gradient(to bottom, var(--accent), transparent 50%);
+  }
+  .access-status :is(a, button) { @apply mt-2; }
+  .access-symbol {
+    @apply relative my-5 grid size-20 place-items-center rounded-full border bg-card shadow-card;
+    box-shadow: 0 0 0 10px color-mix(in srgb, currentColor 8%, transparent), var(--elevation-2);
+  }
+  .access-symbol::before {
+    content: "";
+    @apply absolute -inset-5 rounded-full border border-dashed border-current/30;
+  }
+
+  .access-profile {
+    @apply mx-auto grid max-w-5xl grid-cols-1 gap-4 px-3 py-5 sm:gap-5 sm:px-6 sm:py-10;
+  }
+  .access-banner {
+    @apply p-5 text-white sm:p-7;
+    background:
+      repeating-radial-gradient(circle at 8% 120%, transparent 0 22px, #fff1 23px, transparent 24px),
+      var(--gradient-brand);
+  }
+  .access-profile .access-banner { @apply rounded-2xl shadow-card; }
+  .access-details { @apply grid grid-cols-1 gap-2 min-[23rem]:grid-cols-2 sm:gap-3; }
+  .access-details > div { @apply min-w-0 rounded-xl bg-surface-inset px-3.5 py-3; }
+  .access-details dt { @apply text-xs font-medium text-muted-foreground; }
+  .access-details dd { @apply mt-2 text-sm font-bold text-foreground [overflow-wrap:anywhere]; }
+  .profile-uploader { @apply flex flex-wrap items-center gap-5 py-1; }
+  .profile-portrait {
+    @apply relative flex shrink-0 items-center justify-center overflow-hidden rounded-full
+      text-2xl font-black text-white ring-4 ring-accent ring-offset-2 ring-offset-card;
+  }
+  @media (width >= 56rem) {
+    .access-profile { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+    .access-photo .profile-uploader { @apply flex-col justify-center pb-2; }
+    .access-photo .profile-uploader > div { @apply justify-center; }
+  }
+
+  /* Personal notifications and group selection inside both panel shells. */
+  .notice-row {
+    @apply grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 gap-y-1 px-4 py-4
+      [overflow-wrap:anywhere] sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:px-5;
+  }
+  .notice-unread {
+    @apply relative;
+    background: var(--gradient-soft);
+  }
+  .notice-unread::before {
+    content: "";
+    @apply absolute start-0 inset-y-4 w-1 rounded-e-full bg-primary;
+  }
+  .group-choice {
+    @apply flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-xs
+      text-secondary-foreground transition-colors hover:bg-surface-inset has-checked:border-primary/40
+      has-checked:bg-accent has-checked:text-primary [overflow-wrap:anywhere];
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .access-scene img { animation: access-arrive 480ms var(--ease-out) both; }
+    .access-tile { animation: access-arrive 360ms 120ms var(--ease-out) both; }
+    .access-star { animation: access-shine 1.4s 300ms ease-in-out 2; }
+  }
+}
+
+/* A server-rendering failure can mount the fallback before theme initialization.
+   Follow the OS in that case only. A resolved application theme always wins. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]):has(> body > .access-page .access-status) {
+    color-scheme: dark;
+    --background: #0e1421;
+    --card: #192234;
+    --foreground: #eef2fc;
+    --muted-foreground: #adbbd1;
+    --border: #2b384f;
+    --primary: #b7adff;
+    --destructive: #ff91a1;
+  }
+}
+
+@keyframes access-arrive {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes access-shine {
+  50% { opacity: .4; scale: .6; }
+}

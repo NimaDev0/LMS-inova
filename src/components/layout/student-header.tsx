@@ -19,7 +19,7 @@ import { InovaLogo } from "@/components/brand/logo";
 import { UserMenu } from "@/components/layout/user-menu";
 import { NotificationBell } from "@/components/layout/notification-bell";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
-import { cn, faNumber } from "@/lib/utils";
+import { faNumber } from "@/lib/utils";
 
 interface NavItem {
   href: string;
@@ -27,7 +27,6 @@ interface NavItem {
   icon: LucideIcon;
   exact?: boolean;
   badge?: boolean;
-  tone: string;
 }
 
 const NAV_ITEMS: NavItem[] = [
@@ -36,43 +35,36 @@ const NAV_ITEMS: NavItem[] = [
     label: "داشبورد",
     icon: LayoutGrid,
     exact: true,
-    tone: "bg-[linear-gradient(140deg,#8f74ff,#6144ea)] text-white",
   },
   {
     href: "/dashboard/courses",
     label: "دوره‌های من",
     icon: BookOpen,
-    tone: "bg-[linear-gradient(140deg,#5fe0f0,#1aa7bd)] text-white",
   },
   {
     href: "/dashboard/assignments",
     label: "تکالیف",
     icon: ClipboardList,
-    tone: "bg-[linear-gradient(140deg,#6aa4ff,#3574e8)] text-white",
   },
   {
     href: "/dashboard/competitions",
     label: "مسابقات",
     icon: Trophy,
-    tone: "bg-[linear-gradient(140deg,#ffcf68,#e39a1c)] text-white",
   },
   {
     href: "/dashboard/attendance",
     label: "حضور و غیاب",
     icon: CalendarCheck,
-    tone: "bg-[linear-gradient(140deg,#43dfa2,#0f9d63)] text-white",
   },
   {
     href: "/dashboard/schedule",
     label: "برنامه هفتگی",
     icon: CalendarDays,
-    tone: "bg-[linear-gradient(140deg,#a99aff,#7657f6)] text-white",
   },
   {
     href: "/dashboard/progress",
     label: "پیشرفت من",
     icon: TrendingUp,
-    tone: "bg-[linear-gradient(140deg,#ffcf68,#e39a1c)] text-white",
   },
 ];
 
@@ -105,25 +97,12 @@ export function StudentHeader({
             href={item.href}
             onClick={onClick}
             aria-current={active ? "page" : undefined}
-            className={cn(
-              "group flex items-center gap-2 whitespace-nowrap rounded-full px-3 py-1.5 text-[13px] font-semibold transition-[background-color,color,box-shadow] duration-150",
-              active
-                ? "neu-inset text-foreground"
-                : "text-muted-foreground hover:bg-secondary/70 hover:text-foreground"
-            )}
+            className="panel-link"
           >
-            <span
-              aria-hidden="true"
-              className={cn(
-                "icon-tile hidden size-6 rounded-lg transition-transform duration-200 group-hover:scale-105 2xl:inline-flex",
-                active ? item.tone : "bg-surface-inset text-muted-foreground"
-              )}
-            >
-              <item.icon className="size-3.5" strokeWidth={2.2} />
-            </span>
+            <item.icon aria-hidden="true" />
             {item.label}
             {item.badge && answeredTickets > 0 ? (
-              <span className="flex min-w-5 items-center justify-center rounded-full bg-success/15 px-1.5 text-[11px] font-bold text-success tabular-nums">
+              <span className="panel-count">
                 {faNumber(answeredTickets)}
               </span>
             ) : null}
@@ -134,15 +113,15 @@ export function StudentHeader({
   );
 
   return (
-    <header className="glass-bar sticky top-0 z-40 border-b border-border/70">
-      <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between gap-3 px-4 sm:px-6">
-        <InovaLogo markClassName="size-9" className="shrink-0 gap-2.5" />
+    <header className="panel-header student-header">
+      <div className="panel-bar">
+        <InovaLogo markClassName="size-9" className="gap-2" />
 
-        <nav className="hidden items-center gap-1 xl:flex" aria-label="منوی هنرجو">
+        <nav className="student-links hidden xl:flex" aria-label="منوی هنرجو">
           {navLinks()}
         </nav>
 
-        <div className="flex items-center gap-1 sm:gap-2">
+        <div className="panel-tools">
           <ThemeToggle />
           <NotificationBell />
           <UserMenu
@@ -155,7 +134,7 @@ export function StudentHeader({
           <button
             type="button"
             onClick={() => setMobileOpen((v) => !v)}
-            className="neu-raised flex size-9 items-center justify-center rounded-xl text-muted-foreground xl:hidden"
+            className="panel-tool xl:hidden"
             aria-label="منو"
             aria-expanded={mobileOpen}
             aria-controls="student-mobile-nav"
@@ -168,7 +147,7 @@ export function StudentHeader({
       {mobileOpen ? (
         <nav
           id="student-mobile-nav"
-          className="dash-down flex max-h-[70vh] flex-col gap-1 overflow-y-auto border-t border-border/70 bg-card p-3 xl:hidden"
+          className="student-mobile-links dash-down xl:hidden"
         >
           {navLinks(() => setMobileOpen(false))}
         </nav>

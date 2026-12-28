@@ -49,33 +49,27 @@ export default async function AdminSessionMaterialsPage({
   }));
 
   return (
-    <div className="space-y-6">
-      <nav className="flex flex-wrap items-center gap-1.5 text-sm font-medium text-slate-400">
-        <Link href="/admin/courses" className="transition-colors hover:text-violet-600">
-          دوره‌ها
-        </Link>
-        <ChevronLeft className="size-4" />
-        <Link
-          href={`/admin/courses/${course.id}`}
-          className="transition-colors hover:text-violet-600"
-        >
+    <div className="admin-page admin-courses">
+      <nav className="panel-crumbs" aria-label="مسیر صفحه">
+        <Link href="/admin/courses">دوره‌ها</Link>
+        <Link href={`/admin/courses/${course.id}`}>
+          <ChevronLeft aria-hidden="true" />
           {course.title}
         </Link>
-        <ChevronLeft className="size-4" />
-        <Link
-          href={`/admin/courses/${course.id}/sessions`}
-          className="transition-colors hover:text-violet-600"
-        >
+        <Link href={`/admin/courses/${course.id}/sessions`}>
+          <ChevronLeft aria-hidden="true" />
           جلسات
         </Link>
-        <ChevronLeft className="size-4" />
-        <span className="text-slate-700">{session.title}</span>
+        <span aria-current="page">
+          <ChevronLeft aria-hidden="true" />
+          {session.title}
+        </span>
       </nav>
 
-      <header className="space-y-1.5">
-        <h1 className="text-2xl font-extrabold text-slate-900">{session.title}</h1>
+      <header className="admin-heading space-y-2">
+        <h1>{session.title}</h1>
         {session.description ? (
-          <p className="max-w-3xl text-sm leading-relaxed text-slate-500">
+          <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
             {session.description}
           </p>
         ) : null}

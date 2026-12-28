@@ -16,7 +16,7 @@ export default async function AdminNewCompetitionPage() {
   const window = defaultCompetitionWindow();
 
   return (
-    <div className="space-y-5">
+    <div className="admin-page admin-contests">
       <Link
         href="/admin/competitions"
         className="inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground hover:text-primary"
@@ -25,9 +25,9 @@ export default async function AdminNewCompetitionPage() {
         بازگشت به مسابقات
       </Link>
 
-      <header className="space-y-1">
-        <h1 className="flex items-center gap-2 text-2xl font-extrabold text-foreground">
-          <Trophy className="size-6 text-primary" aria-hidden="true" />
+      <header className="admin-heading space-y-2">
+        <h1>
+          <Trophy aria-hidden="true" />
           ایجاد مسابقه جدید
         </h1>
         <p className="text-sm text-muted-foreground">

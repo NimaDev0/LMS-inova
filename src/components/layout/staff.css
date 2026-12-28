@@ -1,0 +1,169 @@
+/* Common teaching and administration surfaces. Colours follow the active panel. */
+@layer components {
+  :is(.admin-page, .teacher-page) {
+    @apply min-w-0 space-y-5 lg:space-y-6;
+    --staff-edge: color-mix(in srgb, var(--primary) 12%, var(--border));
+    --staff-wash: color-mix(in srgb, var(--primary) 4%, var(--card));
+    overflow-wrap: anywhere;
+  }
+
+  :is(.admin-heading, .teacher-heading) {
+    @apply relative min-w-0 ps-4;
+  }
+
+  :is(.admin-heading, .teacher-heading)::before {
+    @apply absolute inset-y-1 start-0 w-1 rounded-full;
+    content: "";
+    background: linear-gradient(var(--primary), color-mix(in srgb, var(--primary) 45%, var(--card)));
+  }
+
+  .admin-heading-row, .admin-section-heading, .admin-chart-tools, .teacher-row {
+    @apply flex flex-wrap items-center justify-between gap-3;
+  }
+
+  :is(.admin-heading, .teacher-heading) h1 {
+    @apply flex min-w-0 items-center gap-2 font-extrabold text-foreground;
+    font-size: clamp(1.25rem, 1rem + 0.65vw, 1.625rem);
+  }
+
+  :is(.admin-heading, .teacher-heading) h1 > svg { @apply size-6 shrink-0 text-primary; }
+  :is(.admin-heading, .teacher-heading) > p, :is(.admin-heading, .teacher-heading) > div > p { @apply text-sm leading-7 text-muted-foreground; }
+  :is(.admin-page, .teacher-page) > .panel-crumbs { @apply mb-3; }
+
+  :is(.admin-page, .teacher-page) :where(.grid > *, form, label) {
+    min-width: 0;
+  }
+
+  /* Dashboard */
+  :is(.admin-hero, .teacher-hero) {
+    @apply relative isolate overflow-hidden rounded-3xl text-white shadow-soft-lg;
+  }
+
+  :is(.admin-hero-inner, .teacher-hero-inner) {
+    @apply flex flex-wrap items-center justify-between gap-x-6 gap-y-5 p-5 sm:p-7 xl:px-8;
+  }
+
+  :is(.admin-hero-actions, .teacher-hero-actions) { @apply flex flex-wrap gap-2; }
+  :is(.admin-hero-actions, .teacher-hero-actions) a {
+    @apply inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg border border-white/25
+      bg-white/10 px-3 text-xs font-bold transition-colors hover:bg-white/20 focus-visible:outline-white;
+  }
+  :is(.admin-metrics, .teacher-metrics) { @apply grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4; }
+  :is(.admin-metrics-three, .teacher-metrics-three) { @apply sm:grid-cols-3; }
+  :is(.admin-metrics-five, .teacher-metrics-five) { @apply xl:grid-cols-5; }
+
+  :is(.admin-page, .teacher-page) .stat-card {
+    @apply gap-x-2.5 gap-y-1.5 p-3.5 sm:p-4;
+    background-image: linear-gradient(225deg, color-mix(in srgb, var(--tone) 9%, transparent), transparent 70%);
+    border-color: color-mix(in srgb, var(--tone) 10%, var(--border));
+  }
+
+  :is(.admin-page, .teacher-page) .stat-value { @apply text-2xl leading-tight; }
+  :is(.admin-page, .teacher-page) .stat-icon { @apply size-10; }
+  :is(.admin-page, .teacher-page) .stat-label { @apply text-xs font-semibold; }
+
+  :is(.admin-shortcut, .teacher-shortcut) {
+    @apply flex min-w-0 items-start gap-3 p-4;
+  }
+  :is(.admin-shortcut, .teacher-shortcut) > div { @apply flex h-full flex-1 flex-col items-start; }
+  :is(.admin-shortcut-description, .teacher-shortcut-description) { @apply mt-1 mb-auto pb-3 text-xs leading-relaxed text-muted-foreground; }
+
+  .admin-glyph, .teacher-glyph, .admin-avatar, .teacher-avatar {
+    @apply inline-flex size-10 shrink-0 items-center justify-center rounded-xl;
+    background-color: color-mix(in srgb, currentColor 10%, var(--card));
+  }
+
+  :is(.admin-avatar, .teacher-avatar) {
+    @apply overflow-hidden rounded-full text-sm font-bold text-primary;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 12%, transparent);
+  }
+
+  /* Tables */
+  :is(.admin-page, .teacher-page) table {
+    --staff-head: color-mix(in srgb, var(--primary) 6%, var(--card));
+    @apply text-sm tabular-nums;
+    overflow-wrap: normal;
+  }
+  :is(.admin-page, .teacher-page) thead th {
+    @apply h-12 text-xs font-bold whitespace-nowrap text-secondary-foreground;
+    background-color: var(--staff-head);
+  }
+  :is(.admin-page, .teacher-page) .overflow-x-auto:has(> table) { @apply overscroll-x-contain; }
+
+  /* Attendance */
+  :is(.admin-grades, .admin-attendance, .teacher-attendance) a.group {
+    @apply transition-colors hover:border-primary/30 hover:bg-accent/65;
+  }
+  :is(.admin-tally, .teacher-tally) {
+    --status: var(--muted-foreground);
+    @apply px-4 py-3;
+    background-image: linear-gradient(225deg, color-mix(in srgb, var(--status) 8%, transparent), transparent);
+  }
+  :is(.admin-tally, .teacher-tally)[data-status="PRESENT"] { --status: var(--success); }
+  :is(.admin-tally, .teacher-tally)[data-status="ABSENT"] { --status: var(--destructive); }
+  :is(.admin-tally, .teacher-tally)[data-status="LATE"] { --status: var(--warning); }
+  :is(.admin-tally, .teacher-tally)[data-status="EXCUSED"] { --status: var(--info); }
+  :is(.admin-tally, .teacher-tally) p:first-child::before {
+    @apply me-2 inline-block size-2 rounded-full;
+    content: "";
+    background: var(--status);
+  }
+  :is(.admin-tally, .teacher-tally) p:last-child { @apply text-2xl text-foreground; }
+
+  /* Form fields */
+  :is(.admin-contests, .teacher-contests) form.neu-inset, :is(.admin-work, .teacher-work) form > section.bg-card {
+    @apply rounded-2xl border-border bg-card p-panel shadow-card;
+  }
+  :is(.admin-work, .teacher-work) form > section > h2 {
+    @apply border-b pb-3 text-base font-bold text-foreground;
+  }
+  :is(.admin-page, .teacher-page) form label:has(> input[type="checkbox"]:checked) { @apply text-primary; }
+  :is(.admin-page, .teacher-page) .ui-field { @apply max-w-full; }
+  :is(.admin-page, .teacher-page) :is(.grid, form) > label > span:first-child { @apply text-xs; }
+
+  :is(.admin-page, .teacher-page) .text-card-foreground > .flex-col.p-panel:first-child {
+    border-radius: inherit;
+    background-image: linear-gradient(var(--staff-wash), transparent);
+  }
+
+  @media (width < 40rem) {
+    :is(.admin-heading-row, .teacher-heading.teacher-row) .ui-button { @apply grow; }
+    :is(.admin-hero, .teacher-hero) { @apply rounded-2xl; }
+    :is(.admin-metrics, .teacher-metrics) { @apply gap-2.5; }
+    :is(.admin-shortcuts, .teacher-shortcuts) { @apply gap-2.5; }
+    :is(.admin-metrics, .teacher-metrics):has(> :last-child:nth-child(odd)) > :last-child { grid-column: 1 / -1; }
+    :is(.admin-hero-actions, .teacher-hero-actions) a:first-child { @apply basis-full; }
+    :is(.admin-hero-actions, .teacher-hero-actions) a { @apply grow px-2; }
+    :is(.admin-hero-actions, .teacher-hero-actions) { @apply w-full; }
+    :is(.admin-heading-row, .teacher-heading.teacher-row) > .flex:not(:first-child) { @apply w-full; }
+  }
+}
+
+/* Adapt shared fields to the space available inside each form. */
+@layer utilities {
+  :is(.admin-calendar, .teacher-calendar) .scrollbar-none.overflow-x-auto { @apply mx-0 px-0; }
+  :is(.admin-contests, .teacher-contests) form > div:has(.grid-cols-3 > select[id$="-year"]) {
+    @apply min-w-0 max-w-full flex-[1_1_16rem];
+  }
+  :is(.admin-page, .teacher-page) .space-y-2:has(> .grid-cols-5 > select[id$="-year"]) {
+    container: staff-date / inline-size;
+  }
+  :is(.admin-page, .teacher-page) .grid:has(> select[id$="-year"]) select {
+    @apply min-w-0 ps-1.5 pe-6 text-xs;
+    background-position: left 0.25rem center;
+  }
+  :is(.admin-page, .teacher-page) .grid-cols-5:has(> select[id$="-year"]) {
+    grid-template-columns: 1.15fr 1.5fr repeat(3, 1fr);
+  }
+  :is(.admin-page, .teacher-page) .grid-cols-3:has(> select[id$="-year"]) {
+    grid-template-columns: 1fr 1.45fr 0.9fr;
+  }
+  @container staff-date (width < 26rem) {
+    :is(.admin-page, .teacher-page) .grid-cols-5:has(> select[id$="-year"]) {
+      @apply grid-cols-10 gap-1.5;
+    }
+    :is(.admin-page, .teacher-page) .grid-cols-5 > select { @apply col-span-3; }
+    :is(.admin-page, .teacher-page) .grid-cols-5 > select:nth-child(2) { @apply col-span-4; }
+    :is(.admin-page, .teacher-page) .grid-cols-5 > select:nth-child(n+4) { @apply col-span-5; }
+  }
+}

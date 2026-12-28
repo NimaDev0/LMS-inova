@@ -357,7 +357,7 @@ export function AttendanceAuditLogPanel({
             {page > 1 ? (
               <Link
                 href={pageHref(basePath, filters, page - 1)}
-                className={cn(stepClass, "border-border bg-card text-slate-700 hover:border-violet-300 hover:text-violet-600")}
+                className={cn(stepClass, "bg-card text-foreground hover:border-primary/40 hover:text-primary")}
                 aria-label="صفحه قبل"
                 rel="prev"
               >
@@ -383,8 +383,8 @@ export function AttendanceAuditLogPanel({
                   className={cn(
                     stepClass,
                     item === page
-                      ? "border-transparent bg-violet-600 text-white shadow-sm"
-                      : "border-border bg-card text-slate-700 hover:border-violet-300 hover:text-violet-600"
+                      ? "border-transparent bg-primary text-primary-foreground"
+                      : "bg-card text-foreground hover:border-primary/40 hover:text-primary"
                   )}
                 >
                   {faNumber(item)}
@@ -395,7 +395,7 @@ export function AttendanceAuditLogPanel({
             {page < totalPages ? (
               <Link
                 href={pageHref(basePath, filters, page + 1)}
-                className={cn(stepClass, "border-border bg-card text-slate-700 hover:border-violet-300 hover:text-violet-600")}
+                className={cn(stepClass, "bg-card text-foreground hover:border-primary/40 hover:text-primary")}
                 aria-label="صفحه بعد"
                 rel="next"
               >

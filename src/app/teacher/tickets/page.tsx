@@ -110,16 +110,16 @@ export default async function TeacherTicketsPage({
   });
 
   return (
-    <div className="space-y-6">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-extrabold text-foreground">پیام‌ها و پشتیبانی</h1>
+    <div className="teacher-page teacher-support">
+      <header className="teacher-heading space-y-2">
+        <h1>پیام‌ها و پشتیبانی</h1>
         <p className="text-sm text-muted-foreground">
           پرسش‌های هنرجویان دوره‌های شما — فقط پیام‌های اختصاص‌یافته به خودتان
         </p>
       </header>
 
       {/* صافی وضعیت */}
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="teacher-ticket-tabs">
         {FILTER_TABS.map((tab) => {
           const params = new URLSearchParams();
           if (tab.key !== "all") params.set("status", tab.key);
@@ -130,7 +130,7 @@ export default async function TeacherTicketsPage({
               key={tab.key}
               href={`/teacher/tickets${qs ? `?${qs}` : ""}`}
               className={cn(
-                "flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition-colors",
+                "flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm font-semibold transition-colors",
                 filter === tab.key
                   ? "border-transparent bg-brand-gradient text-white shadow-sm"
                   : "border-border bg-card text-foreground/80 hover:bg-secondary/60"
@@ -152,7 +152,7 @@ export default async function TeacherTicketsPage({
 
       {/* صافی دوره */}
       {myCourses.length > 0 ? (
-        <div className="flex flex-wrap items-center gap-2 text-sm">
+        <div className="teacher-ticket-filter">
           <span className="text-xs font-bold text-muted-foreground">دوره:</span>
           <Link
             href={`/teacher/tickets${filter === "all" ? "" : `?status=${filter}`}`}

@@ -63,35 +63,32 @@ export default async function TeacherSessionsPage({
   const basePath = `/teacher/courses/${courseId}/sessions`;
 
   return (
-    <div className="space-y-6">
-      <nav className="flex flex-wrap items-center gap-1.5 text-sm font-medium text-slate-400">
-        <Link href="/teacher/courses" className="transition-colors hover:text-violet-600">
-          دوره‌های من
-        </Link>
-        <ChevronLeft className="size-4" />
-        <Link
-          href={`/teacher/courses/${courseId}`}
-          className="transition-colors hover:text-violet-600"
-        >
+    <div className="teacher-page teacher-courses">
+      <nav className="panel-crumbs" aria-label="مسیر صفحه">
+        <Link href="/teacher/courses">دوره‌های من</Link>
+        <Link href={`/teacher/courses/${courseId}`}>
+          <ChevronLeft aria-hidden="true" />
           {overview.course.title}
         </Link>
-        <ChevronLeft className="size-4" />
-        <span className="text-slate-700">جلسات</span>
+        <span aria-current="page">
+          <ChevronLeft aria-hidden="true" />
+          جلسات
+        </span>
       </nav>
 
-      <header className="flex flex-wrap items-start justify-between gap-3">
+      <header className="teacher-heading teacher-row">
         <div className="min-w-0 space-y-1">
-          <h1 className="text-2xl font-extrabold text-foreground">مدیریت جلسات</h1>
+          <h1>مدیریت جلسات</h1>
           <p className="text-sm text-muted-foreground">
             دوره {overview.course.title} — ابتدا گروه را انتخاب کنید؛ جلسات هر گروه
             جداگانه مدیریت می‌شود.
           </p>
         </div>
         <div className="flex flex-wrap gap-2 text-xs font-bold">
-          <span className="rounded-full bg-violet-50 px-3 py-1 text-violet-700">
+          <span className="rounded-full bg-accent px-3 py-1 text-primary">
             {faNumber(overview.groups.length)} گروه
           </span>
-          <span className="rounded-full bg-slate-100 px-3 py-1 text-slate-600">
+          <span className="rounded-full bg-surface-inset px-3 py-1 text-secondary-foreground">
             {faNumber(totalSessions)} جلسه
           </span>
         </div>

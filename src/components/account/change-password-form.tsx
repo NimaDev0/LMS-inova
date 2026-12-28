@@ -59,7 +59,7 @@ export function ChangePasswordForm() {
 
       {state?.error ? <FieldError message={state.error} /> : null}
       {state?.success ? (
-        <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-700">
+        <p className="ui-feedback text-success">
           {state.success}
         </p>
       ) : null}

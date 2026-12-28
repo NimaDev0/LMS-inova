@@ -39,24 +39,24 @@ export default async function AccountPage() {
   const coursesCount = user.role === "TEACHER" ? user._count.teacherCourses : user._count.enrollments;
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6 py-5 px-4">
-      <header className="space-y-1">
-        <h1 className="flex items-center gap-2 text-2xl font-extrabold text-foreground">
-          <IdCard className="size-6 text-primary" aria-hidden="true" />
+    <main className="access-profile rise" data-panel={user.role}>
+      <header className="access-banner col-span-full">
+        <h1 className="flex items-center gap-3 text-xl font-black sm:text-2xl">
+          <IdCard className="size-7 shrink-0" aria-hidden="true" />
           اطلاعات شخصی
         </h1>
-        <p className="text-sm text-muted-foreground">
+        <p className="mt-2 text-sm leading-7 text-white/90">
           تصویر پروفایل و مشخصات حساب کاربری خود را در این‌جا می‌بینید.
         </p>
       </header>
 
-      <Card>
-        <CardHeader className="flex-row items-center gap-2">
-          <span className="icon-tile size-9 bg-[linear-gradient(140deg,#a99aff,#7657f6)] text-white">
-            <ImagePlus className="size-4" aria-hidden="true" />
+      <Card className="access-photo">
+        <CardHeader className="flex-row items-start gap-3">
+          <span className="icon-tile size-10 shrink-0 bg-accent text-primary">
+            <ImagePlus className="size-5" aria-hidden="true" />
           </span>
           <div className="min-w-0">
-            <CardTitle className="text-sm">تصویر پروفایل</CardTitle>
+            <CardTitle>تصویر پروفایل</CardTitle>
             <CardDescription>
               تصویر دلخواه خود را بارگذاری کنید؛ در هدر داشبورد و منوی پروفایل نمایش داده می‌شود.
             </CardDescription>
@@ -69,50 +69,50 @@ export default async function AccountPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-sm">مشخصات حساب</CardTitle>
+          <CardTitle>مشخصات حساب</CardTitle>
           <CardDescription>
             نام کاربری و نقش حساب فقط توسط مدیریت سامانه قابل تغییر است.
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <dl className="grid gap-3 sm:grid-cols-2">
-            <div className="rounded-xl bg-surface-inset px-3 py-2.5">
-              <dt className="text-[11px] font-semibold text-muted-foreground">نام و نام خانوادگی</dt>
-              <dd className="mt-1 break-words text-sm font-bold text-foreground">{user.fullName}</dd>
+          <dl className="access-details">
+            <div>
+              <dt>نام و نام خانوادگی</dt>
+              <dd>{user.fullName}</dd>
             </div>
-            <div className="rounded-xl bg-surface-inset px-3 py-2.5">
-              <dt className="text-[11px] font-semibold text-muted-foreground">نام کاربری</dt>
-              <dd dir="ltr" className="mt-1 text-start font-mono text-sm font-semibold text-foreground">
+            <div>
+              <dt>نام کاربری</dt>
+              <dd dir="ltr" className="text-right font-mono">
                 {user.username}
               </dd>
             </div>
-            <div className="rounded-xl bg-surface-inset px-3 py-2.5">
-              <dt className="text-[11px] font-semibold text-muted-foreground">نقش</dt>
-              <dd className="mt-1">
+            <div>
+              <dt>نقش</dt>
+              <dd>
                 <Badge>{ROLE_LABELS[user.role] ?? user.role}</Badge>
               </dd>
             </div>
-            <div className="rounded-xl bg-surface-inset px-3 py-2.5">
-              <dt className="text-[11px] font-semibold text-muted-foreground">وضعیت حساب</dt>
-              <dd className="mt-1">
+            <div>
+              <dt>وضعیت حساب</dt>
+              <dd>
                 <ActiveBadge isActive={user.isActive} />
               </dd>
             </div>
-            <div className="rounded-xl bg-surface-inset px-3 py-2.5">
-              <dt className="text-[11px] font-semibold text-muted-foreground">تاریخ عضویت</dt>
-              <dd className="mt-1 text-sm font-semibold text-foreground">
+            <div>
+              <dt>تاریخ عضویت</dt>
+              <dd>
                 {formatJalaliDate(user.createdAt)}
               </dd>
             </div>
-            <div className="rounded-xl bg-surface-inset px-3 py-2.5">
-              <dt className="text-[11px] font-semibold text-muted-foreground">
+            <div>
+              <dt>
                 {user.role === "TEACHER" ? "دوره‌های تخصیص‌یافته" : "دوره‌های من"}
               </dt>
-              <dd className="mt-1 text-sm font-semibold text-foreground">{coursesCount}</dd>
+              <dd>{coursesCount}</dd>
             </div>
           </dl>
 
-          <div className="mt-4 flex flex-wrap items-center gap-2">
+          <div className="mt-5 flex flex-wrap items-center gap-2 border-t pt-4">
             <Button asChild variant="outline" size="sm">
               <Link href={roleHome(user.role)}>
                 <ArrowLeft />
@@ -138,6 +138,6 @@ export default async function AccountPage() {
           </div>
         </CardContent>
       </Card>
-    </div>
+    </main>
   );
 }

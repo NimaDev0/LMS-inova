@@ -81,20 +81,20 @@ export function SubmissionForm({
 
   if (!allowed) {
     return (
-      <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-4">
-        <p className="flex items-center gap-2 text-sm font-bold text-amber-800">
+      <div className="rounded-xl border border-warning/20 bg-warning/10 p-4">
+        <p className="flex items-center gap-2 text-sm font-bold text-warning">
           <AlertCircle className="size-4 shrink-0" />
           امکان ارسال پاسخ وجود ندارد
         </p>
-        <p className="mt-1 break-words text-xs leading-relaxed text-amber-700">{reason}</p>
+        <p className="mt-1 break-words text-xs leading-relaxed text-warning">{reason}</p>
       </div>
     );
   }
 
   return (
-    <form onSubmit={handleSubmit} className="min-w-0 space-y-4" noValidate>
+    <form onSubmit={handleSubmit} className="student-submit" noValidate>
       {isRevision ? (
-        <div className="rounded-lg border border-amber-200 bg-amber-50/70 px-3 py-2 text-xs font-semibold leading-relaxed text-amber-700">
+        <div className="rounded-lg border border-warning/20 bg-warning/10 px-3 py-2 text-xs font-semibold leading-relaxed text-warning">
           مدرس درخواست اصلاح داده است؛ نسخه جدید شما جایگزین نسخه قبلی برای ارزیابی می‌شود و
           نسخه‌های قبلی در تاریخچه حفظ می‌شوند.
         </div>
@@ -117,7 +117,7 @@ export function SubmissionForm({
           {files.map((file, index) => (
             <li
               key={`${file.name}-${file.size}`}
-              className="flex max-w-full min-w-0 items-center gap-1.5 rounded-full border border-violet-200 bg-violet-50/70 px-3 py-1 text-xs font-semibold text-violet-700"
+              className="student-file"
             >
               <span dir="ltr" className="min-w-0 break-all text-start">
                 {file.name}
@@ -125,7 +125,7 @@ export function SubmissionForm({
               <button
                 type="button"
                 onClick={() => setFiles(files.filter((_, i) => i !== index))}
-                className="shrink-0 cursor-pointer rounded-full p-1.5 text-violet-400 hover:bg-violet-100 hover:text-violet-700"
+                className="student-file-remove"
                 aria-label={`حذف ${file.name}`}
               >
                 <X className="size-3.5" />
@@ -148,7 +148,7 @@ export function SubmissionForm({
       {success ? (
         <p
           aria-live="polite"
-          className="flex items-start gap-1.5 rounded-lg bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700"
+          className="ui-feedback text-success"
         >
           <CheckCircle2 className="mt-0.5 size-4 shrink-0" />
           {success}
@@ -161,7 +161,7 @@ export function SubmissionForm({
           variant="gradient"
           loading={busy}
           disabled={files.length === 0 || busy}
-          className="h-11 w-full sm:h-10 sm:w-auto"
+          className="w-full sm:w-auto"
         >
           <Send />
           {nextVersionNo > 1 ? `ارسال نسخه ${faNumber(nextVersionNo)}` : "ارسال پاسخ"}
@@ -171,12 +171,12 @@ export function SubmissionForm({
           variant="outline"
           onClick={() => fileRef.current?.click()}
           disabled={busy || files.length >= 5}
-          className="h-11 w-full sm:h-10 sm:w-auto"
+          className="w-full sm:w-auto"
         >
           <Paperclip />
           انتخاب فایل ({faNumber(files.length)}/۵)
         </Button>
-        <span className="flex items-start gap-1 text-xs leading-relaxed text-slate-400 sm:items-center">
+        <span className="flex items-start gap-1 text-xs leading-relaxed text-muted-foreground sm:items-center">
           <UploadCloud className="mt-0.5 size-3.5 shrink-0 sm:mt-0" />
           JPG، PNG، PDF، DOCX، PPTX، ZIP — هر فایل تا ۲۰ مگابایت
         </span>

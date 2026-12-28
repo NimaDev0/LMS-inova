@@ -73,10 +73,10 @@ function ChartCard({
   footer?: React.ReactNode;
 }) {
   return (
-    <section className="rise neu-raised min-w-0 overflow-hidden rounded-2xl p-5 sm:p-6">
+    <section className="admin-chart rise">
       <header className="mb-5 flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-start gap-3">
-          <span className={cn("icon-tile size-10 shrink-0", tone)} aria-hidden="true">
+          <span className={cn("admin-glyph", tone)} aria-hidden="true">
             <Icon className="size-5" />
           </span>
           <div>
@@ -87,7 +87,7 @@ function ChartCard({
         {footer}
       </header>
       {children}
-      <p className="mt-4 flex items-center gap-1.5 text-[10px] font-medium text-muted-foreground/80">
+      <p className="admin-chart-source">
         <span className="size-1.5 rounded-full bg-success" aria-hidden="true" />
         منبع داده: {source}
       </p>
@@ -217,11 +217,11 @@ export function AdminAnalytics() {
     : 0;
 
   return (
-    <div className="space-y-6">
+    <div className="admin-analytics">
       {/* فیلتر بازه */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="admin-chart-tools">
         <div
-          className="neu-inset flex items-center gap-1 rounded-full p-1"
+          className="admin-range"
           role="group"
           aria-label="بازه زمانی تحلیل"
         >
@@ -233,20 +233,14 @@ export function AdminAnalytics() {
                 if (option.value !== interval) setInterval(option.value);
               }}
               aria-pressed={interval === option.value}
-              className={cn(
-                "cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-bold transition-[background-color,color,box-shadow] duration-150",
-                interval === option.value
-                  ? "neu-raised bg-card text-primary"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
             >
               {option.label}
             </button>
           ))}
         </div>
 
-        <div className="flex items-center gap-2">
-          <span className="text-[11px] font-semibold text-muted-foreground">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <span className="text-xs font-medium text-muted-foreground">
             {data?.rangeLabel ?? "در حال بارگذاری…"}
           </span>
           <Button
@@ -272,7 +266,7 @@ export function AdminAnalytics() {
       ) : null}
 
       {/* شاخص‌های کلیدی */}
-      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <section className="admin-metrics">
         <StatCard
           icon={UserPlus}
           tone="violet"
@@ -303,15 +297,15 @@ export function AdminAnalytics() {
         />
       </section>
 
-      <div className="grid min-w-0 gap-5 xl:grid-cols-2">
+      <div className="grid min-w-0 gap-4 xl:grid-cols-2">
         <ChartCard
           title="روند ثبت‌نام هنرجویان"
           description="تعداد حساب‌های هنرجوی ساخته‌شده در هر بازه"
           source="تاریخ ایجاد حساب‌های نقش STUDENT"
           icon={UserPlus}
-          tone="bg-[linear-gradient(140deg,#8f74ff,#6144ea)] text-white"
+          tone="text-primary"
           footer={
-            <span className="rounded-full bg-surface-inset px-2.5 py-1 text-[10px] font-bold text-muted-foreground">
+            <span className="admin-chart-total">
               مجموع: {loading ? "…" : faNumber(totals?.learners ?? 0)}
             </span>
           }
@@ -336,9 +330,9 @@ export function AdminAnalytics() {
           description="تعداد پاسخ‌های ارسال‌شده توسط هنرجویان"
           source="تاریخ ایجاد پاسخ تکالیف (Submission)"
           icon={ClipboardList}
-          tone="bg-[linear-gradient(140deg,#6aa4ff,#3574e8)] text-white"
+          tone="text-info"
           footer={
-            <span className="rounded-full bg-surface-inset px-2.5 py-1 text-[10px] font-bold text-muted-foreground">
+            <span className="admin-chart-total">
               مجموع: {loading ? "…" : faNumber(totals?.submissions ?? 0)}
             </span>
           }
@@ -363,7 +357,7 @@ export function AdminAnalytics() {
           description="تعداد رکوردهای ثبت‌شده به تفکیک وضعیت (بدون درصد یا امتیاز)"
           source="رکوردهای AttendanceRecord بر اساس تاریخ ثبت"
           icon={CalendarCheck}
-          tone="bg-[linear-gradient(140deg,#43dfa2,#0f9d63)] text-white"
+          tone="text-success"
         >
           <DeferredChart>
             {loading ? (
@@ -385,9 +379,9 @@ export function AdminAnalytics() {
           description="جمع جلسات، تکالیف، پیام‌ها و پاسخ‌های ارسال‌شده"
           source="تاریخ ایجاد جلسه، تکلیف، پیام و پاسخ تکلیف"
           icon={TrendingUp}
-          tone="bg-[linear-gradient(140deg,#ffcf68,#e39a1c)] text-white"
+          tone="text-achievement"
           footer={
-            <span className="rounded-full bg-surface-inset px-2.5 py-1 text-[10px] font-bold text-muted-foreground">
+            <span className="admin-chart-total">
               مجموع: {loading ? "…" : faNumber(totals?.activity ?? 0)}
             </span>
           }

@@ -154,7 +154,7 @@ export function AdminGlobalNotifications({
   return (
     <div className="space-y-3">
       {/* ---------- نوار ابزار مدیریت سراسری ---------- */}
-      <div className="rounded-2xl border border-border bg-card p-3 shadow-soft">
+      <div className="admin-filter">
         <div className="flex flex-wrap items-center gap-2">
           <label className="flex cursor-pointer items-center gap-2 rounded-lg px-1 py-1">
             <Checkbox
@@ -172,7 +172,7 @@ export function AdminGlobalNotifications({
           </span>
 
           {selectedCount > 0 ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-violet-500/12 px-2.5 py-1 text-[11px] font-bold text-violet-700">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-accent px-2.5 py-1 text-[11px] font-bold text-primary">
               {faNumber(selectedCount)} انتخاب‌شده
               <button
                 type="button"
@@ -322,7 +322,7 @@ export function AdminGlobalNotifications({
           </p>
         </div>
       ) : (
-        <div className="overflow-hidden rounded-xl border border-border bg-card shadow-soft">
+        <div className="admin-list">
           <ul className="divide-y divide-border/70">
             {items.map((item) => {
               const isSelected = selected.has(item.id);

@@ -78,7 +78,7 @@ export function CourseStudentsManager({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="جست‌وجوی هنرجو…"
-            className="h-9 w-full rounded-lg border border-input bg-card px-3 text-sm shadow-sm outline-none placeholder:text-slate-400 focus-visible:ring-2 focus-visible:ring-ring/25"
+            className="ui-field min-h-10"
             aria-label="جست‌وجوی هنرجو"
           />
 
@@ -131,7 +131,7 @@ export function CourseStudentsManager({
                     ))}
                   </NativeSelect>
                   {!student.isActive ? (
-                    <span className="text-[11px] font-bold text-amber-600">حساب غیرفعال</span>
+                    <span className="text-xs font-bold text-warning">حساب غیرفعال</span>
                   ) : null}
                 </label>
               ))

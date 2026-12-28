@@ -180,13 +180,13 @@ export default async function AdminNotificationsPage({
   const activeFilters = Boolean(q || state !== "all" || role || type || params.from || params.to);
 
   return (
-    <div className="space-y-6">
-      <header className="space-y-1">
-        <h1 className="flex items-center gap-2 text-2xl font-extrabold text-slate-900">
-          <Bell className="size-6 text-violet-500" />
+    <div className="admin-page admin-notices">
+      <header className="admin-heading space-y-2">
+        <h1>
+          <Bell aria-hidden="true" />
           اعلان‌های سامانه
         </h1>
-        <p className="text-sm text-slate-500">
+        <p className="text-sm text-muted-foreground">
           مدیریت صندوق شخصی و مدیریت سراسری اعلان‌های همه کاربران — هنرجو، مدرس و ادمین
         </p>
       </header>
@@ -249,7 +249,7 @@ export default async function AdminNotificationsPage({
         />
       </section>
 
-      <section className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <section className="admin-metrics admin-metrics-three">
         <StatCard icon={Bell} value={faNumber(roleTotal)} label="کل اعلان‌ها" tone="violet" />
         <StatCard icon={Inbox} value={faNumber(globalUnread)} label="خوانده‌نشده" tone="amber" />
         <StatCard
@@ -273,8 +273,8 @@ export default async function AdminNotificationsPage({
         </div>
 
         <Card className="p-4">
-          <form className="grid gap-3 lg:grid-cols-12" action="/admin/notifications">
-            <div className="relative lg:col-span-4">
+          <form className="grid gap-3 sm:grid-cols-2 xl:grid-cols-12" action="/admin/notifications">
+            <div className="relative xl:col-span-6">
               <Search className="absolute start-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
               <Input
                 name="q"
@@ -285,7 +285,7 @@ export default async function AdminNotificationsPage({
               />
             </div>
 
-            <div className="lg:col-span-2">
+            <div className="xl:col-span-2">
               <NativeSelect name="state" defaultValue={state} aria-label="وضعیت خوانده‌شدن">
                 <option value="all">همه اعلان‌ها</option>
                 <option value="unread">فقط خوانده‌نشده‌ها</option>
@@ -293,7 +293,7 @@ export default async function AdminNotificationsPage({
               </NativeSelect>
             </div>
 
-            <div className="lg:col-span-2">
+            <div className="xl:col-span-2">
               <NativeSelect name="role" defaultValue={role} aria-label="نقش دریافت‌کننده">
                 <option value="">همه نقش‌ها</option>
                 <option value="STUDENT">اعلان‌های هنرجویان</option>
@@ -302,7 +302,7 @@ export default async function AdminNotificationsPage({
               </NativeSelect>
             </div>
 
-            <div className="lg:col-span-2">
+            <div className="xl:col-span-2">
               <NativeSelect name="type" defaultValue={type} aria-label="نوع اعلان">
                 <option value="">همه نوع‌ها</option>
                 {typeGroups.map((group) => (
@@ -313,7 +313,7 @@ export default async function AdminNotificationsPage({
               </NativeSelect>
             </div>
 
-            <div className="flex gap-2 lg:col-span-2">
+            <div className="grid gap-3 sm:col-span-2 sm:grid-cols-2 xl:col-span-6">
               <Input
                 name="from"
                 defaultValue={params.from ?? ""}
@@ -332,7 +332,7 @@ export default async function AdminNotificationsPage({
               />
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 lg:col-span-12">
+            <div className="flex flex-wrap items-center gap-2 sm:col-span-2 xl:col-span-6">
               <Button type="submit" variant="outline" size="sm">
                 اعمال فیلتر
               </Button>

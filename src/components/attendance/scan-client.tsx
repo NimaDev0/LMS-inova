@@ -410,24 +410,24 @@ export function AttendanceScanClient({ initialCode }: { initialCode: string | nu
         <span
           className={
             status === "ready"
-              ? "inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700"
+              ? "student-scan-status text-success"
               : status === "starting"
-                ? "inline-flex items-center gap-1.5 rounded-full bg-violet-50 px-2.5 py-1 text-xs font-semibold text-violet-700"
+                ? "student-scan-status text-primary"
                 : status === "error"
-                  ? "inline-flex items-center gap-1.5 rounded-full bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-700"
-                  : "inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600"
+                  ? "student-scan-status text-destructive"
+                  : "student-scan-status text-muted-foreground"
           }
           role="status"
         >
           <span
             className={
               status === "ready"
-                ? "size-1.5 rounded-full bg-emerald-500"
+                ? "size-1.5 rounded-full bg-success"
                 : status === "starting"
-                  ? "size-1.5 animate-pulse rounded-full bg-violet-500"
+                  ? "size-1.5 animate-pulse rounded-full bg-primary"
                   : status === "error"
-                    ? "size-1.5 rounded-full bg-red-500"
-                    : "size-1.5 rounded-full bg-slate-400"
+                    ? "size-1.5 rounded-full bg-destructive"
+                    : "size-1.5 rounded-full bg-muted-foreground"
             }
             aria-hidden="true"
           />
@@ -443,8 +443,8 @@ export function AttendanceScanClient({ initialCode }: { initialCode: string | nu
 
       {devices.length > 1 ? (
         <div className="flex flex-wrap items-center gap-2">
-          <Label htmlFor="camera-device" className="text-xs text-slate-500">
-            <Camera className="size-4 text-violet-500" />
+          <Label htmlFor="camera-device" className="text-xs text-muted-foreground">
+            <Camera className="size-4 text-primary" />
             انتخاب دوربین
           </Label>
           <select
@@ -452,7 +452,7 @@ export function AttendanceScanClient({ initialCode }: { initialCode: string | nu
             value={selectedDeviceId}
             onChange={(event) => handleDeviceChange(event.target.value)}
             disabled={status === "starting"}
-            className="h-9 rounded-lg border border-border bg-card px-2 text-xs font-semibold text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/60 disabled:opacity-55"
+            className="ui-field min-w-0 text-xs"
           >
             {devices.map((device) => (
               <option key={device.deviceId} value={device.deviceId}>
@@ -463,7 +463,7 @@ export function AttendanceScanClient({ initialCode }: { initialCode: string | nu
         </div>
       ) : null}
 
-      <p className="text-xs text-slate-500">
+      <p className="text-xs text-muted-foreground">
         {status === "ready"
           ? "دوربین فعال است؛ QR جلسه را داخل کادر بگیرید."
           : status === "starting"
@@ -476,14 +476,14 @@ export function AttendanceScanClient({ initialCode }: { initialCode: string | nu
       {status === "error" && cameraError ? (
         <div
           role="alert"
-          className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold leading-relaxed text-red-700"
+          className="ui-feedback text-destructive"
         >
           <XCircle className="mt-0.5 size-4 shrink-0" />
           <span>{cameraError}</span>
         </div>
       ) : null}
 
-      <div className="relative overflow-hidden rounded-xl border border-border bg-slate-950">
+      <div className="student-camera">
         <video
           ref={videoRef}
           className="aspect-[4/3] w-full object-cover"
@@ -511,9 +511,9 @@ export function AttendanceScanClient({ initialCode }: { initialCode: string | nu
         <canvas ref={canvasRef} className="hidden" />
       </div>
 
-      <div className="space-y-2 rounded-xl border border-border bg-card p-4">
+      <div className="student-code">
         <Label htmlFor="attendance-code">
-          <QrCode className="size-4 text-violet-500" />
+          <QrCode className="size-4 text-primary" />
           کد QR (یا لینک اسکن)
         </Label>
         <div className="flex flex-col gap-2 sm:flex-row">
@@ -536,7 +536,7 @@ export function AttendanceScanClient({ initialCode }: { initialCode: string | nu
             ثبت حضور
           </Button>
         </div>
-        <p className="text-[11px] leading-relaxed text-slate-400">
+        <p className="text-[11px] leading-relaxed text-muted-foreground">
           اسکن QR فقط نشان می‌دهد کد جلسه معتبر است؛ تأیید حضور فیزیکی در کلاس انجام نمی‌شود.
           ثبت نهایی زمانی معتبر است که با حساب هنرجوی خودتان وارد شده باشید.
         </p>
@@ -547,10 +547,10 @@ export function AttendanceScanClient({ initialCode }: { initialCode: string | nu
           role="status"
           className={
             result.tone === "success"
-              ? "flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold leading-relaxed text-emerald-700"
+              ? "ui-feedback text-success"
               : result.tone === "info"
-                ? "flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-semibold leading-relaxed text-amber-700"
-                : "flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold leading-relaxed text-red-700"
+                ? "ui-feedback text-warning"
+                : "ui-feedback text-destructive"
           }
         >
           {result.tone === "success" ? (

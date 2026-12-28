@@ -68,7 +68,7 @@ export default async function StudentCompetitionDetailPage({
   const guideFiles = competition.files.filter((file) => file.kind === "GUIDE");
 
   return (
-    <div className="space-y-6">
+    <div className="student-page student-challenge">
       <Link
         href="/dashboard/competitions"
         className="inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground hover:text-primary"
@@ -77,7 +77,7 @@ export default async function StudentCompetitionDetailPage({
         بازگشت به مسابقات
       </Link>
 
-      <Card className="overflow-hidden">
+      <Card className="student-challenge-head">
         <div className="grid gap-0 md:grid-cols-[minmax(0,1fr)_290px]">
           <div className="space-y-3 p-5">
             <div className="flex flex-wrap items-center gap-1.5">
@@ -88,7 +88,7 @@ export default async function StudentCompetitionDetailPage({
               {submission ? <CompetitionJudgmentBadge status={submission.status} /> : null}
             </div>
 
-            <h1 className="text-xl font-extrabold text-foreground">{competition.title}</h1>
+            <h1>{competition.title}</h1>
 
             <p className="whitespace-pre-wrap text-xs leading-relaxed text-muted-foreground">
               {competition.description || "توضیحی برای این مسابقه ثبت نشده است."}
@@ -156,8 +156,8 @@ export default async function StudentCompetitionDetailPage({
                 className="aspect-video w-full rounded-xl object-cover"
               />
             ) : (
-              <div className="flex aspect-video w-full items-center justify-center rounded-xl bg-[linear-gradient(135deg,rgba(118,87,246,0.18),rgba(95,224,240,0.16))]">
-                <Trophy className="size-10 text-primary/50" aria-hidden="true" />
+              <div className="student-contest-cover flex aspect-video w-full items-center justify-center rounded-xl">
+                <Trophy className="student-contest-icon size-12" aria-hidden="true" />
               </div>
             )}
 
@@ -195,10 +195,10 @@ export default async function StudentCompetitionDetailPage({
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="space-y-5">
           {latestJudgment && resultVisible ? (
-            <Card className="border-emerald-200/70 bg-gradient-to-br from-card to-emerald-50/40">
+            <Card className="border-success/20 bg-gradient-to-br from-card to-success/10">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-sm">
-                  <Gavel className="size-4 text-emerald-600" aria-hidden="true" />
+                  <Gavel className="size-4 text-success" aria-hidden="true" />
                   نتیجه داوری شما
                 </CardTitle>
               </CardHeader>
@@ -268,7 +268,7 @@ export default async function StudentCompetitionDetailPage({
                           نسخه {faNumber(version.versionNo)}
                         </Badge>
                         {version.isFinal ? (
-                          <span className="text-[11px] font-semibold text-emerald-600">
+                          <span className="text-[11px] font-semibold text-success">
                             پاسخ نهایی قابل داوری
                           </span>
                         ) : (

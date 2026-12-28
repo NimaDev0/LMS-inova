@@ -99,28 +99,28 @@ export function NotificationBell({
       <button
         type="button"
         onClick={toggle}
-        className="relative flex size-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+        className="panel-tool relative"
         aria-label="اعلان‌ها"
         aria-expanded={open}
       >
-        <Bell className="size-5" />
+        <Bell aria-hidden="true" />
         {unread > 0 ? (
-          <span className="absolute -end-0.5 -top-0.5 flex min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold leading-4 text-white">
+          <span className="panel-unread">
             {unread > 9 ? "+۹" : faNumber(unread)}
           </span>
         ) : null}
       </button>
 
       {open ? (
-        <div className="neu-raised fixed inset-x-3 top-[4.25rem] z-50 w-auto overflow-hidden rounded-2xl bg-card rise sm:absolute sm:inset-x-auto sm:end-0 sm:top-12 sm:w-80 sm:max-w-[calc(100vw-2rem)]">
-          <div className="flex items-center justify-between gap-2 border-b border-border/70 px-4 py-3">
+        <div className="panel-notifications rise">
+          <div className="flex shrink-0 items-center justify-between gap-2 border-b px-4 py-2">
             <p className="text-sm font-bold text-foreground">اعلان‌ها</p>
             {unread > 0 ? (
               <button
                 type="button"
                 onClick={markAll}
                 disabled={loading}
-                className="flex cursor-pointer items-center gap-1 text-[11px] font-semibold text-violet-600 hover:text-violet-800 disabled:opacity-50"
+                className="flex min-h-control-sm cursor-pointer items-center gap-1 text-xs font-semibold text-primary hover:underline disabled:opacity-50"
               >
                 <CheckCheck className="size-3.5" />
                 خواندن همه
@@ -128,16 +128,16 @@ export function NotificationBell({
             ) : null}
           </div>
 
-          <div className="max-h-96 overflow-y-auto">
+          <div className="min-h-0 max-h-96 overflow-y-auto overscroll-contain">
             {loading && items.length === 0 ? (
-              <div className="flex items-center justify-center gap-2 py-10 text-xs text-slate-400">
+              <div className="flex items-center justify-center gap-2 py-10 text-sm text-muted-foreground">
                 <Loader2 className="size-4 animate-spin" />
                 در حال بارگذاری…
               </div>
             ) : items.length === 0 ? (
               <div className="flex flex-col items-center gap-2 px-4 py-10 text-center">
-                <Inbox className="size-8 text-slate-300" />
-                <p className="text-xs font-semibold text-slate-500">اعلانی وجود ندارد</p>
+                <Inbox className="size-8 text-primary" />
+                <p className="text-sm font-semibold text-muted-foreground">اعلانی وجود ندارد</p>
               </div>
             ) : (
               <ul className="divide-y divide-border/60">
@@ -145,8 +145,8 @@ export function NotificationBell({
                   const content = (
                     <div
                       className={cn(
-                        "block px-4 py-3 transition-colors hover:bg-violet-50/50",
-                        !item.isRead && "bg-violet-50/40"
+                        "px-4 py-3 transition-colors hover:bg-accent",
+                        !item.isRead && "bg-primary/5"
                       )}
                       onClick={() => {
                         if (!item.isRead) void markOne(item.id);
@@ -156,21 +156,21 @@ export function NotificationBell({
                       <div className="flex items-start gap-2">
                         <span
                           className={cn(
-                            "mt-1.5 size-1.5 shrink-0 rounded-full",
-                            item.isRead ? "bg-slate-200" : "bg-violet-500"
+                            "mt-2 size-2 shrink-0 rounded-full",
+                            item.isRead ? "bg-border-strong" : "bg-primary"
                           )}
                           aria-hidden="true"
                         />
                         <div className="min-w-0">
-                          <p className="text-xs font-bold leading-relaxed text-slate-800">
+                          <p className="text-sm font-bold text-foreground">
                             {item.title}
                           </p>
                           {item.body ? (
-                            <p className="mt-0.5 line-clamp-2 text-[11px] leading-relaxed text-slate-500">
+                            <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">
                               {item.body}
                             </p>
                           ) : null}
-                          <p className="mt-1 text-[10px] text-slate-400">
+                          <p className="mt-1 text-[11px] text-muted-foreground">
                             {formatJalaliDateTime(item.createdAt)}
                           </p>
                         </div>
@@ -208,11 +208,11 @@ export function NotificationBell({
             )}
           </div>
 
-          <div className="border-t border-border/70 p-2">
+          <div className="shrink-0 border-t p-1.5">
             <Link
               href={viewAllHref}
               onClick={() => setOpen(false)}
-              className="block rounded-lg px-3 py-2 text-center text-[11px] font-bold text-violet-700 transition-colors hover:bg-violet-50"
+              className="block rounded-lg px-3 py-2.5 text-center text-xs font-bold text-primary transition-colors hover:bg-accent"
             >
               مشاهده و مدیریت همه اعلان‌ها
             </Link>

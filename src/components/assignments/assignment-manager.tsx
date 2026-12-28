@@ -306,7 +306,7 @@ export function AssignmentManager({
 
                   <Link href={detailsHref} className="min-w-0 flex-1 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="break-words text-sm font-bold text-slate-900">{item.title}</span>
+                      <span className="wrap-anywhere text-sm font-bold text-foreground">{item.title}</span>
                       <AssignmentStateBadge state={item.state} />
                       {!item.isActive ? (
                         <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-500">
@@ -319,7 +319,7 @@ export function AssignmentManager({
                         </span>
                       ) : null}
                     </div>
-                    <p className="break-words text-[11px] font-semibold text-violet-500">
+                    <p className="wrap-anywhere text-xs font-semibold text-primary">
                       {item.courseTitle}
                       {variant === "admin" && item.creatorName ? ` — ${item.creatorName}` : ""}
                     </p>
@@ -377,7 +377,7 @@ export function AssignmentManager({
             {page > 1 ? (
               <Link
                 href={pageHref(basePath, filters, page - 1)}
-                className={cn(stepClass, "border-border bg-card text-slate-700 hover:border-violet-300 hover:text-violet-600")}
+                className={cn(stepClass, "bg-card text-foreground hover:border-primary/40 hover:text-primary")}
                 aria-label="صفحه قبل"
                 rel="prev"
               >
@@ -403,8 +403,8 @@ export function AssignmentManager({
                   className={cn(
                     stepClass,
                     item === page
-                      ? "border-transparent bg-violet-600 text-white shadow-sm"
-                      : "border-border bg-card text-slate-700 hover:border-violet-300 hover:text-violet-600"
+                      ? "border-transparent bg-primary text-primary-foreground"
+                      : "bg-card text-foreground hover:border-primary/40 hover:text-primary"
                   )}
                 >
                   {faNumber(item)}
@@ -415,7 +415,7 @@ export function AssignmentManager({
             {page < totalPages ? (
               <Link
                 href={pageHref(basePath, filters, page + 1)}
-                className={cn(stepClass, "border-border bg-card text-slate-700 hover:border-violet-300 hover:text-violet-600")}
+                className={cn(stepClass, "bg-card text-foreground hover:border-primary/40 hover:text-primary")}
                 aria-label="صفحه بعد"
                 rel="next"
               >

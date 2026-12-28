@@ -36,19 +36,19 @@ export function SessionMaterialCard({
 }) {
   const isVideo = kind === "video";
   return (
-    <article className="@container min-w-0 rounded-xl border border-border bg-card p-4 shadow-soft transition-all hover:border-violet-200">
+    <article className="@container min-w-0 rounded-xl border border-border bg-card p-4 shadow-soft transition-colors hover:border-primary/40">
       <div className="flex min-w-0 flex-col gap-3 @md:flex-row @md:items-center @md:gap-4">
         <div className="flex min-w-0 flex-1 items-start gap-3">
           <span
             aria-hidden="true"
             className={cn(
               "flex size-11 shrink-0 flex-col items-center justify-center rounded-xl",
-              isVideo ? "bg-blue-50 text-blue-600" : "bg-violet-50 text-violet-600"
+              isVideo ? "bg-info/10 text-info" : "bg-accent text-primary"
             )}
           >
             {isVideo ? <Video className="size-5" /> : <FileText className="size-5" />}
             {!isVideo && extension ? (
-              <span className="mt-0.5 max-w-full truncate px-0.5 text-[9px] font-extrabold uppercase leading-none">
+              <span className="mt-0.5 max-w-full truncate px-0.5 text-[10px] font-extrabold uppercase leading-none">
                 {extension}
               </span>
             ) : null}
@@ -56,25 +56,25 @@ export function SessionMaterialCard({
 
           <div className="min-w-0 flex-1">
             <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-              <h4 className="min-w-0 max-w-full font-bold leading-snug text-slate-800 [overflow-wrap:anywhere]">
+              <h4 className="min-w-0 max-w-full font-bold leading-snug text-foreground [overflow-wrap:anywhere]">
                 {title}
               </h4>
               {badges}
               {category ? (
-                <span className="max-w-full rounded-full bg-violet-50 px-2 py-0.5 text-[11px] font-semibold text-violet-700 [overflow-wrap:anywhere]">
+                <span className="max-w-full rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-accent-foreground [overflow-wrap:anywhere]">
                   {category}
                 </span>
               ) : null}
             </div>
 
             {description ? (
-              <p className="mt-1 max-w-full text-xs leading-relaxed text-slate-500 [overflow-wrap:anywhere]">
+              <p className="mt-1 max-w-full text-sm leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">
                 {description}
               </p>
             ) : null}
 
             {meta ? (
-              <div className="mt-1.5 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-400">
+              <div className="mt-1.5 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                 {meta}
               </div>
             ) : null}

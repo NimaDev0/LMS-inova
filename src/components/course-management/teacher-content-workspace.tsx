@@ -21,7 +21,7 @@ import type {
 } from "@/lib/group-sessions-types";
 import type { GroupHandoutInitial } from "@/lib/group-handouts-types";
 import type { TeacherContentCourseSection } from "@/lib/teacher-content-groups";
-import { cn, faNumber } from "@/lib/utils";
+import { faNumber } from "@/lib/utils";
 
 /**
  * فضای کاری گروه‌محور «جلسات و جزوه‌ها» در پنل مدرس
@@ -85,10 +85,10 @@ export function TeacherContentWorkspace({
           </p>
         </div>
 
-        <div className="space-y-5">
+        <div className="teacher-groups">
           {sections.map((section) => (
-            <div key={section.courseId} className="space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
+            <div key={section.courseId} className="teacher-course-groups">
+              <div className="teacher-row">
                 <h3
                   id={`teacher-course-${section.courseId}`}
                   className="flex min-w-0 items-center gap-2 text-base font-bold text-foreground"
@@ -99,7 +99,7 @@ export function TeacherContentWorkspace({
                   />
                   <span className="truncate">{section.courseTitle}</span>
                 </h3>
-                <span className="rounded-full bg-violet-50 px-2.5 py-1 text-[11px] font-bold text-violet-700">
+                <span className="teacher-chip">
                   {faNumber(section.groups.length)} گروه
                 </span>
               </div>
@@ -121,7 +121,7 @@ export function TeacherContentWorkspace({
           aria-busy="true"
           aria-label="در حال بارگذاری جلسات و جزوه‌های گروه"
         >
-          <div className="flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-border bg-card p-4">
+          <div className="teacher-selection">
             <div className="w-full space-y-2">
               <div className="h-4 w-36 animate-pulse rounded-full bg-muted" />
               <div className="h-5 w-64 max-w-full animate-pulse rounded-full bg-muted" />
@@ -171,17 +171,9 @@ function SelectedGroupContent({
   const sessionCount = group.sessionCount;
   const handoutCount = handoutsInitial.total;
 
-  const tabClass = (active: boolean) =>
-    cn(
-      "inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-sm font-bold transition-colors",
-      active
-        ? "border-primary/40 bg-accent text-primary"
-        : "border-border bg-card text-muted-foreground hover:border-primary/30 hover:text-foreground"
-    );
-
   return (
     <section className="space-y-4" aria-labelledby="selected-group-heading">
-      <div className="flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-border bg-card p-4 shadow-soft">
+      <div className="teacher-selection">
         <div className="min-w-0 space-y-1.5">
           <Link
             href="/teacher/sessions"
@@ -202,10 +194,10 @@ function SelectedGroupContent({
           </p>
         </div>
         <div className="flex flex-wrap gap-2 text-xs font-bold">
-          <span className="rounded-full bg-violet-50 px-3 py-1 text-violet-700">
+          <span className="teacher-chip">
             {faNumber(sessionCount)} جلسه
           </span>
-          <span className="rounded-full bg-blue-50 px-3 py-1 text-blue-700">
+          <span className="teacher-chip">
             {faNumber(handoutCount)} جزوه
           </span>
         </div>
@@ -214,7 +206,7 @@ function SelectedGroupContent({
       <div
         role="tablist"
         aria-label="جلسات و جزوه‌های گروه"
-        className="flex flex-wrap gap-2 border-b border-border pb-2"
+        className="teacher-content-tabs"
       >
         <button
           type="button"
@@ -223,11 +215,10 @@ function SelectedGroupContent({
           aria-selected={tab === "sessions"}
           aria-controls="panel-sessions"
           onClick={() => setTab("sessions")}
-          className={tabClass(tab === "sessions")}
         >
           <ListOrdered className="size-4" aria-hidden="true" />
           جلسات
-          <span className="rounded-full bg-card/70 px-2 py-0.5 text-[11px] font-bold">
+          <span className="teacher-tab-count">
             {faNumber(sessionCount)}
           </span>
         </button>
@@ -238,11 +229,10 @@ function SelectedGroupContent({
           aria-selected={tab === "handouts"}
           aria-controls="panel-handouts"
           onClick={() => setTab("handouts")}
-          className={tabClass(tab === "handouts")}
         >
           <FileText className="size-4" aria-hidden="true" />
           جزوه‌ها
-          <span className="rounded-full bg-card/70 px-2 py-0.5 text-[11px] font-bold">
+          <span className="teacher-tab-count">
             {faNumber(handoutCount)}
           </span>
         </button>

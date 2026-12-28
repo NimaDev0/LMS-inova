@@ -36,7 +36,7 @@ export default async function TeacherCompetitionDetailPage({
   const audienceCount = (await competitionAudienceIds(competition)).length;
 
   return (
-    <div className="space-y-4">
+    <div className="teacher-page teacher-contests">
       <Link
         href="/teacher/competitions"
         className="inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground hover:text-primary"

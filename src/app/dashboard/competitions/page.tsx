@@ -106,10 +106,10 @@ export default async function StudentCompetitionsPage({
   );
 
   return (
-    <div className="space-y-6">
-      <header className="flex flex-wrap items-start justify-between gap-3">
+    <div className="student-page student-contests">
+      <header className="student-heading student-row">
         <div className="space-y-1">
-          <h1 className="flex items-center gap-2 text-2xl font-extrabold text-foreground">
+          <h1>
             <Trophy className="size-6 text-primary" aria-hidden="true" />
             مسابقات
           </h1>
@@ -126,24 +126,24 @@ export default async function StudentCompetitionsPage({
         </Button>
       </header>
 
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="student-contest-stats">
         <SummaryPill
           icon={<Zap className="size-4" />}
           label="در حال برگزاری"
           value={active.length}
-          tone="bg-[linear-gradient(140deg,#43dfa2,#0f9d63)]"
+          tone="bg-brand-gradient"
         />
         <SummaryPill
           icon={<CalendarClock className="size-4" />}
           label="مسابقات آینده"
           value={upcoming.length}
-          tone="bg-[linear-gradient(140deg,#a99aff,#7657f6)]"
+          tone="bg-[#a65a09]"
         />
         <SummaryPill
           icon={<CheckCircle2 className="size-4" />}
           label="پایان‌یافته"
           value={finished.length}
-          tone="bg-[linear-gradient(140deg,#6aa4ff,#3574e8)]"
+          tone="bg-[#275fb4]"
         />
       </div>
 
@@ -190,7 +190,7 @@ function Section({ title, cards }: { title: string; cards: CompetitionCardData[]
         <span className="h-4 w-1 rounded-full bg-brand-gradient" aria-hidden="true" />
         {title}
       </h2>
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="student-grid">
         {cards.map((card) => (
           <CompetitionCard key={card.id} data={card} />
         ))}

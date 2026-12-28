@@ -24,7 +24,7 @@ export function StudentCourseCard({
   return (
     <div
       style={{ "--i": index } as React.CSSProperties}
-      className="rise neu-raised card-lift group flex min-w-0 flex-col overflow-hidden rounded-2xl"
+      className="student-course group card-lift rise"
     >
       <CourseCover
         courseId={course.id}
@@ -32,11 +32,11 @@ export function StudentCourseCard({
         alt={`کاور دوره ${course.title}`}
         priority={priority}
       >
-        <span className="absolute end-3 top-3 rounded-full bg-black/35 px-2.5 py-1 text-[10px] font-bold text-white backdrop-blur">
+        <span className="student-course-tag end-3">
           {faNumber(course.sessionsCount)} جلسه
         </span>
         {course.groupCode ? (
-          <span className="absolute start-3 top-3 rounded-full bg-black/35 px-2.5 py-1 text-[10px] font-bold text-white backdrop-blur">
+          <span className="student-course-tag start-3">
             گروه {course.groupCode}
           </span>
         ) : null}
@@ -44,7 +44,7 @@ export function StudentCourseCard({
 
       <div className="flex flex-1 flex-col gap-2.5 p-4 sm:p-5">
         <h3
-          className="line-clamp-2 min-h-[2.75rem] break-words text-base font-bold leading-snug text-foreground"
+          className="line-clamp-2 break-words text-base font-bold leading-snug text-foreground"
           title={course.title}
         >
           {course.title}
@@ -56,7 +56,7 @@ export function StudentCourseCard({
           </span>
         </p>
         {course.description ? (
-          <p className="line-clamp-2 min-h-[2.5rem] break-words text-xs leading-relaxed text-muted-foreground">
+          <p className="line-clamp-2 min-h-[2.5rem] break-words text-sm leading-relaxed text-muted-foreground">
             {excerpt(course.description, 120)}
           </p>
         ) : (
@@ -69,7 +69,7 @@ export function StudentCourseCard({
           </span>
           <Link
             href={`/dashboard/courses/${course.id}`}
-            className="flex items-center gap-1 rounded-lg bg-accent px-3 py-1.5 text-[12px] font-bold text-accent-foreground transition-[background-color,transform] duration-150 hover:bg-accent/80 active:scale-[0.97]"
+            className="student-course-link"
           >
             مشاهده دوره
             <ChevronLeft

@@ -77,19 +77,19 @@ export default async function TeacherCourseDetailPage({
   });
 
   return (
-    <div className="space-y-6">
-      <nav className="flex items-center gap-1.5 text-sm font-medium text-slate-400">
-        <Link href="/teacher/courses" className="transition-colors hover:text-violet-600">
-          دوره‌های من
-        </Link>
-        <ChevronLeft className="size-4" />
-        <span className="text-slate-700">{course.title}</span>
+    <div className="teacher-page teacher-courses">
+      <nav className="panel-crumbs" aria-label="مسیر صفحه">
+        <Link href="/teacher/courses">دوره‌های من</Link>
+        <span aria-current="page">
+          <ChevronLeft aria-hidden="true" />
+          {course.title}
+        </span>
       </nav>
 
-      <header className="flex flex-wrap items-center justify-between gap-3">
+      <header className="teacher-heading teacher-row">
         <div className="space-y-1.5">
-          <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-extrabold text-slate-900">{course.title}</h1>
+          <div className="flex flex-wrap items-center gap-3">
+            <h1>{course.title}</h1>
             {course.groups.map((group) => (
               <span
                 key={group.id}
@@ -102,7 +102,7 @@ export default async function TeacherCourseDetailPage({
             <ActiveBadge isActive={course.isActive} />
           </div>
           {course.description ? (
-            <p className="max-w-2xl text-sm leading-relaxed text-slate-500">
+            <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
               {course.description}
             </p>
           ) : null}
@@ -123,35 +123,35 @@ export default async function TeacherCourseDetailPage({
         </div>
       </header>
 
-      <div className="grid gap-5 lg:grid-cols-3">
+      <div className="grid min-w-0 gap-5 xl:grid-cols-3">
         {/* آمار دوره */}
         <Card className="h-fit">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-sm">
-              <BookOpen className="size-4 text-violet-500" />
+              <BookOpen className="size-4 text-primary" />
               وضعیت دوره
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-2 text-sm">
             <div className="flex items-center justify-between">
-              <span className="text-slate-500">تعداد جلسات</span>
-              <span className="font-bold text-slate-800">{faNumber(course._count.sessions)}</span>
+              <span className="text-muted-foreground">تعداد جلسات</span>
+              <span className="font-bold text-foreground">{faNumber(course._count.sessions)}</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-slate-500">هنرجویان دوره</span>
-              <span className="font-bold text-slate-800">{faNumber(course.enrollments.length)}</span>
+              <span className="text-muted-foreground">هنرجویان دوره</span>
+              <span className="font-bold text-foreground">{faNumber(course.enrollments.length)}</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-slate-500">پیام‌های من در این دوره</span>
-              <span className="font-bold text-slate-800">{faNumber(courseTickets)}</span>
+              <span className="text-muted-foreground">پیام‌های من در این دوره</span>
+              <span className="font-bold text-foreground">{faNumber(courseTickets)}</span>
             </div>
             {course.sessions.length > 0 ? (
               <div className="border-t border-border pt-3">
-                <p className="mb-2 text-xs font-bold text-slate-400">جلسات نخست:</p>
+                <p className="mb-2 text-xs font-bold text-muted-foreground">جلسات نخست:</p>
                 <ul className="space-y-1.5">
                   {course.sessions.map((s, i) => (
-                    <li key={s.id} className="flex items-center gap-2 text-sm text-slate-600">
-                      <span className="flex size-6 items-center justify-center rounded-md bg-slate-100 text-[11px] font-bold text-slate-500">
+                    <li key={s.id} className="flex items-center gap-2 text-sm text-secondary-foreground">
+                      <span className="flex size-6 items-center justify-center rounded-md bg-surface-inset text-[11px] font-bold text-muted-foreground">
                         {faNumber(i + 1)}
                       </span>
                       <span className="truncate">{s.title}</span>
@@ -164,7 +164,7 @@ export default async function TeacherCourseDetailPage({
         </Card>
 
         {/* هنرجویان دوره — بدون شماره تماس */}
-        <Card className="lg:col-span-2">
+        <Card className="xl:col-span-2">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-sm">
               <Users className="size-4 text-blue-500" />
@@ -176,7 +176,7 @@ export default async function TeacherCourseDetailPage({
           </CardHeader>
           <CardContent>
             {course.enrollments.length === 0 ? (
-              <p className="rounded-lg bg-slate-50 px-4 py-6 text-center text-sm text-slate-400">
+              <p className="rounded-lg bg-surface-inset px-4 py-6 text-center text-sm text-muted-foreground">
                 هنوز هنرجویی در این دوره ثبت‌نام نشده است.
               </p>
             ) : (
@@ -184,23 +184,23 @@ export default async function TeacherCourseDetailPage({
                 {course.enrollments.map((e) => (
                   <li
                     key={e.student.id}
-                    className="flex items-center gap-3 rounded-lg border border-border px-3.5 py-2.5"
+                    className="teacher-enrollment"
                   >
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-violet-50 text-sm font-bold text-violet-600">
+                    <span className="teacher-avatar">
                       {e.student.fullName.trim().charAt(0) || "؟"}
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-bold text-slate-800">
+                      <p className="truncate text-sm font-bold text-foreground">
                         {e.student.fullName}
                       </p>
-                      <p dir="ltr" className="truncate text-start text-[11px] text-slate-400">
+                      <p dir="ltr" className="truncate text-start text-[11px] text-muted-foreground">
                         {e.student.username}
                       </p>
                     </div>
                     {!e.student.isActive ? (
-                      <span className="text-[11px] font-bold text-amber-600">غیرفعال</span>
+                      <span className="text-[11px] font-bold text-warning">غیرفعال</span>
                     ) : (
-                      <GraduationCap className="size-4 shrink-0 text-slate-300" />
+                      <GraduationCap className="size-4 shrink-0 text-muted-foreground" />
                     )}
                   </li>
                 ))}

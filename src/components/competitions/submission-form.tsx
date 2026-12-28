@@ -79,12 +79,12 @@ export function CompetitionSubmissionForm({
 
   if (!allowed) {
     return (
-      <div className="rounded-xl border border-amber-200/80 bg-amber-50/70 p-4">
-        <p className="flex items-center gap-2 text-sm font-bold text-amber-800">
+      <div className="rounded-xl border border-warning/20 bg-warning/10 p-4">
+        <p className="flex items-center gap-2 text-sm font-bold text-warning">
           <Lock className="size-4" aria-hidden="true" />
           فرم ارسال قفل است
         </p>
-        <p className="mt-1 text-xs leading-relaxed text-amber-700">
+        <p className="mt-1 text-xs leading-relaxed text-warning">
           {reason ?? "امکان ارسال پاسخ در این زمان وجود ندارد."}
         </p>
       </div>
@@ -92,7 +92,7 @@ export function CompetitionSubmissionForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+    <form onSubmit={handleSubmit} className="student-submit" noValidate>
       <div className="space-y-2">
         <Label htmlFor="competition-note">توضیح پاسخ (اختیاری)</Label>
         <Textarea
@@ -110,7 +110,7 @@ export function CompetitionSubmissionForm({
           {files.map((file, index) => (
             <li
               key={`${file.name}-${file.size}`}
-              className="flex items-center gap-1.5 rounded-full border border-primary/25 bg-primary/8 px-3 py-1 text-xs font-semibold text-primary"
+              className="student-file"
             >
               <span dir="ltr" className="max-w-44 truncate">
                 {file.name}
@@ -118,7 +118,7 @@ export function CompetitionSubmissionForm({
               <button
                 type="button"
                 onClick={() => setFiles(files.filter((_, i) => i !== index))}
-                className="cursor-pointer rounded-full p-0.5 opacity-60 hover:opacity-100"
+                className="student-file-remove"
                 aria-label={`حذف ${file.name}`}
               >
                 <X className="size-3.5" />
@@ -139,7 +139,7 @@ export function CompetitionSubmissionForm({
 
       {error ? <FieldError message={error} /> : null}
       {success ? (
-        <p className="flex items-center gap-1.5 rounded-lg bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700">
+        <p className="ui-feedback text-success">
           <CheckCircle2 className="size-4" />
           {success}
         </p>

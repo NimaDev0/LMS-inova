@@ -40,12 +40,12 @@ function StudentAssignmentCard({ row }: { row: StudentAssignmentRow }) {
   return (
     <Link
       href={`/dashboard/assignments/${row.id}`}
-      className="group flex flex-col gap-3 rounded-xl border border-border bg-card p-5 shadow-soft transition-all hover:-translate-y-0.5 hover:border-violet-200 hover:shadow-soft-lg"
+      className="student-assignment group card-lift"
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 space-y-1">
-          <p className="text-[11px] font-bold text-violet-500">{row.course.title}</p>
-          <h3 className="text-sm font-bold leading-snug text-slate-900">{row.title}</h3>
+          <p className="text-[11px] font-bold text-primary">{row.course.title}</p>
+          <h3 className="text-base font-bold leading-relaxed text-foreground">{row.title}</h3>
         </div>
         {submission?.score ? (
           <ScorePill score={submission.score.score} maxScore={submission.score.maxScore} />
@@ -55,23 +55,23 @@ function StudentAssignmentCard({ row }: { row: StudentAssignmentRow }) {
       <div className="flex flex-wrap items-center gap-1.5">
         <AssignmentStateBadge state={state} />
         {latestVersion?.isLate ? (
-          <span className="rounded-full bg-red-50 px-2 py-0.5 text-[10px] font-bold text-red-600">
+          <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-[10px] font-bold text-destructive">
             ارسال دیرهنگام
           </span>
         ) : null}
         {!submission ? (
-          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-500">
+          <span className="rounded-full bg-surface-inset px-2 py-0.5 text-[10px] font-bold text-muted-foreground">
             ارسال نشده
           </span>
         ) : null}
       </div>
 
-      <div className="mt-auto flex items-center justify-between gap-2 border-t border-border/70 pt-3 text-[11px]">
-        <span className="flex items-center gap-1 text-slate-400">
+      <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t pt-3 text-xs">
+        <span className="flex items-center gap-1 text-muted-foreground">
           <Timer className="size-3" />
           مهلت: {formatJalaliDateTime(row.dueAt)}
         </span>
-        <span className="font-bold text-violet-600 group-hover:underline">
+        <span className="font-bold text-primary group-hover:underline">
           {submission ? "مشاهده پاسخ" : "مشاهده تکلیف"}
         </span>
       </div>
@@ -113,19 +113,19 @@ export default async function StudentAssignmentsPage({
   );
 
   return (
-    <div className="space-y-8">
-      <header className="space-y-1">
-        <h1 className="flex items-center gap-2 text-2xl font-extrabold text-slate-900">
-          <ClipboardList className="size-6 text-violet-500" />
+    <div className="student-page student-assignments">
+      <header className="student-heading">
+        <h1>
+          <ClipboardList className="size-6 text-primary" />
           تکالیف و تمرین‌ها
         </h1>
-        <p className="text-sm text-slate-500">
+        <p className="text-sm text-muted-foreground">
           تکالیف دوره‌های شما، وضعیت ارسال و بازخورد مدرس — همه در یک نگاه
         </p>
       </header>
 
-      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard icon={Send} value={faNumber(result.stats.open)} label="تکلیف باز" tone="violet" />
+      <section className="student-stats">
+        <StatCard icon={Send} value={faNumber(result.stats.open)} label="تکلیف باز" tone="cyan" />
         <StatCard
           icon={Clock}
           value={faNumber(result.stats.submitted)}
@@ -146,7 +146,7 @@ export default async function StudentAssignmentsPage({
         />
       </section>
 
-      <nav className="flex flex-wrap items-center gap-2" aria-label="فیلتر وضعیت تکالیف">
+      <nav className="student-filters" aria-label="فیلتر وضعیت تکالیف">
         {STATUS_CHIPS.map((chip) => {
           const active = chip.value === status;
           const href =
@@ -158,8 +158,8 @@ export default async function StudentAssignmentsPage({
               aria-current={active ? "page" : undefined}
               className={
                 active
-                  ? "rounded-full bg-violet-600 px-3 py-1.5 text-[11px] font-bold text-white shadow-sm"
-                  : "rounded-full bg-slate-100 px-3 py-1.5 text-[11px] font-bold text-slate-600 transition-colors hover:bg-violet-50 hover:text-violet-600"
+                  ? "bg-brand-gradient text-white shadow-soft"
+                  : "bg-card text-muted-foreground hover:bg-accent hover:text-primary"
               }
             >
               {STUDENT_ASSIGNMENT_STATUS_LABELS[chip.value]}
@@ -180,7 +180,7 @@ export default async function StudentAssignmentsPage({
         />
       ) : (
         <div className="space-y-3">
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="student-grid">
             {result.items.map((row) => (
               <StudentAssignmentCard key={row.id} row={row} />
             ))}

@@ -72,7 +72,7 @@ export function LeaderboardCard({
                   <p className="truncate text-sm font-bold text-slate-800">
                     {row.studentName}
                     {isMe ? (
-                      <span className="ms-1.5 text-[10px] font-bold text-violet-500">(شما)</span>
+                      <span className="ms-1.5 text-xs font-bold text-primary">(شما)</span>
                     ) : null}
                   </p>
                   <div className="mt-0.5">

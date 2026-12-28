@@ -21,10 +21,10 @@ export default async function AdminSessionsPage() {
   const otherCount = rows.filter((row) => !row.isCurrent).length;
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <header className="space-y-1">
-        <h1 className="flex items-center gap-2 text-2xl font-extrabold text-foreground">
-          <Laptop className="size-6 text-primary" aria-hidden="true" />
+    <div className="admin-page mx-auto max-w-3xl">
+      <header className="admin-heading space-y-2">
+        <h1>
+          <Laptop aria-hidden="true" />
           نشست‌های فعال
         </h1>
         <p className="text-sm text-muted-foreground">

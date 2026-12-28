@@ -116,19 +116,19 @@ export default async function StudentBadgesPage() {
   const locked = cards.filter((card) => !card.earnedAt);
 
   return (
-    <div className="space-y-8">
-      <header className="space-y-1">
-        <h1 className="flex items-center gap-2 text-2xl font-extrabold text-slate-900">
-          <Award className="size-6 text-violet-500" />
+    <div className="student-page student-badges">
+      <header className="student-heading">
+        <h1>
+          <Award className="size-6 text-primary" />
           نشان‌های من
         </h1>
-        <p className="text-sm text-slate-500">
+        <p className="text-sm text-muted-foreground">
           کلکسیون Badgeهای کسب‌شده و مسیر پیشرفت تا نشان‌های بعدی
         </p>
       </header>
 
-      <section className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <StatCard icon={Award} value={faNumber(earned.length)} label="نشان کسب‌شده" tone="violet" />
+      <section className="student-stats student-stats-three">
+        <StatCard icon={Award} value={faNumber(earned.length)} label="نشان کسب‌شده" tone="amber" />
         <StatCard icon={Lock} value={faNumber(locked.length)} label="نشان قفل‌شده" tone="blue" />
         <StatCard
           icon={Sparkles}
@@ -140,21 +140,21 @@ export default async function StudentBadgesPage() {
 
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg font-bold text-slate-900">کلکسیون نشان‌های کسب‌شده</h2>
+          <h2 className="text-lg font-bold text-foreground">کلکسیون نشان‌های کسب‌شده</h2>
           <span className="rounded-full bg-surface-inset px-3 py-1 text-[11px] font-bold text-muted-foreground">
             {faNumber(earned.length)} از {faNumber(cards.length)} نشان
           </span>
         </div>
         {earned.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/60 px-6 py-12 text-center">
-            <Award className="mx-auto size-9 text-slate-300" />
-            <p className="mt-2 text-sm font-bold text-slate-600">هنوز نشانه‌ای دریافت نکرده‌اید</p>
-            <p className="mt-1 text-xs text-slate-400">
+          <div className="rounded-xl border border-dashed border-border bg-surface-inset/60 px-6 py-12 text-center">
+            <Award className="mx-auto size-9 text-muted-foreground" />
+            <p className="mt-2 text-sm font-bold text-secondary-foreground">هنوز نشانه‌ای دریافت نکرده‌اید</p>
+            <p className="mt-1 text-xs text-muted-foreground">
               با ارسال تکالیف و کسب امتیاز، نشان‌های ویژه فعال می‌شوند.
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="student-grid">
             {earned.map((badge, index) => (
               <BadgeCard key={badge.id} badge={badge} index={index} />
             ))}
@@ -163,16 +163,16 @@ export default async function StudentBadgesPage() {
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-lg font-bold text-slate-900">نشان‌های قفل‌شده</h2>
-        <p className="text-xs text-slate-400">
+        <h2 className="text-lg font-bold text-foreground">نشان‌های قفل‌شده</h2>
+        <p className="text-xs text-muted-foreground">
           با ادامه مسیر یادگیری، این نشان‌ها باز می‌شوند. شرایط هر نشان زیر آن مشخص شده است.
         </p>
         {locked.length === 0 ? (
-          <div className="rounded-xl border border-emerald-100 bg-emerald-50/60 px-6 py-8 text-center text-sm font-semibold text-emerald-700">
+          <div className="rounded-xl border border-success/20 bg-success/10 px-6 py-8 text-center text-sm font-semibold text-success">
             همه نشان‌ها را دریافت کرده‌اید — بی‌نظیر!
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="student-grid">
             {locked.map((badge, index) => (
               <BadgeCard key={badge.id} badge={badge} index={index} />
             ))}

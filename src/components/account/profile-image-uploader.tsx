@@ -115,10 +115,10 @@ export function ProfileImageUploader({
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-4">
+      <div className="profile-uploader">
         <span
           className={cn(
-            "relative flex shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-brand-gradient text-2xl font-black text-white shadow-soft",
+            "profile-portrait bg-brand-gradient",
             boxSize
           )}
         >
@@ -170,7 +170,7 @@ export function ProfileImageUploader({
               type="button"
               variant="ghost"
               size="sm"
-              className="text-red-500 hover:bg-red-50 hover:text-red-600"
+              className="text-destructive hover:bg-destructive/10 hover:text-destructive"
               loading={removing}
               disabled={busy}
               onClick={remove}
@@ -182,7 +182,7 @@ export function ProfileImageUploader({
         </div>
       </div>
 
-      <p className="text-xs leading-relaxed text-muted-foreground">
+      <p className="text-xs leading-6 text-muted-foreground [overflow-wrap:anywhere]">
         پیش از ذخیره، ابزار برش مربعی (1:1) نمایش داده می‌شود. فرمت‌های مجاز: JPG، JPEG،
         PNG و WebP. تصویر در فضای امن ذخیره می‌شود و فقط برای خود شما و مدیر سامانه قابل
         نمایش است. شناسه کاربر:{" "}
@@ -192,12 +192,12 @@ export function ProfileImageUploader({
       </p>
 
       {error ? (
-        <p className="rounded-lg bg-red-50 px-3 py-2 text-xs font-medium text-red-700" role="alert">
+        <p className="ui-feedback text-destructive" role="alert">
           {error}
         </p>
       ) : null}
       {message ? (
-        <p className="rounded-lg bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-700">
+        <p className="ui-feedback text-success">
           {message}
         </p>
       ) : null}

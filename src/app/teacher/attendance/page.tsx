@@ -40,13 +40,13 @@ export default async function TeacherAttendancePage({
   });
 
   return (
-    <div className="space-y-6">
-      <header className="space-y-1">
-        <h1 className="flex items-center gap-2 text-xl font-extrabold text-slate-900 sm:text-2xl">
-          <CalendarCheck className="size-6 shrink-0 text-violet-500" />
+    <div className="teacher-page teacher-attendance">
+      <header className="teacher-heading space-y-2">
+        <h1>
+          <CalendarCheck aria-hidden="true" />
           مدیریت حضور و غیاب
         </h1>
-        <p className="text-sm text-slate-500">
+        <p className="text-sm text-muted-foreground">
           برای مشاهده جلسات و ثبت حضور و غیاب، روی نام دوره تخصیص‌یافته به خود کلیک کنید
         </p>
       </header>
@@ -61,9 +61,9 @@ export default async function TeacherAttendancePage({
         <Card>
           <CardHeader>
             <CardTitle className="flex flex-wrap items-center gap-2 text-sm">
-              <CalendarCheck className="size-4 text-violet-500" />
+              <CalendarCheck className="size-4 text-primary" />
               دوره‌های من
-              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold tabular-nums text-slate-600">
+              <span className="rounded-full bg-surface-inset px-2 py-0.5 text-[10px] font-bold tabular-nums text-secondary-foreground">
                 {faNumber(courseList.total)} دوره
               </span>
             </CardTitle>
@@ -74,15 +74,15 @@ export default async function TeacherAttendancePage({
                 <li key={course.id}>
                   <Link
                     href={`${BASE_PATH}/course/${course.id}`}
-                    className="group flex min-w-0 items-center gap-3 px-4 py-3 transition-colors hover:bg-violet-50/40 sm:px-5"
+                    className="group flex min-w-0 items-center gap-3 px-4 py-3 transition-colors hover:bg-accent/70 sm:px-5"
                   >
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-violet-50 text-violet-600">
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent text-primary">
                       <CalendarCheck className="size-5" aria-hidden="true" />
                     </span>
-                    <span className="min-w-0 flex-1 break-words text-sm font-bold text-slate-800 sm:text-[15px]">
+                    <span className="min-w-0 flex-1 break-words text-sm font-bold text-foreground sm:text-[15px]">
                       {course.title}
                     </span>
-                    <ChevronLeft className="size-5 shrink-0 text-slate-300 transition-all group-hover:-translate-x-1 group-hover:text-violet-500" />
+                    <ChevronLeft className="size-5 shrink-0 text-muted-foreground transition-all group-hover:-translate-x-1 group-hover:text-primary" />
                   </Link>
                 </li>
               ))}
@@ -101,9 +101,9 @@ export default async function TeacherAttendancePage({
         </Card>
       )}
 
-      <div className="rounded-xl border border-border bg-card p-4">
-        <p className="text-xs leading-relaxed text-slate-500">
-          گزارش کامل وضعیت‌ها را می‌توانید از بخش <Link href="/teacher/reports" className="font-semibold text-violet-600">گزارش‌ها</Link>{" "}
+      <div className="teacher-note">
+        <p className="text-xs leading-relaxed text-muted-foreground">
+          گزارش کامل وضعیت‌ها را می‌توانید از بخش <Link href="/teacher/reports" className="font-semibold text-primary">گزارش‌ها</Link>{" "}
           یا از داخل هر جلسه با خروجی Excel دریافت کنید.
         </p>
       </div>

@@ -43,25 +43,25 @@ export function ServerPagination({
   }
 
   const stepClass =
-    "flex size-9 items-center justify-center rounded-lg border px-2 text-xs font-bold transition-colors";
+    "inline-flex min-h-control-sm min-w-control-sm items-center justify-center rounded-lg border px-2 text-sm font-semibold tabular-nums transition-colors";
   const href = (target: number) => serverPageHref(basePath, params, target, pageParam);
 
   return (
     <nav
-      className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 px-4 py-3"
+      className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-panel py-4"
       aria-label={ariaLabel}
     >
-      <p className="text-[11px] font-semibold text-slate-500">
+      <p className="text-xs font-medium text-muted-foreground tabular-nums">
         نمایش {faNumber(from)} تا {faNumber(to)} از {faNumber(total)} {itemLabel} — صفحه{" "}
         {faNumber(page)} از {faNumber(totalPages)}
       </p>
-      <div className="flex flex-wrap items-center gap-1">
+      <div className="flex min-w-0 flex-wrap items-center gap-1.5">
         {page > 1 ? (
           <Link
             href={href(page - 1)}
             className={cn(
               stepClass,
-              "border-border bg-card text-slate-700 hover:border-violet-300 hover:text-violet-600"
+              "border-border bg-card text-secondary-foreground hover:border-primary/40 hover:bg-accent hover:text-primary"
             )}
             aria-label="صفحه قبل"
             rel="prev"
@@ -70,7 +70,7 @@ export function ServerPagination({
           </Link>
         ) : (
           <span
-            className={cn(stepClass, "border-border/60 bg-slate-50 text-slate-300")}
+            className={cn(stepClass, "border-transparent bg-surface-inset text-muted-foreground/60")}
             aria-disabled="true"
           >
             <ChevronRight className="size-4" aria-hidden="true" />
@@ -79,7 +79,7 @@ export function ServerPagination({
 
         {items.map((item, index) =>
           item === "gap" ? (
-            <span key={`gap-${index}`} className="px-1 text-xs text-slate-400" aria-hidden="true">
+            <span key={`gap-${index}`} className="px-1 text-xs text-muted-foreground" aria-hidden="true">
               …
             </span>
           ) : (
@@ -91,8 +91,8 @@ export function ServerPagination({
               className={cn(
                 stepClass,
                 item === page
-                  ? "border-transparent bg-violet-600 text-white shadow-sm"
-                  : "border-border bg-card text-slate-700 hover:border-violet-300 hover:text-violet-600"
+                  ? "border-transparent bg-primary text-primary-foreground shadow-soft"
+                  : "border-border bg-card text-secondary-foreground hover:border-primary/40 hover:bg-accent hover:text-primary"
               )}
             >
               {faNumber(item)}
@@ -105,7 +105,7 @@ export function ServerPagination({
             href={href(page + 1)}
             className={cn(
               stepClass,
-              "border-border bg-card text-slate-700 hover:border-violet-300 hover:text-violet-600"
+              "border-border bg-card text-secondary-foreground hover:border-primary/40 hover:bg-accent hover:text-primary"
             )}
             aria-label="صفحه بعد"
             rel="next"
@@ -114,7 +114,7 @@ export function ServerPagination({
           </Link>
         ) : (
           <span
-            className={cn(stepClass, "border-border/60 bg-slate-50 text-slate-300")}
+            className={cn(stepClass, "border-transparent bg-surface-inset text-muted-foreground/60")}
             aria-disabled="true"
           >
             <ChevronLeft className="size-4" aria-hidden="true" />

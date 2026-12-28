@@ -98,14 +98,14 @@ export default async function AdminReportsPage({
   };
 
   return (
-    <div className="space-y-6">
-      <header className="flex flex-wrap items-start justify-between gap-3">
+    <div className="admin-page admin-reports">
+      <header className="admin-heading admin-heading-row">
         <div className="min-w-0 space-y-1">
-          <h1 className="flex items-center gap-2 text-2xl font-extrabold text-slate-900">
-            <FileSpreadsheet className="size-6 shrink-0 text-violet-500" />
+          <h1>
+            <FileSpreadsheet aria-hidden="true" />
             گزارش‌های مدیریتی
           </h1>
-          <p className="break-words text-sm text-slate-500">
+          <p className="break-words text-sm text-muted-foreground">
             گزارش عملکرد هنرجویان، مدرس‌ها، دوره‌ها و رتبه‌بندی ماهانه — با خروجی Excel
           </p>
         </div>
@@ -119,7 +119,7 @@ export default async function AdminReportsPage({
 
       <Card className="p-4">
         <form
-          className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_260px_auto_auto] sm:items-end"
+          className="admin-report-filter"
           action={BASE_PATH}
         >
           <label className="grid min-w-0 gap-1.5">
@@ -157,7 +157,7 @@ export default async function AdminReportsPage({
         </form>
       </Card>
 
-      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <section className="admin-metrics">
         <StatCard
           icon={ClipboardList}
           value={faNumber(overview.totals.assignments)}
@@ -224,12 +224,12 @@ export default async function AdminReportsPage({
                         {
                           label: "موفق",
                           value: faNumber(row.successful),
-                          tone: "text-emerald-600",
+                          tone: "text-success",
                         },
                         {
                           label: "در انتظار",
                           value: faNumber(row.pending),
-                          tone: "text-amber-600",
+                          tone: "text-warning",
                         },
                         {
                           label: "نیازمند اصلاح",
@@ -288,10 +288,10 @@ export default async function AdminReportsPage({
                             : row.courseTitle}
                         </TableCell>
                         <TableCell className="text-xs">{faNumber(row.submitted)}</TableCell>
-                        <TableCell className="text-xs text-emerald-600">
+                        <TableCell className="text-xs text-success">
                           {faNumber(row.successful)}
                         </TableCell>
-                        <TableCell className="text-xs text-amber-600">
+                        <TableCell className="text-xs text-warning">
                           {faNumber(row.pending)}
                         </TableCell>
                         <TableCell className="text-xs text-blue-600">
@@ -347,7 +347,7 @@ export default async function AdminReportsPage({
                 </div>
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-slate-500">
                   <span>{faNumber(course.submissions)} ارسال</span>
-                  <span className="text-amber-600">{faNumber(course.pending)} در انتظار</span>
+                  <span className="text-warning">{faNumber(course.pending)} در انتظار</span>
                   <span className="text-blue-600">{faNumber(course.revision)} اصلاح</span>
                   <span className="font-bold text-slate-700">
                     {faNumber(course.averageScore)} میانگین
@@ -378,7 +378,7 @@ export default async function AdminReportsPage({
                       { label: "دوره", value: faNumber(row.courses), tone: "text-slate-700" },
                       { label: "تکلیف", value: faNumber(row.assignments), tone: "text-slate-700" },
                       { label: "ارسال", value: faNumber(row.submissions), tone: "text-slate-700" },
-                      { label: "در انتظار", value: faNumber(row.pending), tone: "text-amber-600" },
+                      { label: "در انتظار", value: faNumber(row.pending), tone: "text-warning" },
                     ].map((cell) => (
                       <div
                         key={cell.label}
@@ -413,7 +413,7 @@ export default async function AdminReportsPage({
                       <TableCell className="text-xs">{faNumber(row.courses)}</TableCell>
                       <TableCell className="text-xs">{faNumber(row.assignments)}</TableCell>
                       <TableCell className="text-xs">{faNumber(row.submissions)}</TableCell>
-                      <TableCell className="text-xs text-amber-600">
+                      <TableCell className="text-xs text-warning">
                         {faNumber(row.pending)}
                       </TableCell>
                     </TableRow>
@@ -441,7 +441,7 @@ export default async function AdminReportsPage({
                 <p className="text-xs font-bold text-slate-700">{formatMonthKeyFa(row.monthKey)}</p>
                 <div className="mt-1 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-slate-500">
                   <span>{faNumber(row.submissions)} ارسال</span>
-                  <span className="text-emerald-600">{faNumber(row.successful)} موفق</span>
+                  <span className="text-success">{faNumber(row.successful)} موفق</span>
                   <span className="font-bold text-violet-600">{faNumber(row.totalScore)}</span>
                 </div>
               </div>

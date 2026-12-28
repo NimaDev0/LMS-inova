@@ -162,7 +162,7 @@ export default async function AdminCompetitionLeaderboardPage({
   const competitionsWithResults = history.filter((row) => row.results > 0).length;
 
   return (
-    <div className="space-y-6">
+    <div className="admin-page admin-contests">
       <Link
         href="/admin/competitions"
         className="inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground hover:text-primary"
@@ -171,9 +171,9 @@ export default async function AdminCompetitionLeaderboardPage({
         بازگشت به مدیریت مسابقات
       </Link>
 
-      <header className="space-y-1">
-        <h1 className="flex items-center gap-2 text-2xl font-extrabold text-foreground">
-          <Crown className="size-6 text-primary" aria-hidden="true" />
+      <header className="admin-heading space-y-2">
+        <h1>
+          <Crown aria-hidden="true" />
           لیدربورد و تاریخچه مسابقات
         </h1>
         <p className="text-sm text-muted-foreground">
@@ -181,14 +181,14 @@ export default async function AdminCompetitionLeaderboardPage({
         </p>
       </header>
 
-      <div className="grid gap-3 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <SummaryPill label="نتایج ثبت‌شده" value={totalResults} />
         <SummaryPill label="شرکت‌کنندگان" value={overall.length} />
         <SummaryPill label="مسابقات دارای نتیجه" value={competitionsWithResults} />
         <SummaryPill label="مسابقات" value={history.length} />
       </div>
 
-      <form method="get" className="neu-inset flex flex-wrap items-end gap-3 rounded-2xl p-3">
+      <form method="get" className="admin-filter flex flex-wrap items-end gap-3">
         <div className="min-w-40 flex-1 space-y-1">
           <Label htmlFor="lb-q" className="text-[11px]">
             جست‌وجو

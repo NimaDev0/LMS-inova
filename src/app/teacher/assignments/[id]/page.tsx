@@ -70,17 +70,17 @@ export default async function TeacherAssignmentDetailPage({
   const late = submissions.filter((s) => s.versions[0]?.isLate).length;
 
   return (
-    <div className="space-y-6">
-      <header className="space-y-2">
+    <div className="teacher-page teacher-work">
+      <header className="teacher-heading space-y-2">
         <Link
           href="/teacher/assignments"
-          className="inline-flex items-center gap-1 text-xs font-semibold text-slate-400 hover:text-violet-600"
+          className="inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground hover:text-primary"
         >
           <ArrowRight className="size-3.5" />
           بازگشت به فهرست تکالیف
         </Link>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h1 className="text-2xl font-extrabold text-slate-900">جزئیات تکلیف</h1>
+          <h1>جزئیات تکلیف</h1>
           {!assignment.isArchived ? (
             <Button asChild variant="outline" size="sm">
               <Link href={`/teacher/assignments/${assignment.id}/edit`}>
@@ -116,15 +116,15 @@ export default async function TeacherAssignmentDetailPage({
         />
       </AssignmentSummary>
 
-      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <section className="teacher-metrics">
         <StatCard icon={Clock} value={faNumber(pending)} label="در انتظار ارزیابی" tone="amber" />
         <StatCard icon={RotateCcw} value={faNumber(revision)} label="نیازمند اصلاح" tone="blue" />
         <StatCard icon={CheckCircle2} value={faNumber(evaluated)} label="ارزیابی‌شده" tone="emerald" />
-        <StatCard icon={Users} value={faNumber(late)} label="ارسال دیرهنگام" tone="violet" />
+        <StatCard icon={Users} value={faNumber(late)} label="ارسال دیرهنگام" tone="cyan" />
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-lg font-bold text-slate-900">پاسخ‌های هنرجویان</h2>
+        <h2 className="text-lg font-bold text-foreground">پاسخ‌های هنرجویان</h2>
 
         {submissions.length === 0 ? (
           <EmptyState
@@ -150,13 +150,13 @@ export default async function TeacherAssignmentDetailPage({
                 const latest = submission.versions[0];
                 return (
                   <TableRow key={submission.id}>
-                    <TableCell className="font-semibold text-slate-800">
+                    <TableCell className="font-semibold text-foreground">
                       {submission.student.fullName}
                     </TableCell>
-                    <TableCell className="text-xs text-slate-500">
+                    <TableCell className="text-xs text-muted-foreground">
                       {formatJalaliDateTime(submission.lastSubmittedAt)}
                     </TableCell>
-                    <TableCell className="text-xs text-slate-500">
+                    <TableCell className="text-xs text-muted-foreground">
                       {faNumber(latest?.versionNo ?? 0)}
                     </TableCell>
                     <TableCell>
@@ -165,7 +165,7 @@ export default async function TeacherAssignmentDetailPage({
                           دیرهنگام
                         </span>
                       ) : (
-                        <span className="text-[11px] text-slate-300">—</span>
+                        <span className="text-[11px] text-muted-foreground">—</span>
                       )}
                     </TableCell>
                     <TableCell>
@@ -178,7 +178,7 @@ export default async function TeacherAssignmentDetailPage({
                           maxScore={submission.score.maxScore}
                         />
                       ) : (
-                        <span className="text-[11px] text-slate-300">—</span>
+                        <span className="text-[11px] text-muted-foreground">—</span>
                       )}
                     </TableCell>
                     <TableCell className="text-end">
@@ -200,12 +200,12 @@ export default async function TeacherAssignmentDetailPage({
 
       {assignment.recipients.length > 0 ? (
         <Card className="p-5">
-          <h2 className="text-sm font-bold text-slate-900">مخاطبان اختصاصی</h2>
+          <h2 className="text-sm font-bold text-foreground">مخاطبان اختصاصی</h2>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {assignment.recipients.map((recipient) => (
               <span
                 key={recipient.id}
-                className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-600"
+                className="rounded-full bg-surface-inset px-2.5 py-1 text-[11px] font-semibold text-secondary-foreground"
               >
                 {recipient.student.fullName}
               </span>

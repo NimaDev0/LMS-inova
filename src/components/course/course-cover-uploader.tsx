@@ -109,7 +109,7 @@ export function CourseCoverUploader({
           </div>
         ) : null}
         {!coverImage && !busy ? (
-          <span className="absolute bottom-2 start-2 rounded-full bg-black/35 px-2.5 py-0.5 text-[10px] font-bold text-white backdrop-blur">
+          <span className="absolute bottom-2 start-2 rounded-full bg-black/65 px-2.5 py-0.5 text-xs font-bold text-white backdrop-blur">
             تصویر پیش‌فرض
           </span>
         ) : null}

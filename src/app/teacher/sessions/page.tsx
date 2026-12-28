@@ -72,10 +72,10 @@ export default async function TeacherAllSessionsPage({
   const maxMb = Math.floor(getMaxUploadBytes() / (1024 * 1024));
 
   return (
-    <div className="space-y-6">
-      <header className="flex flex-wrap items-start justify-between gap-3">
+    <div className="teacher-page teacher-workspace">
+      <header className="teacher-heading teacher-row">
         <div className="min-w-0 space-y-1">
-          <h1 className="text-2xl font-extrabold text-foreground">
+          <h1>
             جلسات و جزوه‌ها
           </h1>
           <p className="text-sm text-muted-foreground">
@@ -84,10 +84,10 @@ export default async function TeacherAllSessionsPage({
           </p>
         </div>
         <div className="flex flex-wrap gap-2 text-xs font-bold">
-          <span className="rounded-full bg-violet-50 px-3 py-1 text-violet-700">
+          <span className="rounded-full bg-accent px-3 py-1 text-primary">
             {faNumber(allGroups.length)} گروه
           </span>
-          <span className="rounded-full bg-slate-100 px-3 py-1 text-slate-600">
+          <span className="rounded-full bg-surface-inset px-3 py-1 text-secondary-foreground">
             {faNumber(totalSessions)} جلسه
           </span>
           <span className="rounded-full bg-blue-50 px-3 py-1 text-blue-700">

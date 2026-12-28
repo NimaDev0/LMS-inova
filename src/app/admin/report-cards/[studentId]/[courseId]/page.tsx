@@ -26,14 +26,16 @@ export default async function AdminStudentCourseReportCardPage({
   if (!report || !row) notFound();
 
   return (
-    <CourseReportDetail
-      course={row}
-      backHref={`/admin/report-cards/${report.student.id}`}
-      pdfHref={
-        isPdfEngineAvailable()
-          ? `/api/report-card/pdf?studentId=${report.student.id}&courseId=${row.id}`
-          : null
-      }
-    />
+    <div className="admin-page admin-grades">
+      <CourseReportDetail
+        course={row}
+        backHref={`/admin/report-cards/${report.student.id}`}
+        pdfHref={
+          isPdfEngineAvailable()
+            ? `/api/report-card/pdf?studentId=${report.student.id}&courseId=${row.id}`
+            : null
+        }
+      />
+    </div>
   );
 }

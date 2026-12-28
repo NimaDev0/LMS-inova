@@ -49,8 +49,8 @@ export default async function AdminAssignmentHistoryPage({
   ]);
 
   return (
-    <div className="min-w-0 space-y-6">
-      <header className="space-y-2">
+    <div className="admin-page admin-work">
+      <header className="admin-heading space-y-2">
         <Link
           href="/admin/assignments"
           className="inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground hover:text-primary"
@@ -59,8 +59,8 @@ export default async function AdminAssignmentHistoryPage({
           بازگشت به تکالیف و ارزیابی
         </Link>
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="flex min-w-0 items-center gap-2 text-xl font-extrabold text-foreground sm:text-2xl">
-            <History className="size-6 shrink-0 text-primary" aria-hidden="true" />
+          <h1>
+            <History aria-hidden="true" />
             تاریخچه تکالیف
           </h1>
           <span className="rounded-full bg-surface-inset px-2.5 py-1 text-[10px] font-bold tabular-nums text-muted-foreground">

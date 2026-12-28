@@ -59,25 +59,22 @@ export default async function AdminSessionsPage({
   const basePath = `/admin/courses/${courseId}/sessions`;
 
   return (
-    <div className="space-y-6">
-      <nav className="flex flex-wrap items-center gap-1.5 text-sm font-medium text-slate-400">
-        <Link href="/admin/courses" className="transition-colors hover:text-violet-600">
-          دوره‌ها
-        </Link>
-        <ChevronLeft className="size-4" />
-        <Link
-          href={`/admin/courses/${courseId}`}
-          className="transition-colors hover:text-violet-600"
-        >
+    <div className="admin-page admin-courses">
+      <nav className="panel-crumbs" aria-label="مسیر صفحه">
+        <Link href="/admin/courses">دوره‌ها</Link>
+        <Link href={`/admin/courses/${courseId}`}>
+          <ChevronLeft aria-hidden="true" />
           {overview.course.title}
         </Link>
-        <ChevronLeft className="size-4" />
-        <span className="text-slate-700">جلسات</span>
+        <span aria-current="page">
+          <ChevronLeft aria-hidden="true" />
+          جلسات
+        </span>
       </nav>
 
-      <header className="flex flex-wrap items-start justify-between gap-3">
+      <header className="admin-heading admin-heading-row">
         <div className="min-w-0 space-y-1">
-          <h1 className="text-2xl font-extrabold text-foreground">مدیریت جلسات</h1>
+          <h1>مدیریت جلسات</h1>
           <p className="text-sm text-muted-foreground">
             دوره {overview.course.title} — ابتدا گروه را انتخاب کنید؛ جلسات هر گروه
             مستقل مدیریت می‌شود.

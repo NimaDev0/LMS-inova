@@ -12,7 +12,7 @@ export interface TrendPoint {
 export function ScoreTrendChart({ points }: { points: TrendPoint[] }) {
   if (points.length === 0) {
     return (
-      <div className="flex h-48 items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/60 text-sm text-slate-400">
+      <div className="flex h-48 items-center justify-center rounded-xl border border-dashed bg-surface-inset/60 p-4 text-center text-sm text-muted-foreground">
         هنوز امتیازی ثبت نشده است؛ پس از اولین ارزیابی، روند پیشرفت شما این‌جا نمایش داده می‌شود.
       </div>
     );
@@ -42,7 +42,7 @@ export function ScoreTrendChart({ points }: { points: TrendPoint[] }) {
   ).toFixed(1)} L ${coords[0].x.toFixed(1)} ${(padTop + innerH).toFixed(1)} Z`;
 
   return (
-    <div className="w-full overflow-x-auto">
+    <div className="student-chart">
       <svg
         viewBox={`0 0 ${width} ${height}`}
         className="h-56 w-full min-w-[420px]"
@@ -51,12 +51,12 @@ export function ScoreTrendChart({ points }: { points: TrendPoint[] }) {
       >
         <defs>
           <linearGradient id="inovaScoreArea" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#7c3aed" stopOpacity="0.22" />
-            <stop offset="100%" stopColor="#2563eb" stopOpacity="0.02" />
+            <stop offset="0%" stopColor="var(--primary)" stopOpacity="0.22" />
+            <stop offset="100%" stopColor="var(--student-cyan)" stopOpacity="0.02" />
           </linearGradient>
           <linearGradient id="inovaScoreLine" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stopColor="#7c3aed" />
-            <stop offset="100%" stopColor="#2563eb" />
+            <stop offset="0%" stopColor="var(--primary)" />
+            <stop offset="100%" stopColor="var(--student-cyan)" />
           </linearGradient>
         </defs>
 
@@ -69,7 +69,7 @@ export function ScoreTrendChart({ points }: { points: TrendPoint[] }) {
               y1={y}
               x2={width - padX}
               y2={y}
-              stroke="#e2e8f0"
+              stroke="var(--border-strong)"
               strokeDasharray="4 6"
               strokeWidth="1"
             />
@@ -78,6 +78,8 @@ export function ScoreTrendChart({ points }: { points: TrendPoint[] }) {
 
         <path d={areaPath} fill="url(#inovaScoreArea)" />
         <path
+          className="student-trend"
+          pathLength={1}
           d={linePath}
           fill="none"
           stroke="url(#inovaScoreLine)"
@@ -88,15 +90,15 @@ export function ScoreTrendChart({ points }: { points: TrendPoint[] }) {
 
         {coords.map((c) => (
           <g key={`${c.monthKey}-${c.x}`}>
-            <circle cx={c.x} cy={c.y} r="8" fill="#7c3aed" opacity="0.12" />
-            <circle cx={c.x} cy={c.y} r="4" fill="#fff" stroke="#7c3aed" strokeWidth="2.5" />
+            <circle cx={c.x} cy={c.y} r="8" fill="var(--primary)" opacity="0.12" />
+            <circle cx={c.x} cy={c.y} r="4" fill="var(--card)" stroke="var(--primary)" strokeWidth="2.5" />
             <text
               x={c.x}
               y={c.y - 12}
               textAnchor="middle"
               fontSize="11"
               fontWeight="700"
-              fill="#6d28d9"
+              fill="var(--foreground)"
             >
               {faNumber(c.score)}
             </text>
@@ -105,7 +107,7 @@ export function ScoreTrendChart({ points }: { points: TrendPoint[] }) {
               y={height - 16}
               textAnchor="middle"
               fontSize="10.5"
-              fill="#64748b"
+              fill="var(--muted-foreground)"
             >
               {formatMonthKeyFa(c.monthKey)}
             </text>

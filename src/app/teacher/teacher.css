@@ -1,0 +1,131 @@
+@layer components {
+  .teacher-hero {
+    background: linear-gradient(112deg, var(--gradient-end), var(--gradient-start) 63%, #153980);
+  }
+  .teacher-hero::before {
+    @apply pointer-events-none absolute inset-0 -z-10;
+    content: "";
+    background:
+      linear-gradient(90deg, #fff2 1px, transparent 1px) 50% 50% / 28px 28px,
+      linear-gradient(#fff2 1px, transparent 1px) 50% 50% / 28px 28px,
+      radial-gradient(ellipse at 38% 120%, #00def961, transparent 63%);
+    mask-image: linear-gradient(100deg, transparent, black 44%, transparent 84%);
+  }
+  .teacher-hero-actions a:first-child {
+    @apply border-white bg-white text-[#184798] shadow-soft hover:bg-white/90;
+  }
+
+  .teacher-review, .teacher-tally, .teacher-cover-card, .teacher-selection, .teacher-ticket-filter {
+    @apply min-w-0 rounded-2xl border border-border bg-card shadow-card;
+  }
+  .teacher-review { @apply p-4 sm:px-5; }
+  .teacher-review .teacher-row { @apply gap-1 border-b pb-3; }
+  .teacher-review-stats { @apply mt-4 grid grid-cols-3; }
+  .teacher-review .stat-card {
+    @apply flex flex-col items-center rounded-none border-0 bg-transparent p-0 px-1 text-center shadow-none sm:flex-row sm:justify-center sm:text-start;
+    background-image: none;
+  }
+  .teacher-review .stat-card + .stat-card { @apply border-s border-border; }
+  .teacher-review .stat-icon { @apply size-8 sm:size-10; }
+  .teacher-review .stat-icon svg { @apply size-5; }
+  .teacher-review .stat-label { @apply mt-0.5; }
+  .teacher-shortcuts { @apply grid gap-4 md:grid-cols-2; }
+
+  /* Courses and assigned groups */
+  .teacher-grid, .teacher-learners { @apply grid gap-4 sm:grid-cols-2 xl:grid-cols-3; }
+  .teacher-course, .teacher-cover-card { @apply flex min-w-0 flex-col overflow-hidden; }
+  .teacher-course { @apply gap-3 p-4 sm:p-5; }
+  .teacher-course-title { @apply flex items-center gap-2.5; }
+  .teacher-course-title .teacher-glyph { @apply text-primary; }
+  .teacher-course:nth-child(3n+2) .teacher-glyph { @apply text-cyan-700 dark:text-cyan-300; }
+  .teacher-course:nth-child(3n) .teacher-glyph { @apply text-indigo-600 dark:text-indigo-300; }
+  .teacher-course-description { @apply text-sm leading-7 text-muted-foreground; }
+  .teacher-course-meta {
+    @apply mt-auto flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs font-semibold text-secondary-foreground;
+  }
+  .teacher-course-actions { @apply flex flex-wrap items-center justify-between gap-2 border-t pt-3; }
+  /* Only the built-in illustration follows the teacher palette. */
+  .teacher-courses img[src="/images/course-cover-default.svg"] { filter: hue-rotate(-32deg); }
+  .teacher-cover-groups { @apply absolute inset-x-3 bottom-3 flex flex-wrap gap-1.5; }
+  .teacher-group-code { @apply rounded-lg bg-black/65 px-2.5 py-1 text-xs font-bold text-white; }
+  .teacher-learner, .teacher-enrollment { @apply flex min-w-0 items-center gap-3 p-3; }
+  .teacher-learner { @apply items-start p-4; }
+  .teacher-enrollment { @apply rounded-xl border bg-card; }
+  .teacher-chip {
+    @apply inline-block max-w-full rounded-lg bg-accent px-2 py-1 text-[11px] font-semibold text-accent-foreground;
+  }
+  .teacher-note {
+    @apply rounded-xl border px-4 py-3 text-xs leading-6 text-secondary-foreground;
+    background-color: var(--staff-wash);
+    border-color: var(--staff-edge);
+  }
+  .teacher-note > svg { @apply me-1 inline-block text-primary; }
+
+  .teacher-groups {
+    @apply grid gap-x-4 gap-y-5;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  }
+  .teacher-course-groups { @apply min-w-0 space-y-3; }
+  .teacher-course-groups:has(> .grid > :nth-child(2)) { grid-column: 1 / -1; }
+  .teacher-course-groups > .teacher-row { @apply flex-nowrap; }
+  .teacher-course-groups .teacher-chip { @apply shrink-0; }
+  .teacher-selection {
+    @apply flex flex-wrap items-center justify-between gap-3 p-panel;
+    border-color: var(--staff-edge);
+    background-image: var(--gradient-soft);
+  }
+  .teacher-content-tabs {
+    @apply flex w-full max-w-full gap-1 rounded-xl border bg-surface-inset p-1 sm:w-fit;
+  }
+  .teacher-content-tabs button {
+    @apply flex min-h-10 min-w-0 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg
+      px-2 text-sm font-bold whitespace-nowrap text-muted-foreground transition-colors hover:text-primary sm:px-5;
+  }
+  .teacher-content-tabs button[aria-selected="true"] { @apply bg-card text-primary shadow-soft; }
+  .teacher-tab-count { @apply min-w-5 rounded-md bg-card px-1.5 py-0.5 text-xs; }
+  .teacher-content-tabs [aria-selected="true"] .teacher-tab-count { @apply bg-accent; }
+
+  /* Filters and account details */
+  .teacher-report-filter {
+    @apply grid items-end gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_190px_auto_auto];
+  }
+  .teacher-report-filter > * { @apply min-w-0; }
+  .teacher-ticket-tabs { @apply grid grid-cols-2 gap-2 sm:flex sm:flex-wrap; }
+  .teacher-ticket-filter { @apply flex flex-wrap items-center gap-2 p-3; }
+  .teacher-account-info { @apply grid gap-4 rounded-xl bg-surface-inset p-4 sm:grid-cols-2; }
+
+  /* Awards and announcements */
+  .teacher-selection-bar {
+    @apply flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-surface-inset p-3;
+  }
+  .teacher-award-row {
+    @apply grid grid-cols-[auto_auto_minmax(0,1fr)_auto_auto] items-center gap-x-3 rounded-lg px-2 py-3 transition-colors;
+  }
+  .teacher-award-row .teacher-avatar { @apply size-9; }
+  .teacher-award-remove {
+    @apply inline-flex size-10 cursor-pointer items-center justify-center rounded-lg text-destructive
+      transition-colors hover:bg-destructive/10 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .teacher-broadcast-empty {
+    @apply flex flex-col items-center gap-2 rounded-xl border border-dashed bg-surface-inset/60 p-6 text-center;
+  }
+  .teacher-broadcast-row { @apply flex items-start gap-3 rounded-lg px-2 py-3 transition-colors; }
+
+  @media (width < 40rem) {
+    .teacher-tally:last-child:nth-child(odd) { grid-column: 1 / -1; }
+    .teacher-award-row { @apply grid-cols-[auto_auto_minmax(0,1fr)_auto] gap-x-2 px-0; }
+    .teacher-award-row > div + span { @apply col-start-3 row-start-2; }
+    .teacher-report-filter > *, .teacher-support form > .ui-button { @apply w-full; }
+    .teacher-ticket-tabs a { @apply px-2 text-xs; }
+    .teacher-review .teacher-row h2 { @apply text-base; }
+  }
+}
+
+@layer utilities {
+  .teacher-course-groups > .grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  }
+  .teacher-workspace .group .bg-violet-50, .teacher-courses .group .bg-violet-50 {
+    @apply bg-accent text-primary;
+  }
+}
