@@ -3,7 +3,7 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { useActionState, useTransition } from "react";
-import { PlusCircle, ArrowUp, ArrowDown, Pencil, Trash2, FolderOpen } from "lucide-react";
+import { ClipboardCheck, PlusCircle, ArrowUp, ArrowDown, Pencil, Trash2, FolderOpen } from "lucide-react";
 import Link from "next/link";
 import {
   Dialog,
@@ -17,6 +17,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input, Textarea, Label, FieldError, NativeSelect } from "@/components/ui/inputs";
 import { ConfirmActionButton } from "@/components/shared/confirm-action";
+import type { GroupSessionRow } from "@/lib/group-sessions-types";
 import type { ActionState } from "@/actions/students";
 import {
   createSessionAction,
@@ -52,7 +53,9 @@ export function CreateSessionDialog({
   categories = [],
   groups,
   lockedGroupId,
+  onCreated,
 }: {
+  onCreated: (session: GroupSessionRow) => void;
   courseId: number;
   /** آپدیت ۱۹ — پیشنهاد دسته‌بندی‌های موجود همین دوره */
   categories?: string[];
@@ -60,21 +63,17 @@ export function CreateSessionDialog({
   /** در نمای گروه‌محور، گروه جلسه ثابت است و قابل تغییر نیست */
   lockedGroupId?: number;
 }) {
-  const router = useRouter();
   const [open, setOpen] = React.useState(false);
   const [formKey, setFormKey] = React.useState(0);
-  const [state, formAction, pending] = useActionState<ActionState | null, FormData>(
-    createSessionAction,
-    null
-  );
+  const [state, formAction, pending] = useActionState(createSessionAction, null);
 
   React.useEffect(() => {
     if (state?.success) {
       setOpen(false);
       setFormKey((k) => k + 1);
-      router.refresh();
+      if (state.created) onCreated(state.created);
     }
-  }, [state, router]);
+  }, [state, onCreated]);
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -389,7 +388,17 @@ export function SessionRow({
         </div>
       </div>
 
-      <div className="flex w-full items-center gap-1 sm:w-auto">
+      <div className="flex w-full flex-wrap items-center gap-1 sm:w-auto">
+        <Button asChild variant="gradient" size="sm" className="min-h-11 w-full sm:me-2 sm:w-auto">
+          <Link
+            href={`/${basePath.startsWith("/admin/") ? "admin" : "teacher"}/attendance/${session.id}`}
+            prefetch={false}
+          >
+            <ClipboardCheck aria-hidden="true" />
+            ثبت حضور و غیاب
+          </Link>
+        </Button>
+
         <div className="flex flex-col">
           <MoveButton
             action={moveSessionAction.bind(null, session.id, "up")}

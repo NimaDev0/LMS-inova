@@ -33,6 +33,13 @@ export function GroupSessionsPanel({
   basePath: string;
   initial: GroupSessionInitial;
 }) {
+  // A new session sorts last and may be beyond the first cursor page.
+  const [created, setCreated] = React.useState<GroupSessionRow | null>(null);
+  const [snapshot, setSnapshot] = React.useState(initial.sessions);
+  if (snapshot !== initial.sessions) {
+    setSnapshot(initial.sessions);
+    setCreated(null);
+  }
   const [rows, setRows] = React.useState<GroupSessionRow[]>(initial.sessions);
   const [total, setTotal] = React.useState(initial.total);
   const [nextCursor, setNextCursor] = React.useState<string | null>(initial.nextCursor);
@@ -47,6 +54,12 @@ export function GroupSessionsPanel({
     setError(null);
     loadingRef.current = false;
   }, [initial.sessions, initial.total, initial.nextCursor]);
+
+  const tail = created?.groupId === group.id && nextCursor && !rows.some(row => row.id === created.id)
+    ? created
+    : null;
+  const visibleRows = tail ? [...rows, tail] : rows;
+  const hasMore = nextCursor !== null && visibleRows.length < total;
 
   function loadMore() {
     if (!nextCursor || loadingRef.current) return;
@@ -95,6 +108,7 @@ export function GroupSessionsPanel({
           </p>
         </div>
         <CreateSessionDialog
+          onCreated={setCreated}
           courseId={courseId}
           groups={[{ id: group.id, code: group.code, isActive: group.isActive }]}
           lockedGroupId={group.id}
@@ -110,14 +124,14 @@ export function GroupSessionsPanel({
         />
       ) : (
         <div className="space-y-3">
-          {rows.map((session, index) => (
+          {visibleRows.map((session, index) => (
             <SessionRow
               key={session.id}
               courseId={courseId}
               basePath={basePath}
-              index={index}
+              index={session === tail ? total - 1 : index}
               total={total}
-              hasMore={nextCursor !== null}
+              hasMore={session !== tail && nextCursor !== null}
               session={{
                 id: session.id,
                 title: session.title,
@@ -135,9 +149,9 @@ export function GroupSessionsPanel({
         </div>
       )}
 
-      {nextCursor !== null ? (
+      {hasMore ? (
         <LoadMoreButton
-          loaded={rows.length}
+          loaded={visibleRows.length}
           total={total}
           loading={loadingMore}
           onClick={loadMore}

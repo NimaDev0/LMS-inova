@@ -7,6 +7,7 @@ import { requireCourseManager, requireGroupManager } from "@/lib/access";
 import { sessionSchema, firstZodError, fdString } from "@/lib/validation";
 import { normalizeContentCategory } from "@/lib/content-categories";
 import { findCourseGroup } from "@/lib/course-groups";
+import type { GroupSessionRow } from "@/lib/group-sessions-types";
 import type { ActionState } from "@/actions/students";
 
 /**
@@ -33,7 +34,7 @@ async function getOwnedSession(sessionId: number) {
 export async function createSessionAction(
   _prev: ActionState | null,
   formData: FormData
-): Promise<ActionState> {
+): Promise<ActionState & { created?: GroupSessionRow }> {
   const courseId = Number(fdString(formData, "courseId"));
   if (!Number.isInteger(courseId) || courseId <= 0) return { error: "شناسه دوره نامعتبر است." };
 
@@ -62,7 +63,8 @@ export async function createSessionAction(
     select: { sortOrder: true },
   });
 
-  await db.session.create({
+  const session = await db.session.create({
+    select: { id: true, title: true, description: true, category: true, sortOrder: true, groupId: true, createdAt: true },
     data: {
       courseId,
       groupId,
@@ -75,7 +77,10 @@ export async function createSessionAction(
   });
 
   refreshCourse(courseId);
-  return { success: `جلسه «${parsed.data.title}» به دوره اضافه شد.` };
+  return {
+    success: `جلسه «${parsed.data.title}» به دوره اضافه شد.`,
+    created: { ...session, createdAt: session.createdAt.toISOString(), materialsCount: 0 },
+  };
 }
 
 export async function updateSessionAction(
