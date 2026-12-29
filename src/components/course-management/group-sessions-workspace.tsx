@@ -2,11 +2,10 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { Layers, ListOrdered } from "lucide-react";
+import { Layers } from "lucide-react";
 import { SessionGroupCards } from "@/components/course-management/session-group-cards";
 import { GroupSessionsPanel } from "@/components/course-management/group-sessions-ui";
 import { SessionListSkeleton } from "@/components/course-management/session-skeleton";
-import { EmptyState } from "@/components/shared/empty-state";
 import type {
   GroupSessionInitial,
   SessionGroupRow,
@@ -26,8 +25,6 @@ export function GroupSessionsWorkspace({
   selectedGroup,
   initial,
   groupsTitle,
-  hintTitle,
-  hintDescription,
 }: {
   courseId: number;
   basePath: string;
@@ -35,8 +32,6 @@ export function GroupSessionsWorkspace({
   selectedGroup: SessionGroupRow | null;
   initial: GroupSessionInitial | null;
   groupsTitle: string;
-  hintTitle: string;
-  hintDescription: string;
 }) {
   const router = useRouter();
   const [isPending, startTransition] = React.useTransition();
@@ -63,12 +58,16 @@ export function GroupSessionsWorkspace({
       <section className="space-y-3" aria-labelledby="session-groups-title">
         <h2
           id="session-groups-title"
-          className="flex items-center gap-2 text-lg font-bold text-foreground"
+          className="flex flex-wrap items-center gap-2 text-base font-bold text-foreground"
         >
           <Layers className="size-4 text-primary" aria-hidden="true" />
           {groupsTitle}
+          {!selectedGroup && !isPending && (
+            <span className="text-xs font-medium text-muted-foreground">برای شروع یک گروه انتخاب کنید</span>
+          )}
         </h2>
         <SessionGroupCards
+          compact
           basePath={basePath}
           groups={groups}
           selectedGroupId={selectedGroup?.id ?? null}
@@ -83,10 +82,7 @@ export function GroupSessionsWorkspace({
           aria-busy="true"
           aria-label="در حال بارگذاری جلسات گروه"
         >
-          <div className="space-y-2">
-            <div className="h-5 w-48 animate-pulse rounded-full bg-muted" />
-            <div className="h-3.5 w-64 max-w-full animate-pulse rounded-full bg-muted/70" />
-          </div>
+          <p role="status" className="text-sm text-muted-foreground">در حال دریافت جلسات…</p>
           <SessionListSkeleton rows={3} />
         </section>
       ) : selectedGroup && initial ? (
@@ -97,13 +93,7 @@ export function GroupSessionsWorkspace({
           basePath={basePath}
           initial={initial}
         />
-      ) : (
-        <EmptyState
-          icon={ListOrdered}
-          title={hintTitle}
-          description={hintDescription}
-        />
-      )}
+      ) : null}
     </div>
   );
 }

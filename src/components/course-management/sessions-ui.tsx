@@ -3,7 +3,7 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { useActionState, useTransition } from "react";
-import { ClipboardCheck, PlusCircle, ArrowUp, ArrowDown, Pencil, Trash2, FolderOpen } from "lucide-react";
+import { CalendarClock, ClipboardCheck, PlusCircle, ArrowUp, ArrowDown, Pencil, Trash2, FolderOpen } from "lucide-react";
 import Link from "next/link";
 import {
   Dialog,
@@ -25,7 +25,7 @@ import {
   moveSessionAction,
   deleteSessionAction,
 } from "@/actions/sessions";
-import { faNumber, formatJalaliDate } from "@/lib/utils";
+import { faNumber, formatJalaliDateTime } from "@/lib/utils";
 
 export interface SessionItem {
   id: number;
@@ -119,19 +119,14 @@ function SessionForm({
     : null;
 
   return (
-    <form action={formAction} className="space-y-5">
+    <form action={formAction} className="space-y-3">
       <input type="hidden" name="courseId" value={courseId} />
+      <DialogHeader>
+        <DialogTitle>جلسه جدید {lockedGroupId ? <> · گروه <bdi>{lockedGroupCode ?? lockedGroupId}</bdi></> : null}</DialogTitle>
+        <DialogDescription>فقط عنوان جلسه الزامی است.</DialogDescription>
+      </DialogHeader>
       {lockedGroupId ? (
-        <div className="space-y-2">
-          <Label>گروه (ترم)</Label>
-          <input type="hidden" name="groupId" value={lockedGroupId} />
-          <div className="flex items-center gap-2 rounded-xl border border-border bg-surface-inset px-3 py-2 text-sm font-semibold text-foreground">
-            <span className="rounded-md bg-brand-gradient px-2 py-0.5 text-[11px] font-bold text-white">
-              {lockedGroupCode ?? lockedGroupId}
-            </span>
-            جلسه در همین گروه ساخته می‌شود
-          </div>
-        </div>
+        <input type="hidden" name="groupId" value={lockedGroupId} />
       ) : (
         <div className="space-y-2">
           <Label htmlFor="session-group">گروه (ترم)</Label>
@@ -149,22 +144,16 @@ function SessionForm({
           </NativeSelect>
         </div>
       )}
-      <DialogHeader>
-        <DialogTitle>جلسه جدید</DialogTitle>
-        <DialogDescription>
-          عنوان و توضیحات جلسه را وارد کنید؛ ترتیب نمایش را می‌توانید بعداً تغییر دهید.
-        </DialogDescription>
-      </DialogHeader>
       <div className="space-y-2">
         <Label htmlFor="session-title">عنوان جلسه</Label>
-        <Input id="session-title" name="title" required placeholder="مثلاً: جلسه ۱ — آشنایی با پایتون" />
+        <Input autoFocus id="session-title" name="title" required placeholder="مثلاً: جلسه ۱ — آشنایی با پایتون" />
       </div>
       <div className="space-y-2">
-        <Label htmlFor="session-desc">توضیحات جلسه</Label>
+        <Label htmlFor="session-desc">توضیحات (اختیاری)</Label>
         <Textarea
           id="session-desc"
           name="description"
-          rows={4}
+          rows={3}
           placeholder="سرفصل‌ها و نکات این جلسه…"
         />
       </div>
@@ -184,9 +173,6 @@ function SessionForm({
             ))}
           </datalist>
         ) : null}
-        <p className="text-xs text-slate-400">
-          دسته‌بندی در فهرست «جلسات و جزوه‌ها» قابل فیلتر است.
-        </p>
       </div>
       {error ? <FieldError message={error} /> : null}
       <DialogFooter>
@@ -201,6 +187,7 @@ function SessionForm({
 // ---------- ویرایش جلسه ----------
 
 export function EditSessionDialog({
+  onSuccess,
   session,
   courseId,
   trigger,
@@ -210,6 +197,7 @@ export function EditSessionDialog({
   session: SessionItem;
   courseId: number;
   trigger: React.ReactNode;
+  onSuccess: (message: string) => void;
   categories?: string[];
   groups?: GroupOption[];
 }) {
@@ -223,15 +211,20 @@ export function EditSessionDialog({
   React.useEffect(() => {
     if (state?.success) {
       setOpen(false);
+      onSuccess(state.success);
       router.refresh();
     }
-  }, [state, router]);
+  }, [state, router, onSuccess]);
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>{trigger}</DialogTrigger>
       <DialogContent>
-        <form action={formAction} className="space-y-5">
+        <form action={formAction} className="space-y-3">
+          <DialogHeader>
+            <DialogTitle>ویرایش جلسه</DialogTitle>
+            <DialogDescription>گروه <bdi>{session.groupCode}</bdi> · {formatJalaliDateTime(session.createdAt)}</DialogDescription>
+          </DialogHeader>
           <input type="hidden" name="id" value={session.id} />
           {groups.length > 0 ? (
             <div className="space-y-2">
@@ -249,13 +242,10 @@ export function EditSessionDialog({
               </NativeSelect>
             </div>
           ) : null}
-          <DialogHeader>
-            <DialogTitle>ویرایش جلسه</DialogTitle>
-            <DialogDescription>{session.title}</DialogDescription>
-          </DialogHeader>
           <div className="space-y-2">
             <Label htmlFor={`edit-session-title-${session.id}`}>عنوان جلسه</Label>
             <Input
+              autoFocus
               id={`edit-session-title-${session.id}`}
               name="title"
               defaultValue={session.title}
@@ -263,16 +253,16 @@ export function EditSessionDialog({
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor={`edit-session-desc-${session.id}`}>توضیحات</Label>
+            <Label htmlFor={`edit-session-desc-${session.id}`}>توضیحات (اختیاری)</Label>
             <Textarea
               id={`edit-session-desc-${session.id}`}
               name="description"
               defaultValue={session.description}
-              rows={4}
+              rows={3}
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor={`edit-session-category-${session.id}`}>دسته‌بندی</Label>
+            <Label htmlFor={`edit-session-category-${session.id}`}>دسته‌بندی (اختیاری)</Label>
             <Input
               id={`edit-session-category-${session.id}`}
               name="category"
@@ -291,7 +281,7 @@ export function EditSessionDialog({
           </div>
           {state?.error ? <FieldError message={state.error} /> : null}
           <DialogFooter>
-            <Button type="submit" loading={pending}>
+            <Button type="submit" variant="gradient" loading={pending}>
               ذخیره تغییرات
             </Button>
           </DialogFooter>
@@ -304,10 +294,12 @@ export function EditSessionDialog({
 // ---------- دکمه‌های جابه‌جایی ترتیب ----------
 
 function MoveButton({
+  onError,
   action,
   direction,
   disabled,
 }: {
+  onError: (message: string | undefined) => void;
   action: () => Promise<{ error?: string } | void>;
   direction: "up" | "down";
   disabled?: boolean;
@@ -322,17 +314,19 @@ function MoveButton({
     <Button
       variant="ghost"
       size="iconSm"
+      loading={pending}
       title={title}
       aria-label={title}
       disabled={disabled || pending}
       onClick={() =>
         startTransition(async () => {
-          await action();
+          const result = await action();
+          onError(result?.error);
           router.refresh();
         })
       }
     >
-      <Icon />
+      {!pending && <Icon />}
     </Button>
   );
 }
@@ -340,6 +334,7 @@ function MoveButton({
 // ---------- ردیف جلسه ----------
 
 export function SessionRow({
+  onSuccess,
   session,
   index,
   total,
@@ -350,6 +345,7 @@ export function SessionRow({
 }: {
   session: SessionItem;
   index: number;
+  onSuccess: (message: string) => void;
   total: number;
   courseId: number;
   /** مسیر پایه صفحات جلسات پنل فعال — مثل /admin/courses/1/sessions یا /teacher/courses/1/sessions */
@@ -358,95 +354,106 @@ export function SessionRow({
   /** اگر جلسه دیگری در سرور مانده باشد، دکمه «پایین» آخرین ردیف فعال می‌ماند */
   hasMore?: boolean;
 }) {
+  const [moveError, setMoveError] = React.useState<string>();
+
   return (
-    <div className="group flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card p-4 shadow-soft transition-all hover:border-violet-200 sm:gap-4">
-      {/* شماره جلسه */}
-      <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-violet-50 text-base font-extrabold text-violet-600">
-        {faNumber(index + 1)}
-      </span>
-
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <h3 className="truncate font-bold text-slate-800">{session.title}</h3>
-          {session.groupCode ? (
-            <span className="truncate rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700">
-              گروه {session.groupCode}
-            </span>
-          ) : null}
-          {session.category ? (
-            <span className="truncate rounded-full bg-violet-50 px-2 py-0.5 text-[11px] font-semibold text-violet-700">
-              {session.category}
-            </span>
-          ) : null}
-        </div>
-        <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-slate-400">
-          <span>{formatJalaliDate(session.createdAt)}</span>
-          <span className="flex items-center gap-1">
-            <FolderOpen className="size-3.5" />
-            {faNumber(session.materialsCount)} محتوا
+    <article className="@container rounded-2xl border border-border bg-card p-3 shadow-soft transition-colors hover:border-primary/30 sm:p-4">
+      <div className="flex flex-col gap-3 @3xl:flex-row @3xl:items-center @3xl:gap-5">
+        <div className="flex min-w-0 flex-1 items-start gap-3">
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent font-bold text-primary">
+            <span className="sr-only">جلسه </span>{faNumber(index + 1)}
           </span>
-        </div>
-      </div>
-
-      <div className="flex w-full flex-wrap items-center gap-1 sm:w-auto">
-        <Button asChild variant="gradient" size="sm" className="min-h-11 w-full sm:me-2 sm:w-auto">
-          <Link
-            href={`/${basePath.startsWith("/admin/") ? "admin" : "teacher"}/attendance/${session.id}`}
-            prefetch={false}
-          >
-            <ClipboardCheck aria-hidden="true" />
-            ثبت حضور و غیاب
-          </Link>
-        </Button>
-
-        <div className="flex flex-col">
-          <MoveButton
-            action={moveSessionAction.bind(null, session.id, "up")}
-            direction="up"
-            disabled={index === 0}
-          />
-          <MoveButton
-            action={moveSessionAction.bind(null, session.id, "down")}
-            direction="down"
-            disabled={index === total - 1 && !hasMore}
-          />
+          <div className="min-w-0 space-y-1.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="font-bold wrap-anywhere text-foreground">{session.title}</h3>
+              {session.category && (
+                <span className="rounded-lg bg-accent px-2 py-1 text-xs wrap-anywhere text-primary">
+                  {session.category}
+                </span>
+              )}
+            </div>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs leading-5 text-muted-foreground">
+              <span className="flex items-center gap-1.5">
+                <CalendarClock className="size-4 shrink-0" aria-hidden="true" />
+                <time dateTime={session.createdAt}>ایجاد {formatJalaliDateTime(session.createdAt)}</time>
+              </span>
+              <span className={session.materialsCount ? "text-success" : "text-muted-foreground"}>
+                {session.materialsCount ? faNumber(session.materialsCount) + " محتوا" : "بدون محتوا"}
+              </span>
+            </div>
+          </div>
         </div>
 
-        <Button asChild variant="outline" size="sm">
-          <Link href={`${basePath}/${session.id}`}>محتواها</Link>
-        </Button>
-
-        <EditSessionDialog
-          session={session}
-          courseId={courseId}
-          categories={categories}
-          trigger={
-            <Button variant="ghost" size="iconSm" title="ویرایش جلسه">
-              <Pencil />
-            </Button>
-          }
-        />
-
-        <ConfirmActionButton
-          action={deleteSessionAction.bind(null, session.id)}
-          title="حذف جلسه"
-          description={
-            <>
-              جلسه «<b>{session.title}</b>» به همراه تمام فایل‌ها و لینک‌هایش حذف
-              می‌شود. این عمل بازگشت‌پذیر نیست.
-            </>
-          }
-        >
-          <Button
-            variant="ghost"
-            size="iconSm"
-            title="حذف جلسه"
-            className="text-red-500 hover:bg-red-50 hover:text-red-600"
-          >
-            <Trash2 />
+        <div className="grid grid-cols-2 items-center gap-2 border-t border-border pt-3 @lg:flex @3xl:border-0 @3xl:pt-0">
+          <Button asChild variant="gradient" size="sm" className="min-h-11 px-2 @lg:px-3">
+            <Link
+              href={`/${basePath.startsWith("/admin/") ? "admin" : "teacher"}/attendance/${session.id}`}
+              prefetch={false}
+            >
+              <ClipboardCheck aria-hidden="true" />
+              ثبت حضور و غیاب
+            </Link>
           </Button>
-        </ConfirmActionButton>
+
+          <Button asChild variant="outline" size="sm" className="min-h-11 px-2 @lg:px-3">
+            <Link href={`${basePath}/${session.id}`}>
+              <FolderOpen aria-hidden="true" />
+              مدیریت محتوا
+            </Link>
+          </Button>
+
+          <div className="col-span-full flex items-center justify-between gap-1 @lg:flex-1 @lg:justify-end">
+            <EditSessionDialog
+              onSuccess={onSuccess}
+              session={session}
+              courseId={courseId}
+              categories={categories}
+              trigger={
+                <Button variant="ghost" size="sm" className="min-h-11 text-primary" title="ویرایش جلسه">
+                  <Pencil aria-hidden="true" />
+                  ویرایش
+                </Button>
+              }
+            />
+
+            <div className="flex items-center gap-1 border-s border-border ps-1">
+              <MoveButton
+                onError={setMoveError}
+                action={moveSessionAction.bind(null, session.id, "up")}
+                direction="up"
+                disabled={index === 0}
+              />
+              <MoveButton
+                onError={setMoveError}
+                action={moveSessionAction.bind(null, session.id, "down")}
+                direction="down"
+                disabled={index === total - 1 && !hasMore}
+              />
+            </div>
+            <ConfirmActionButton
+              action={deleteSessionAction.bind(null, session.id)}
+              title="حذف جلسه"
+              description={
+                <>
+                  جلسه «<b>{session.title}</b>» به همراه تمام فایل‌ها و لینک‌هایش حذف
+                  می‌شود. این عمل بازگشت‌پذیر نیست.
+                </>
+              }
+            >
+              <Button
+                variant="ghost"
+                size="iconSm"
+                title="حذف جلسه"
+                aria-label="حذف جلسه"
+                className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+              >
+                <Trash2 />
+              </Button>
+            </ConfirmActionButton>
+          </div>
+        </div>
       </div>
-    </div>
+      <FieldError message={moveError} />
+    </article>
   );
 }

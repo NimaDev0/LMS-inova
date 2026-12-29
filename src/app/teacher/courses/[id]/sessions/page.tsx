@@ -80,8 +80,7 @@ export default async function TeacherSessionsPage({
         <div className="min-w-0 space-y-1">
           <h1>مدیریت جلسات</h1>
           <p className="text-sm text-muted-foreground">
-            دوره {overview.course.title} — ابتدا گروه را انتخاب کنید؛ جلسات هر گروه
-            جداگانه مدیریت می‌شود.
+            دوره {overview.course.title}
           </p>
         </div>
         <div className="flex flex-wrap gap-2 text-xs font-bold">
@@ -101,8 +100,6 @@ export default async function TeacherSessionsPage({
         selectedGroup={selectedGroup ?? null}
         initial={initial}
         groupsTitle="گروه‌های شما"
-        hintTitle="یک گروه را انتخاب کنید"
-        hintDescription="با انتخاب هر گروه، فقط جلسات همان گروه نمایش داده می‌شود و می‌توانید جلسه بسازید، ویرایش کنید یا ترتیب را تغییر دهید."
       />
     </div>
   );

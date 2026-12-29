@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { CalendarPlus, ListOrdered } from "lucide-react";
+import { CalendarPlus, CheckCircle2, ListOrdered } from "lucide-react";
 import { CreateSessionDialog, SessionRow } from "@/components/course-management/sessions-ui";
 import { SessionListSkeleton } from "@/components/course-management/session-skeleton";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -40,6 +40,17 @@ export function GroupSessionsPanel({
     setSnapshot(initial.sessions);
     setCreated(null);
   }
+  const [notice, setNotice] = React.useState<string | null>(null);
+  const handleCreated = React.useCallback((session: GroupSessionRow) => {
+    setCreated(session);
+    setNotice("جلسه «" + session.title + "» اضافه شد.");
+  }, []);
+  React.useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(null), 4000);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
+
   const [rows, setRows] = React.useState<GroupSessionRow[]>(initial.sessions);
   const [total, setTotal] = React.useState(initial.total);
   const [nextCursor, setNextCursor] = React.useState<string | null>(initial.nextCursor);
@@ -100,15 +111,12 @@ export function GroupSessionsPanel({
             className="flex items-center gap-2 text-lg font-bold text-foreground"
           >
             <ListOrdered className="size-4 text-primary" aria-hidden="true" />
-            جلسات گروه {group.code}
+            جلسات گروه <bdi>{group.code}</bdi>
+            <span className="rounded-full bg-accent px-2.5 py-1 text-xs text-primary">{faNumber(total)}</span>
           </h2>
-          <p className="text-sm text-muted-foreground">
-            فقط جلسات همین گروه نمایش داده می‌شوند
-            {total > 0 ? ` (${faNumber(total)} جلسه)` : ""}.
-          </p>
         </div>
         <CreateSessionDialog
-          onCreated={setCreated}
+          onCreated={handleCreated}
           courseId={courseId}
           groups={[{ id: group.id, code: group.code, isActive: group.isActive }]}
           lockedGroupId={group.id}
@@ -116,16 +124,22 @@ export function GroupSessionsPanel({
         />
       </div>
 
+      {notice && (
+        <p role="status" className="flex items-center gap-2 rounded-xl bg-success/10 px-3 py-2 text-sm wrap-anywhere text-success">
+          <CheckCircle2 className="size-4 shrink-0" />{notice}
+        </p>
+      )}
       {rows.length === 0 ? (
         <EmptyState
           icon={CalendarPlus}
           title="این گروه هنوز جلسه‌ای ندارد"
-          description="نخستین جلسه را با دکمه «جلسه جدید» بسازید تا بتوانید جزوه‌ها و ویدیوهای آن را بارگذاری کنید."
+          description="برای شروع «جلسه جدید» را بزنید و عنوان را وارد کنید."
         />
       ) : (
         <div className="space-y-3">
           {visibleRows.map((session, index) => (
             <SessionRow
+              onSuccess={setNotice}
               key={session.id}
               courseId={courseId}
               basePath={basePath}
@@ -156,12 +170,12 @@ export function GroupSessionsPanel({
           loading={loadingMore}
           onClick={loadMore}
           error={error}
-          label="بارگذاری جلسات بیشتر"
+          label={error ? "تلاش دوباره" : "بارگذاری جلسات بیشتر"}
         />
       ) : null}
 
       {error && nextCursor === null ? (
-        <p className="text-center text-[11px] font-semibold text-red-600" role="alert">
+        <p className="text-center text-sm font-semibold text-destructive" role="alert">
           {error}
         </p>
       ) : null}
