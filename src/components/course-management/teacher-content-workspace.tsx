@@ -1,43 +1,38 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  ArrowRight,
-  BookOpen,
-  FileText,
-  Layers,
-  ListOrdered,
-} from "lucide-react";
-import { SessionGroupCards } from "@/components/course-management/session-group-cards";
+import { Layers, ArrowRight, BookOpen, FileText, ListOrdered, Loader2, Search } from "lucide-react";
 import { GroupSessionsPanel } from "@/components/course-management/group-sessions-ui";
 import { GroupHandoutsPanel } from "@/components/course-management/group-handouts-ui";
 import { SessionListSkeleton } from "@/components/course-management/session-skeleton";
-import { EmptyState } from "@/components/shared/empty-state";
-import type {
-  GroupSessionInitial,
-  SessionGroupRow,
-} from "@/lib/group-sessions-types";
+import { Input, NativeSelect } from "@/components/ui/inputs";
+import { Button } from "@/components/ui/button";
+import type { GroupSessionInitial, SessionGroupRow } from "@/lib/group-sessions-types";
 import type { GroupHandoutInitial } from "@/lib/group-handouts-types";
 import type { TeacherContentCourseSection } from "@/lib/teacher-content-groups";
-import { faNumber } from "@/lib/utils";
+import { cn, faNumber } from "@/lib/utils";
 
-/**
- * فضای کاری گروه‌محور «جلسات و جزوه‌ها» در پنل مدرس
- *
- * - گروه‌ها بر اساس دوره دسته‌بندی می‌شوند و فقط گروه‌های تخصیص‌یافته می‌آیند.
- * - انتخاب گروه با `router.push` و Transition انجام می‌شود؛ در حین بارگذاری
- *   اطلاعات گروه قبلی پاک و اسکلت نمایش داده می‌شود.
- * - گروه انتخاب‌شده در آدرس (`?group=`) می‌ماند؛ Refresh همان گروه را حفظ می‌کند.
- * - فضای گروه انتخاب‌شده دو تب جدا برای «جلسات» و «جزوه‌ها» دارد.
- */
+const base = "/teacher/sessions";
+const batch = 12;
+const href = (id: number, files: boolean) =>
+  `${base}?group=${id}${files ? "&tab=handouts" : ""}`;
+
+function normalize(text: string) {
+  return text.toLowerCase().replace(/ي/g, "ی").replace(/ك/g, "ک")
+    .replace(/[۰-۹٠-٩]/g, digit => String(digit.charCodeAt(0) % 16))
+    .replace(/[\s\u200c]+/g, " ").trim();
+}
+
+function ContentIcon({ files }: { files: boolean }) {
+  const { pending } = useLinkStatus();
+  const Icon = pending ? Loader2 : files ? FileText : ListOrdered;
+  return <Icon className={cn("size-4 shrink-0", pending && "animate-spin")} aria-hidden="true" />;
+}
+
 export function TeacherContentWorkspace({
-  sections,
-  selectedGroup,
-  sessionsInitial,
-  handoutsInitial,
-  maxMb,
+  sections, selectedGroup, sessionsInitial, handoutsInitial, maxMb,
 }: {
   sections: TeacherContentCourseSection[];
   selectedGroup: SessionGroupRow | null;
@@ -46,225 +41,161 @@ export function TeacherContentWorkspace({
   maxMb: number;
 }) {
   const router = useRouter();
-  const [isPending, startTransition] = React.useTransition();
-  const [pendingGroupId, setPendingGroupId] = React.useState<number | null>(null);
+  const [pending, startTransition] = React.useTransition();
+  const [search, setSearch] = React.useState("");
+  const [course, setCourse] = React.useState("");
+  const [status, setStatus] = React.useState("");
+  const [limit, setLimit] = React.useState(batch);
+  const files = Boolean(handoutsInitial);
+  const group = selectedGroup;
+  const term = normalize(search);
+  const matches = React.useMemo(() => {
+    if (group) return [];
+    return sections.filter(s => !course || String(s.courseId) === course).map(section => ({
+      ...section,
+      groups: section.groups.filter(g => {
+        if (status === "active" && !g.isActive) return false;
+        if (status === "inactive" && g.isActive) return false;
+        if (status === "empty" && g.sessionCount) return false;
+        if (status === "no-files" && g.materialCount) return false;
+        return !term || normalize(section.courseTitle + " " + g.code).includes(term);
+      }),
+    })).filter(s => s.groups.length);
+  }, [sections, course, term, status, group]);
 
-  React.useEffect(() => {
-    if (!isPending) setPendingGroupId(null);
-  }, [isPending]);
-
-  React.useEffect(() => {
-    setPendingGroupId(null);
-  }, [selectedGroup?.id]);
-
-  function selectGroup(groupId: number) {
-    // کلیک تکراری روی همان گروه (در حین بارگذاری یا گروه فعلی) نادیده گرفته می‌شود.
-    if (groupId === (pendingGroupId ?? selectedGroup?.id)) return;
-    setPendingGroupId(groupId);
-    startTransition(() => {
-      router.push(`/teacher/sessions?group=${groupId}`, { scroll: false });
-    });
+  if (group?.courseId) {
+    const courseId = group.courseId;
+    return (
+      <div className="space-y-5">
+        <div className="teacher-selection">
+          <Link href={base} prefetch={false} className="inline-flex items-center gap-2 text-sm font-bold text-primary">
+            <ArrowRight className="size-4" />همه گروه‌ها
+          </Link>
+          <NativeSelect
+            className="min-w-0 sm:w-64"
+            aria-label="تغییر دوره و گروه"
+            value={group.id}
+            disabled={pending}
+            onChange={event => {
+              const id = Number(event.target.value);
+              if (id !== group.id) startTransition(() => router.push(href(id, files), { scroll: false }));
+            }}
+          >
+            {sections.map(s => (
+              <optgroup key={s.courseId} label={s.courseTitle}>
+                {s.groups.map(g => (
+                  <option key={g.id} value={g.id}>گروه {g.code} · {s.courseTitle}{g.isActive ? "" : " (غیرفعال)"}</option>
+                ))}
+              </optgroup>
+            ))}
+          </NativeSelect>
+          <nav aria-label="محتوای گروه" className="grid w-full grid-cols-2 gap-1 rounded-xl bg-surface-inset p-1 sm:w-auto">
+            {[false, true].map(isFile => (
+              <Link
+                key={String(isFile)}
+                href={href(group.id, isFile)}
+                aria-current={files === isFile ? "page" : undefined}
+                prefetch={false}
+                scroll={false}
+                onClick={e => { if (isFile === files || pending) e.preventDefault(); }}
+                className="flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-2 text-sm font-bold text-muted-foreground hover:text-primary aria-[current=page]:bg-card aria-[current=page]:text-primary aria-[current=page]:shadow-soft"
+              >
+                <ContentIcon files={isFile} />
+                {isFile ? "جزوه‌ها" : "جلسات"}
+                <span className="teacher-tab-count">{faNumber(isFile ? group.materialCount ?? 0 : group.sessionCount)}</span>
+              </Link>
+            ))}
+          </nav>
+        </div>
+        {pending ? <SessionListSkeleton rows={3} /> : sessionsInitial ? (
+          <GroupSessionsPanel key={group.id} courseId={courseId} group={group}
+            basePath={`/teacher/courses/${courseId}/sessions`} initial={sessionsInitial} />
+        ) : handoutsInitial ? (
+          <GroupHandoutsPanel key={group.id} courseId={courseId} group={group}
+            initial={handoutsInitial} maxMb={maxMb} />
+        ) : null}
+      </div>
+    );
   }
 
-  const selectedCourseId = selectedGroup?.courseId ?? null;
-
+  const total = matches.reduce((n, s) => n + s.groups.length, 0);
+  let remaining = limit;
   return (
-    <div className="space-y-6">
-      <section className="space-y-4" aria-labelledby="teacher-groups-title">
-        <div className="space-y-1">
-          <h2
-            id="teacher-groups-title"
-            className="flex items-center gap-2 text-lg font-bold text-foreground"
-          >
-            <Layers className="size-4 text-primary" aria-hidden="true" />
-            گروه‌های تخصیص‌یافته
-          </h2>
-          <p className="text-xs text-muted-foreground">
-            گروه‌ها بر اساس دوره دسته‌بندی شده‌اند؛ فقط گروه‌های شما نمایش داده
-            می‌شوند.
-          </p>
+    <div className="space-y-5">
+      <div className="grid grid-cols-2 gap-2 rounded-2xl border border-border bg-card p-3 shadow-soft lg:grid-cols-[2fr_1fr_1fr_auto]">
+        <div className="relative col-span-2 lg:col-span-1">
+          <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input type="search" className="ps-10" value={search} aria-label="نام دوره یا کد گروه"
+            placeholder="جست‌وجوی دوره یا کد گروه…" onChange={e => { setSearch(e.target.value); setLimit(batch); }} />
         </div>
-
-        <div className="teacher-groups">
-          {sections.map((section) => (
-            <div key={section.courseId} className="teacher-course-groups">
-              <div className="teacher-row">
-                <h3
-                  id={`teacher-course-${section.courseId}`}
-                  className="flex min-w-0 items-center gap-2 text-base font-bold text-foreground"
-                >
-                  <BookOpen
-                    className="size-4 shrink-0 text-primary"
-                    aria-hidden="true"
-                  />
-                  <span className="truncate">{section.courseTitle}</span>
-                </h3>
-                <span className="teacher-chip">
-                  {faNumber(section.groups.length)} گروه
-                </span>
-              </div>
-              <SessionGroupCards
-                basePath="/teacher/sessions"
-                groups={section.groups}
-                selectedGroupId={selectedGroup?.id ?? null}
-                pendingGroupId={pendingGroupId}
-                onSelect={selectGroup}
-              />
+        <NativeSelect aria-label="دوره" value={course} onChange={e => { setCourse(e.target.value); setLimit(batch); }}>
+          <option value="">همه دوره‌ها</option>
+          {sections.map(s => <option key={s.courseId} value={s.courseId}>{s.courseTitle}</option>)}
+        </NativeSelect>
+        <NativeSelect aria-label="وضعیت گروه" value={status} onChange={e => { setStatus(e.target.value); setLimit(batch); }}>
+          <option value="">همه وضعیت‌ها</option>
+          <option value="active">فعال</option>
+          <option value="inactive">غیرفعال</option>
+          <option value="empty">بدون جلسه</option>
+          <option value="no-files">بدون جزوه</option>
+        </NativeSelect>
+        {(course || search || status) && (
+          <Button type="button" variant="ghost" size="sm" className="col-span-2 text-primary lg:col-span-1"
+            onClick={() => { setCourse(""); setSearch(""); setStatus(""); setLimit(batch); }}>
+            پاک کردن فیلترها
+          </Button>
+        )}
+      </div>
+      <p className="sr-only" role="status">{faNumber(total)} گروه</p>
+      {!total && <p className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">گروهی پیدا نشد. عبارت جست‌وجو یا فیلترها را تغییر دهید.</p>}
+      {matches.map(section => {
+        if (!remaining) return null;
+        const shown = section.groups.slice(0, remaining);
+        remaining -= shown.length;
+        return (
+          <section key={section.courseId} className="space-y-3">
+            <h2 className="flex items-center gap-2 font-bold wrap-anywhere">
+              <BookOpen className="size-5 shrink-0 text-primary" />
+              {section.courseTitle}
+              <span className="teacher-chip shrink-0">{faNumber(section.groups.length)} گروه</span>
+            </h2>
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {shown.map(g => (
+                <article key={g.id} className="rounded-2xl border border-border bg-card p-3 shadow-soft transition-colors hover:border-primary/40">
+                  <div className="mb-3 flex items-center justify-between gap-2">
+                    <h3 className="flex items-center gap-2 text-sm font-bold">
+                      <span className="grid size-9 place-items-center rounded-xl bg-brand-gradient text-white"><Layers className="size-4" /></span>
+                      گروه <bdi>{g.code}</bdi>
+                    </h3>
+                    <span className={cn("rounded-full px-2 py-1 text-xs font-semibold",
+                      g.isActive ? "bg-success/10 text-success" : "bg-surface-inset text-muted-foreground")}>
+                      {g.isActive ? "فعال" : "غیرفعال"}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    {[false, true].map(isFile => (
+                      <Button asChild key={String(isFile)} size="sm" variant={isFile ? "outline" : "secondary"}
+                        className="min-h-11 gap-1.5 px-1 text-primary">
+                        <Link href={href(g.id, isFile)} prefetch={false}
+                          aria-label={`${isFile ? "جزوه‌های" : "جلسات"} گروه ${g.code}، ${section.courseTitle}`}>
+                          <ContentIcon files={isFile} />
+                          {faNumber(isFile ? g.materialCount ?? 0 : g.sessionCount)}
+                          {isFile ? "جزوه" : "جلسه"}
+                        </Link>
+                      </Button>
+                    ))}
+                  </div>
+                </article>
+              ))}
             </div>
-          ))}
-        </div>
-      </section>
-
-      {pendingGroupId !== null ? (
-        <section
-          className="space-y-4"
-          aria-busy="true"
-          aria-label="در حال بارگذاری جلسات و جزوه‌های گروه"
-        >
-          <div className="teacher-selection">
-            <div className="w-full space-y-2">
-              <div className="h-4 w-36 animate-pulse rounded-full bg-muted" />
-              <div className="h-5 w-64 max-w-full animate-pulse rounded-full bg-muted" />
-              <div className="h-3.5 w-72 max-w-full animate-pulse rounded-full bg-muted/70" />
-            </div>
-          </div>
-          <div className="flex gap-2">
-            <div className="h-10 w-28 animate-pulse rounded-xl bg-muted" />
-            <div className="h-10 w-28 animate-pulse rounded-xl bg-muted" />
-          </div>
-          <SessionListSkeleton rows={3} />
-        </section>
-      ) : selectedGroup && selectedCourseId && sessionsInitial && handoutsInitial ? (
-        <SelectedGroupContent
-          key={selectedGroup.id}
-          courseId={selectedCourseId}
-          group={selectedGroup}
-          sessionsInitial={sessionsInitial}
-          handoutsInitial={handoutsInitial}
-          maxMb={maxMb}
-        />
-      ) : (
-        <EmptyState
-          icon={ListOrdered}
-          title="یک گروه را انتخاب کنید"
-          description="با انتخاب هر گروه، فقط جلسات و جزوه‌های همان گروه نمایش داده می‌شود و می‌توانید آن‌ها را مدیریت کنید."
-        />
+          </section>
+        );
+      })}
+      {total > limit && (
+        <Button type="button" variant="outline" className="mx-auto flex" onClick={() => setLimit(n => n + batch)}>
+          نمایش گروه‌های بیشتر ({faNumber(total - limit)})
+        </Button>
       )}
     </div>
-  );
-}
-
-function SelectedGroupContent({
-  courseId,
-  group,
-  sessionsInitial,
-  handoutsInitial,
-  maxMb,
-}: {
-  courseId: number;
-  group: SessionGroupRow;
-  sessionsInitial: GroupSessionInitial;
-  handoutsInitial: GroupHandoutInitial;
-  maxMb: number;
-}) {
-  const [tab, setTab] = React.useState<"sessions" | "handouts">("sessions");
-  const sessionCount = group.sessionCount;
-  const handoutCount = handoutsInitial.total;
-
-  return (
-    <section className="space-y-4" aria-labelledby="selected-group-heading">
-      <div className="teacher-selection">
-        <div className="min-w-0 space-y-1.5">
-          <Link
-            href="/teacher/sessions"
-            className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
-          >
-            <ArrowRight className="size-3.5" aria-hidden="true" />
-            بازگشت به فهرست گروه‌ها
-          </Link>
-          <h2
-            id="selected-group-heading"
-            className="text-lg font-bold text-foreground"
-          >
-            دوره {group.courseTitle} — گروه {group.code}
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            جلسات و جزوه‌های همین گروه؛ اطلاعات گروه‌های دیگر در این بخش نمایش
-            داده نمی‌شود.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2 text-xs font-bold">
-          <span className="teacher-chip">
-            {faNumber(sessionCount)} جلسه
-          </span>
-          <span className="teacher-chip">
-            {faNumber(handoutCount)} جزوه
-          </span>
-        </div>
-      </div>
-
-      <div
-        role="tablist"
-        aria-label="جلسات و جزوه‌های گروه"
-        className="teacher-content-tabs"
-      >
-        <button
-          type="button"
-          role="tab"
-          id="tab-sessions"
-          aria-selected={tab === "sessions"}
-          aria-controls="panel-sessions"
-          onClick={() => setTab("sessions")}
-        >
-          <ListOrdered className="size-4" aria-hidden="true" />
-          جلسات
-          <span className="teacher-tab-count">
-            {faNumber(sessionCount)}
-          </span>
-        </button>
-        <button
-          type="button"
-          role="tab"
-          id="tab-handouts"
-          aria-selected={tab === "handouts"}
-          aria-controls="panel-handouts"
-          onClick={() => setTab("handouts")}
-        >
-          <FileText className="size-4" aria-hidden="true" />
-          جزوه‌ها
-          <span className="teacher-tab-count">
-            {faNumber(handoutCount)}
-          </span>
-        </button>
-      </div>
-
-      <div
-        id="panel-sessions"
-        role="tabpanel"
-        aria-labelledby="tab-sessions"
-        hidden={tab !== "sessions"}
-      >
-        <GroupSessionsPanel
-          courseId={courseId}
-          group={group}
-          basePath={`/teacher/courses/${courseId}/sessions`}
-          initial={sessionsInitial}
-        />
-      </div>
-
-      <div
-        id="panel-handouts"
-        role="tabpanel"
-        aria-labelledby="tab-handouts"
-        hidden={tab !== "handouts"}
-      >
-        <GroupHandoutsPanel
-          courseId={courseId}
-          group={group}
-          initial={handoutsInitial}
-          maxMb={maxMb}
-        />
-      </div>
-    </section>
   );
 }

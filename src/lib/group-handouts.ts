@@ -124,10 +124,10 @@ function toChunk(rows: HandoutSelectRow[]): GroupHandoutChunk {
 export async function loadGroupHandoutsInitial(input: {
   courseId: number;
   groupId: number;
+  knownTotal: number;
 }): Promise<GroupHandoutInitial> {
   const scope = { courseId: input.courseId, groupId: input.groupId };
-  const [total, rows, sessionRows] = await Promise.all([
-    db.material.count({ where: { session: scope } }),
+  const [rows, sessionRows] = await Promise.all([
     fetchHandoutRows({ ...input, cursor: null }),
     db.session.findMany({
       where: scope,
@@ -138,7 +138,7 @@ export async function loadGroupHandoutsInitial(input: {
 
   return {
     ...toChunk(rows),
-    total,
+    total: input.knownTotal,
     sessions: sessionRows,
   };
 }

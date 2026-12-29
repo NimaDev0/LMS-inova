@@ -29,7 +29,7 @@ export const metadata: Metadata = { title: "جلسات و جزوه‌ها" };
 export default async function TeacherAllSessionsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ group?: string | string[] }>;
+  searchParams: Promise<{ group?: string | string[]; tab?: string }>;
 }) {
   const teacher = await requireTeacher();
   const query = await searchParams;
@@ -47,19 +47,16 @@ export default async function TeacherAllSessionsPage({
   if (requestedGroupId && !selectedGroup) notFound();
 
   const selectedCourseId = selectedGroup?.courseId ?? null;
-  const [sessionsInitial, handoutsInitial] =
-    selectedGroup && selectedCourseId
-      ? await Promise.all([
-          loadGroupSessionsInitial({
-            courseId: selectedCourseId,
-            groupId: selectedGroup.id,
-          }),
-          loadGroupHandoutsInitial({
-            courseId: selectedCourseId,
-            groupId: selectedGroup.id,
-          }),
-        ])
-      : [null, null];
+  const handouts = query.tab === "handouts";
+  const scope = selectedGroup && selectedCourseId
+    ? { courseId: selectedCourseId, groupId: selectedGroup.id }
+    : null;
+  const sessionsInitial = scope && selectedGroup && !handouts
+    ? await loadGroupSessionsInitial({ ...scope, knownTotal: selectedGroup.sessionCount })
+    : null;
+  const handoutsInitial = scope && selectedGroup && handouts
+    ? await loadGroupHandoutsInitial({ ...scope, knownTotal: selectedGroup.materialCount ?? 0 })
+    : null;
 
   const totalSessions = allGroups.reduce(
     (sum, group) => sum + group.sessionCount,
@@ -79,11 +76,11 @@ export default async function TeacherAllSessionsPage({
             جلسات و جزوه‌ها
           </h1>
           <p className="text-sm text-muted-foreground">
-            گروه‌های تخصیص‌یافته به شما؛ ابتدا گروه را انتخاب کنید تا جلسات و
-            جزوه‌های همان گروه را مدیریت کنید.
+            {selectedGroup ? sections.find(section => section.courseId === selectedCourseId)?.courseTitle
+              : "برای هر گروه، جلسات یا جزوه‌ها را مستقیم باز کنید."}
           </p>
         </div>
-        <div className="flex flex-wrap gap-2 text-xs font-bold">
+        {!selectedGroup && <div className="flex flex-wrap gap-2 text-xs font-bold">
           <span className="rounded-full bg-accent px-3 py-1 text-primary">
             {faNumber(allGroups.length)} گروه
           </span>
@@ -93,7 +90,7 @@ export default async function TeacherAllSessionsPage({
           <span className="rounded-full bg-blue-50 px-3 py-1 text-blue-700">
             {faNumber(totalHandouts)} جزوه
           </span>
-        </div>
+        </div>}
       </header>
 
       {allGroups.length === 0 ? (

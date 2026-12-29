@@ -105,10 +105,6 @@ export function GroupHandoutsPanel({
             <FileText className="size-4 text-primary" aria-hidden="true" />
             جزوه‌های گروه {group.code}
           </h2>
-          <p className="text-sm text-muted-foreground">
-            جزوه‌ها و ویدیوهای همین گروه، مرتب‌شده بر اساس جلسه
-            {total > 0 ? ` (${faNumber(total)} مورد)` : ""}.
-          </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <AddHandoutDialog
@@ -130,27 +126,20 @@ export function GroupHandoutsPanel({
         <EmptyState
           icon={FolderOpen}
           title="این گروه هنوز جزوه‌ای ندارد"
-          description="با دکمه «بارگذاری فایل» یا «لینک ویدیو» محتوای آموزشی را به یکی از جلسات همین گروه اضافه کنید."
+          description={initial.sessions.length ? "یک فایل یا لینک ویدیو به جلسه اضافه کنید." : "ابتدا در بخش جلسات، یک جلسه بسازید."}
         />
       ) : (
         <div className="space-y-3">
-          {rows.map((item) => (
-            <MaterialCard
-              key={item.id}
-              sessionTitle={item.sessionTitle}
-              material={{
-                id: item.id,
-                title: item.title,
-                description: item.description,
-                category: item.category,
-                type: item.type,
-                originalFileName: item.originalFileName,
-                externalUrl: item.externalUrl,
-                fileSize: item.fileSize,
-                mimeType: item.mimeType,
-                createdAt: item.createdAt,
-              }}
-            />
+          {rows.map((item, index) => (
+            <React.Fragment key={item.id}>
+              {rows[index - 1]?.sessionId !== item.sessionId && (
+                <h3 className="flex min-w-0 items-center gap-2 pt-2 text-sm font-bold text-foreground">
+                  <FolderOpen aria-hidden="true" className="size-4 shrink-0 text-primary" />
+                  <span className="wrap-anywhere">{item.sessionTitle}</span>
+                </h3>
+              )}
+              <MaterialCard material={item} />
+            </React.Fragment>
           ))}
           {loadingMore ? <SessionListSkeleton rows={2} /> : null}
         </div>
@@ -163,7 +152,7 @@ export function GroupHandoutsPanel({
           loading={loadingMore}
           onClick={loadMore}
           error={error}
-          label="بارگذاری جزوه‌های بیشتر"
+          label={error ? "تلاش دوباره" : "بارگذاری جزوه‌های بیشتر"}
         />
       ) : null}
 

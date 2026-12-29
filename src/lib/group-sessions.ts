@@ -189,9 +189,10 @@ function toChunk(rows: SessionSelectRow[]): GroupSessionChunk {
 export async function loadGroupSessionsInitial(input: {
   courseId: number;
   groupId: number;
+  knownTotal?: number;
 }): Promise<GroupSessionInitial> {
   const [total, rows, categoryRows] = await Promise.all([
-    db.session.count({
+    input.knownTotal ?? db.session.count({
       where: { courseId: input.courseId, groupId: input.groupId },
     }),
     fetchSessionRows({ ...input, cursor: null }),

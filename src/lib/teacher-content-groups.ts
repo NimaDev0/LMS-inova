@@ -34,7 +34,7 @@ export async function loadTeacherContentGroups(
       courseId: true,
       code: true,
       isActive: true,
-      course: { select: { id: true, title: true } },
+      course: { select: { title: true } },
       _count: { select: { sessions: true } },
     },
   });
@@ -65,7 +65,6 @@ export async function loadTeacherContentGroups(
       isActive: group.isActive,
       sessionCount: group._count.sessions,
       courseId: group.courseId,
-      courseTitle: group.course.title,
       materialCount: countByGroup.get(group.id) ?? 0,
     };
     let section = sectionByCourse.get(group.courseId);
