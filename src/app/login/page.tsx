@@ -45,7 +45,7 @@ export default async function LoginPage() {
           </div>
           <div className="hidden text-center md:block">
             <h1 className="text-2xl font-black leading-snug lg:text-3xl">
-              سامانه آموزشی اینوا
+              سامانه آموزش اینوا
             </h1>
             <p className="mx-auto mt-3 max-w-sm text-sm leading-7 text-white/90">
               دسترسی اختصاصی هنرجویان دوره‌های حضوری به جلسات، جزوه‌ها، ویدیوها و
@@ -55,7 +55,7 @@ export default async function LoginPage() {
 
           <div className="hidden items-center justify-center gap-2 text-xs font-medium text-white/85 md:flex">
             <span className="size-1.5 rounded-full bg-emerald-400" />
-            نسخه ۳٫۰ — اجرای محلی
+           نسخه ۳٫۰ 
           </div>
         </section>
 
