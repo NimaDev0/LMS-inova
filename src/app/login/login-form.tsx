@@ -1,7 +1,7 @@
 "use client";
 
-import { useActionState, useState } from "react";
-import { Keyboard, LogIn, ShieldCheck } from "lucide-react";
+import { useActionState, useRef, useState } from "react";
+import { Eye, EyeOff, Keyboard, LogIn, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input, Label, FieldError } from "@/components/ui/inputs";
 import { loginAction, type LoginState } from "@/actions/auth";
@@ -24,6 +24,8 @@ export function LoginForm() {
     null
   );
   const [username, setUsername] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const passwordInputRef = useRef<HTMLInputElement>(null);
   const showKeyboardHint = hasPersianArabicCharacters(username);
 
   return (
@@ -36,7 +38,7 @@ export function LoginForm() {
           autoComplete="username"
           dir="ltr"
           className="text-start"
-          placeholder="مثلاً: ali.hosseini"
+          placeholder="ali.hosseini : مثلا"
           value={username}
           onChange={(event) => setUsername(event.target.value)}
           aria-describedby={showKeyboardHint ? "username-keyboard-hint" : undefined}
@@ -58,16 +60,37 @@ export function LoginForm() {
 
       <div className="space-y-2">
         <Label htmlFor="password">رمز عبور</Label>
-        <Input
-          id="password"
-          name="password"
-          type="password"
-          autoComplete="current-password"
-          dir="ltr"
-          className="text-start"
-          placeholder="••••••••"
-          required
-        />
+        <div className="relative">
+          <Input
+            ref={passwordInputRef}
+            id="password"
+            name="password"
+            type={showPassword ? "text" : "password"}
+            autoComplete="current-password"
+            dir="ltr"
+            className="pr-10 text-start"
+            placeholder="••••••••"
+            required
+          />
+          <button
+            type="button"
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => {
+              setShowPassword((value) => !value);
+              passwordInputRef.current?.focus();
+            }}
+            aria-label={showPassword ? "مخفی کردن رمز عبور" : "نمایش رمز عبور"}
+            aria-pressed={showPassword}
+            aria-controls="password"
+            className="absolute inset-y-0 right-0 flex w-10 items-center justify-center rounded-r-lg text-muted-foreground transition-colors hover:text-foreground focus-visible:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+          >
+            {showPassword ? (
+              <EyeOff className="size-4 shrink-0" aria-hidden="true" />
+            ) : (
+              <Eye className="size-4 shrink-0" aria-hidden="true" />
+            )}
+          </button>
+        </div>
       </div>
 
       {state?.error ? <FieldError message={state.error} /> : null}
