@@ -747,7 +747,8 @@ model AttendanceSession {
 
 model AttendancePositive {
   id                  Int      @id @default(autoincrement())
-  attendanceSessionId Int
+  // با حذف جلسه حضور، مثبت و امتیاز آن حفظ می‌شود و ارتباط خالی می‌گردد
+  attendanceSessionId Int?
   studentId           Int
   teacherId           Int?
   courseId            Int
@@ -757,7 +758,7 @@ model AttendancePositive {
   score               Int      @default(50)
   createdAt           DateTime @default(now())
 
-  attendanceSession AttendanceSession @relation(fields: [attendanceSessionId], references: [id], onDelete: Cascade)
+  attendanceSession AttendanceSession? @relation(fields: [attendanceSessionId], references: [id], onDelete: SetNull)
   student User @relation("PositiveStudent", fields: [studentId], references: [id], onDelete: Cascade)
   teacher User? @relation("PositiveTeacher", fields: [teacherId], references: [id], onDelete: SetNull)
 

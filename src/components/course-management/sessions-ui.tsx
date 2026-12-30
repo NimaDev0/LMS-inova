@@ -16,8 +16,10 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea, Label, FieldError, NativeSelect } from "@/components/ui/inputs";
-import { ConfirmActionButton } from "@/components/shared/confirm-action";
+import { AlertTriangle, ShieldCheck } from "lucide-react";
 import type { GroupSessionRow } from "@/lib/group-sessions-types";
+import { POSITIVE_POINTS } from "@/lib/positive-points";
+import type { SessionDeleteChoice } from "@/lib/session-delete";
 import type { ActionState } from "@/actions/students";
 import {
   createSessionAction,
@@ -37,6 +39,8 @@ export interface SessionItem {
   groupId?: number | null;
   groupCode?: string | null;
   materialsCount: number;
+  /** تعداد مثبت‌های ثبت‌شده در جلسه این جلسه */
+  positiveCount?: number;
   createdAt: string;
 }
 
@@ -331,6 +335,161 @@ function MoveButton({
   );
 }
 
+// ---------- حذف جلسه با مدیریت مثبت‌ها و امتیازها ----------
+
+function DeleteSessionDialog({
+  session,
+  onSuccess,
+  onDeleted,
+}: {
+  session: SessionItem;
+  onSuccess: (message: string) => void;
+  onDeleted?: (sessionId: number) => void;
+}) {
+  const router = useRouter();
+  const [open, setOpen] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+  const [pendingChoice, setPendingChoice] = React.useState<SessionDeleteChoice | null>(null);
+  const busyRef = React.useRef(false);
+
+  const positiveCount = session.positiveCount ?? 0;
+  const hasPositives = positiveCount > 0;
+  const pending = pendingChoice !== null;
+
+  function handleOpenChange(next: boolean) {
+    if (!next && pending) return;
+    setOpen(next);
+    if (!next) setError(null);
+  }
+
+  async function handleDelete(choice: SessionDeleteChoice) {
+    if (busyRef.current) return;
+    busyRef.current = true;
+    setPendingChoice(choice);
+    setError(null);
+    try {
+      const result = await deleteSessionAction(session.id, choice);
+      if (result?.error) {
+        setError(result.error);
+        return;
+      }
+      setOpen(false);
+      if (result?.success) onSuccess(result.success);
+      if (onDeleted) onDeleted(session.id);
+      else router.refresh();
+    } catch {
+      setError("حذف جلسه ناموفق بود. دوباره تلاش کنید.");
+    } finally {
+      busyRef.current = false;
+      setPendingChoice(null);
+    }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={handleOpenChange}>
+      <DialogTrigger asChild>
+        <Button
+          variant="ghost"
+          size="iconSm"
+          title="حذف جلسه"
+          aria-label="حذف جلسه"
+          className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+        >
+          <Trash2 />
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle>حذف جلسه</DialogTitle>
+          <DialogDescription>
+            {hasPositives ? (
+              "برای این جلسه مثبت و امتیاز ثبت شده است. آیا می‌خواهید مثبت‌ها و امتیازهای این جلسه نیز حذف شوند؟"
+            ) : (
+              <>
+                جلسه «<b>{session.title}</b>» به همراه تمام فایل‌ها و لینک‌هایش حذف
+                می‌شود. این عمل بازگشت‌پذیر نیست.
+              </>
+            )}
+          </DialogDescription>
+        </DialogHeader>
+
+        {hasPositives ? (
+          <div className="space-y-1.5 rounded-xl border border-border bg-surface-inset p-3 text-xs leading-relaxed text-secondary-foreground">
+            <p className="flex items-center gap-1.5 font-bold text-foreground">
+              <AlertTriangle className="size-4 shrink-0 text-warning" aria-hidden="true" />
+              مثبت‌های ثبت‌شده این جلسه: {faNumber(positiveCount)} مورد (مجموع{" "}
+              {faNumber(positiveCount * POSITIVE_POINTS)} امتیاز)
+            </p>
+            <p className="flex items-start gap-1.5">
+              <ShieldCheck className="mt-0.5 size-4 shrink-0 text-success" aria-hidden="true" />
+              با «حفظ مثبت‌ها»، تاریخچه و امتیازهای هنرجویان بدون تغییر باقی می‌ماند.
+            </p>
+          </div>
+        ) : null}
+
+        {error ? (
+          <p className="ui-feedback text-destructive" role="alert">
+            {error}
+          </p>
+        ) : null}
+
+        <DialogFooter className="flex-col sm:flex-col">
+          {hasPositives ? (
+            <>
+              <Button
+                variant="outline"
+                className="min-h-11 w-full whitespace-normal px-3 py-2 text-primary"
+                disabled={pending}
+                loading={pendingChoice === "KEEP_POSITIVES"}
+                onClick={() => void handleDelete("KEEP_POSITIVES")}
+              >
+                حذف جلسه و حفظ مثبت‌ها و امتیازها
+              </Button>
+              <Button
+                variant="destructive"
+                className="min-h-11 w-full whitespace-normal px-3 py-2"
+                disabled={pending}
+                loading={pendingChoice === "DELETE_POSITIVES"}
+                onClick={() => void handleDelete("DELETE_POSITIVES")}
+              >
+                حذف جلسه و مثبت‌ها و امتیازهای آن
+              </Button>
+              <Button
+                variant="ghost"
+                className="min-h-11 w-full"
+                disabled={pending}
+                onClick={() => handleOpenChange(false)}
+              >
+                انصراف
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button
+                variant="destructive"
+                className="min-h-11 w-full"
+                disabled={pending}
+                loading={pending}
+                onClick={() => void handleDelete("KEEP_POSITIVES")}
+              >
+                حذف جلسه
+              </Button>
+              <Button
+                variant="ghost"
+                className="min-h-11 w-full"
+                disabled={pending}
+                onClick={() => handleOpenChange(false)}
+              >
+                انصراف
+              </Button>
+            </>
+          )}
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 // ---------- ردیف جلسه ----------
 
 export function SessionRow({
@@ -342,6 +501,7 @@ export function SessionRow({
   basePath,
   categories = [],
   hasMore = false,
+  onDeleted,
 }: {
   session: SessionItem;
   index: number;
@@ -353,6 +513,8 @@ export function SessionRow({
   categories?: string[];
   /** اگر جلسه دیگری در سرور مانده باشد، دکمه «پایین» آخرین ردیف فعال می‌ماند */
   hasMore?: boolean;
+  /** به‌روزرسانی لیست بدون Reload کامل پس از حذف */
+  onDeleted?: (sessionId: number) => void;
 }) {
   const [moveError, setMoveError] = React.useState<string>();
 
@@ -430,26 +592,11 @@ export function SessionRow({
                 disabled={index === total - 1 && !hasMore}
               />
             </div>
-            <ConfirmActionButton
-              action={deleteSessionAction.bind(null, session.id)}
-              title="حذف جلسه"
-              description={
-                <>
-                  جلسه «<b>{session.title}</b>» به همراه تمام فایل‌ها و لینک‌هایش حذف
-                  می‌شود. این عمل بازگشت‌پذیر نیست.
-                </>
-              }
-            >
-              <Button
-                variant="ghost"
-                size="iconSm"
-                title="حذف جلسه"
-                aria-label="حذف جلسه"
-                className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-              >
-                <Trash2 />
-              </Button>
-            </ConfirmActionButton>
+            <DeleteSessionDialog
+              session={session}
+              onSuccess={onSuccess}
+              onDeleted={onDeleted}
+            />
           </div>
         </div>
       </div>

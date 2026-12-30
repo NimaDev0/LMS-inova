@@ -53,6 +53,11 @@ export function GroupSessionsPanel({
 
   const [rows, setRows] = React.useState<GroupSessionRow[]>(initial.sessions);
   const [total, setTotal] = React.useState(initial.total);
+  const handleDeleted = React.useCallback((sessionId: number) => {
+    setCreated((prev) => (prev && prev.id === sessionId ? null : prev));
+    setRows((prev) => prev.filter((row) => row.id !== sessionId));
+    setTotal((prev) => Math.max(0, prev - 1));
+  }, []);
   const [nextCursor, setNextCursor] = React.useState<string | null>(initial.nextCursor);
   const [error, setError] = React.useState<string | null>(null);
   const [loadingMore, startLoadMore] = React.useTransition();
@@ -140,6 +145,7 @@ export function GroupSessionsPanel({
           {visibleRows.map((session, index) => (
             <SessionRow
               onSuccess={setNotice}
+              onDeleted={handleDeleted}
               key={session.id}
               courseId={courseId}
               basePath={basePath}
@@ -154,6 +160,7 @@ export function GroupSessionsPanel({
                 groupId: session.groupId,
                 groupCode: group.code,
                 materialsCount: session.materialsCount,
+                positiveCount: session.positiveCount,
                 createdAt: session.createdAt,
               }}
               categories={initial.categories}

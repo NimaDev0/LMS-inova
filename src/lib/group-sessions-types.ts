@@ -32,6 +32,8 @@ export interface GroupSessionRow {
   sortOrder: number;
   groupId: number | null;
   materialsCount: number;
+  /** تعداد مثبت‌های ثبت‌شده در جلسه حضور این جلسه */
+  positiveCount: number;
   createdAt: string;
 }
 

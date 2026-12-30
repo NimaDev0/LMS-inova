@@ -118,6 +118,7 @@ type SessionSelectRow = {
   groupId: number | null;
   createdAt: Date;
   _count: { materials: number };
+  attendance: { _count: { positives: number } } | null;
 };
 
 /** خواندن یک بازه جلسه با Cursor؛ یک مورد اضافه برای تشخیص وجود ادامه */
@@ -151,6 +152,7 @@ async function fetchSessionRows(input: {
       groupId: true,
       createdAt: true,
       _count: { select: { materials: true } },
+      attendance: { select: { _count: { select: { positives: true } } } },
     },
   });
 }
@@ -164,6 +166,7 @@ function toRow(row: SessionSelectRow): GroupSessionRow {
     sortOrder: row.sortOrder,
     groupId: row.groupId,
     materialsCount: row._count.materials,
+    positiveCount: row.attendance?._count.positives ?? 0,
     createdAt: row.createdAt.toISOString(),
   };
 }

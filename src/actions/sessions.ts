@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { getStorage } from "@/lib/storage";
 import { requireCourseManager, requireGroupManager } from "@/lib/access";
+import { requireUserApi } from "@/lib/guards";
+import { deleteSessionWithChoice, type SessionDeleteChoice } from "@/lib/session-delete";
 import { sessionSchema, firstZodError, fdString } from "@/lib/validation";
 import { normalizeContentCategory } from "@/lib/content-categories";
 import { findCourseGroup } from "@/lib/course-groups";
@@ -79,7 +81,7 @@ export async function createSessionAction(
   refreshCourse(courseId);
   return {
     success: `جلسه «${parsed.data.title}» به دوره اضافه شد.`,
-    created: { ...session, createdAt: session.createdAt.toISOString(), materialsCount: 0 },
+    created: { ...session, createdAt: session.createdAt.toISOString(), materialsCount: 0, positiveCount: 0 },
   };
 }
 
@@ -163,30 +165,30 @@ export async function moveSessionAction(
   return { success: "ترتیب جلسه‌ها به‌روزرسانی شد." };
 }
 
-export async function deleteSessionAction(id: number): Promise<ActionState> {
-  const existing = await getOwnedSession(id);
-  if (!existing) return { error: "جلسه موردنظر پیدا نشد." };
+export async function deleteSessionAction(
+  id: number,
+  choice?: SessionDeleteChoice
+): Promise<ActionState> {
+  const user = await requireUserApi();
+  if (!user) return { error: "ابتدا وارد حساب کاربری شوید." };
 
-  const user = await requireGroupManager(existing.courseId, existing.groupId);
-  if (!user) return { error: "شما اجازه مدیریت جلسات این گروه را ندارید." };
-
-  const materials = await db.material.findMany({
-    where: { sessionId: id },
-    select: { filePath: true },
-  });
-  const fileKeys = materials
-    .map((m) => m.filePath)
-    .filter((k): k is string => Boolean(k));
-
-  await db.$transaction([
-    db.material.deleteMany({ where: { sessionId: id } }),
-    db.message.updateMany({ where: { sessionId: id }, data: { sessionId: null } }),
-    db.session.delete({ where: { id } }),
-  ]);
+  const result = await deleteSessionWithChoice(user, id, choice);
+  if (!result.outcome) return { error: result.error ?? "حذف جلسه ناموفق بود." };
+  const outcome = result.outcome;
 
   const storage = getStorage();
-  await Promise.allSettled(fileKeys.map((key) => storage.delete(key)));
+  await Promise.allSettled(outcome.fileKeys.map((key) => storage.delete(key)));
 
-  refreshCourse(existing.courseId);
-  return { success: `جلسه «${existing.title}» به همراه محتوایش حذف شد.` };
+  refreshCourse(outcome.courseId);
+  if (outcome.deletedPositives > 0) {
+    return {
+      success: `جلسه «${outcome.title}» به همراه ${outcome.deletedPositives} مثبت و امتیاز آن حذف شد.`,
+    };
+  }
+  if (outcome.keptPositives > 0) {
+    return {
+      success: `جلسه «${outcome.title}» حذف شد و ${outcome.keptPositives} مثبت و امتیاز آن حفظ شد.`,
+    };
+  }
+  return { success: `جلسه «${outcome.title}» به همراه محتوایش حذف شد.` };
 }
