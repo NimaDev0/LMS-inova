@@ -50,7 +50,12 @@ export async function GET(request: Request) {
     courseId = parsed;
   }
 
-  const report = await getReportCard(studentId, { courseId, withGrades: true });
+  // کارنامه هنرجو فقط تکالیف گروه خودش را نشان می‌دهد؛ کارنامه ادمین بدون تغییر است
+  const report = await getReportCard(studentId, {
+    courseId,
+    withGrades: true,
+    studentGroupOnly: user.role === "STUDENT",
+  });
   if (!report) {
     return jsonError("کارنامه موردنظر یافت نشد یا دسترسی به آن مجاز نیست.", 404);
   }

@@ -15,6 +15,7 @@
  *  - Audit Log و ScoreHistory دست‌نخورده می‌مانند؛ کارنامه تنها آخرین وضعیت
  *    معتبر را می‌خواند و هیچ تاریخچه‌ای نمی‌نویسد.
  */
+import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { getRanks, rankForScore } from "@/lib/gamification";
 import { emptyAttendanceCounts, type AttendanceCounts } from "@/lib/attendance";
@@ -100,6 +101,12 @@ export interface ReportCardOptions {
   courseId?: number;
   /** جزئیات نمرات و پیوست‌ها بارگذاری شود */
   withGrades?: boolean;
+  /**
+   * فقط برای کارنامه هنرجو: تکالیف هر دوره به گروه ثبت‌نام خود هنرجو محدود شود.
+   * گروه فقط از ثبت‌نام سمت سرور خوانده می‌شود؛ بدون گروه معتبر هیچ تکلیفی برنمی‌گردد.
+   * پیش‌فرض false است تا نمایش کارنامه در پنل مدیر و مدرس تغییر نکند.
+   */
+  studentGroupOnly?: boolean;
 }
 
 function percentOf(total: number, max: number): number | null {
@@ -174,6 +181,27 @@ export async function getReportCard(
     ])
   );
 
+  // دامنه گروه هنرجو در هر دوره — فقط از ثبت‌نام همان هنرجو در همان دوره.
+  // اگر گروه ثبت‌نام نامعتبر یا خالی باشد، هیچ تکلیفی برای آن دوره مجاز نیست.
+  const groupScopes = options.studentGroupOnly
+    ? enrollments.flatMap((row) =>
+        row.groupId !== null && row.group && row.group.id === row.groupId
+          ? [{ courseId: row.course.id, groupId: row.groupId }]
+          : []
+      )
+    : null;
+  const groupScopeWhere: Prisma.AssignmentWhereInput | null =
+    groupScopes === null
+      ? null
+      : groupScopes.length > 0
+        ? {
+            OR: groupScopes.map((scope) => ({
+              courseId: scope.courseId,
+              groupId: scope.groupId,
+            })),
+          }
+        : { id: { in: [] } };
+
   const now = new Date();
   const emptyResult = (): ReportCard => ({
     student,
@@ -240,13 +268,17 @@ export async function getReportCard(
   const [assignments, scores, submissions, attendanceGroups, heldGroups] =
     await Promise.all([
       // تکالیف منتشرشده و مرتبط با همین هنرجو (audienceAll یا مخاطب اختصاصی)
+      // در کارنامه هنرجو، علاوه بر آن، فقط تکلیف گروه ثبت‌نام خودش در همان دوره
       db.assignment.findMany({
         where: {
           courseId: { in: courseIds },
           isActive: true,
           isArchived: false,
           publishedAt: { lte: now },
-          OR: [{ audienceAll: true }, { recipients: { some: { studentId } } }],
+          AND: [
+            ...(groupScopeWhere ? [groupScopeWhere] : []),
+            { OR: [{ audienceAll: true }, { recipients: { some: { studentId } } }] },
+          ],
         },
         select: { id: true, courseId: true, title: true, maxScore: true },
       }),

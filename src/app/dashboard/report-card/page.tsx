@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "کارنامه" };
 
 export default async function StudentReportCardPage() {
   const student = await requireStudent();
-  const report = await getReportCard(student.id);
+  const report = await getReportCard(student.id, { studentGroupOnly: true });
   const pdfReady = isPdfEngineAvailable();
 
   if (!report) {

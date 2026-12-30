@@ -19,7 +19,11 @@ export default async function StudentCourseReportCardPage({
   if (!Number.isInteger(id) || id <= 0) notFound();
 
   // کنترل دسترسی در همان کوئری: دوره باید متعلق به همین هنرجو باشد
-  const report = await getReportCard(student.id, { courseId: id, withGrades: true });
+  const report = await getReportCard(student.id, {
+    courseId: id,
+    withGrades: true,
+    studentGroupOnly: true,
+  });
   const course = report?.courses[0];
   if (!report || !course) notFound();
 

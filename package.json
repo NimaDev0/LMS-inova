@@ -43,6 +43,7 @@
     "test:update29-integration": "tsx scripts/test-update29-integration.ts",
     "test:analytics": "tsx scripts/test-analytics.ts",
     "test:delete-session-positive": "tsx scripts/test-delete-session-positive.ts",
+    "test:report-card-group-scope": "tsx scripts/test-report-card-group-scope.ts",
     "bench:analytics": "tsx scripts/analytics-bench.ts",
     "bench:update20": "tsx scripts/update20-bench.ts",
     "bench:update18": "tsx scripts/update18-bench.ts"
