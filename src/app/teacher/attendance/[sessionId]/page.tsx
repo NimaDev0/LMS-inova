@@ -49,9 +49,12 @@ export default async function TeacherAttendanceSessionPage({
 
   const attendance = await db.attendanceSession.findUnique({
     where: { sessionId },
-    include: {
-      session: { select: { id: true, title: true, sortOrder: true } },
-      course: { select: { id: true, title: true } },
+    select: {
+      id: true, courseId: true, groupId: true, durationMinutes: true, status: true,
+      startedAt: true, endedAt: true, endMode: true, expiresAt: true,
+      group: { select: { isActive: true } },
+      session: { select: { title: true, sortOrder: true } },
+      course: { select: { title: true, isActive: true } },
     },
   });
   if (!attendance) notFound();
@@ -71,7 +74,7 @@ export default async function TeacherAttendanceSessionPage({
     await ensureAttendanceRecords(attendance.id);
   }
 
-  const [records, enrollments, defaultDuration] = await Promise.all([
+  const [records, enrollments, defaultDuration, positives] = await Promise.all([
     db.attendanceRecord.findMany({
       where: { attendanceSessionId: attendance.id },
       select: {
@@ -79,7 +82,6 @@ export default async function TeacherAttendanceSessionPage({
         status: true,
         source: true,
         recordedAt: true,
-        student: { select: { id: true, fullName: true } },
       },
     }),
     db.courseEnrollment.findMany({
@@ -88,10 +90,17 @@ export default async function TeacherAttendanceSessionPage({
         ...(attendance.groupId ? { groupId: attendance.groupId } : {}),
       },
       orderBy: { student: { fullName: "asc" } },
-      select: { student: { select: { id: true, fullName: true } } },
+      select: { student: { select: { id: true, fullName: true, isActive: true, role: true } } },
     }),
     getDefaultDurationMinutes(),
+    db.attendancePositive.groupBy({
+      by: ["studentId"],
+      where: { attendanceSessionId: attendance.id },
+      _count: { _all: true },
+    }),
   ]);
+
+  const positiveCounts = new Map(positives.map(row => [row.studentId, row._count._all]));
 
   const recordByStudent = new Map(records.map((record) => [record.studentId, record]));
   const roster = enrollments
@@ -100,6 +109,8 @@ export default async function TeacherAttendanceSessionPage({
       return {
         id: student.id,
         fullName: student.fullName,
+        positiveCount: positiveCounts.get(student.id) ?? 0,
+        canReceive: student.isActive && student.role === "STUDENT" && attendance.course.isActive && attendance.group?.isActive === true,
         status: record?.status ?? "UNRECORDED",
         source: record?.source ?? null,
         recordedAtISO: record?.recordedAt ? record.recordedAt.toISOString() : null,
@@ -219,6 +230,7 @@ export default async function TeacherAttendanceSessionPage({
           <AttendanceRoster
             sessionId={sessionId}
             students={roster}
+            positiveDeadline={isActive ? attendance.expiresAt?.getTime() ?? 0 : 0}
             locked={!isActive}
             lockedReason={
               attendance.status === "SCHEDULED"

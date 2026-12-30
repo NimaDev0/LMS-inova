@@ -3,10 +3,11 @@
  *
  * اصول:
  *  - هیچ آستانه‌ای در کد ثابت نیست؛ همه از پنل ادمین (GamificationRank / GamificationBadge) می‌آید.
- *  - امتیازها فقط از StudentScore با isActive=true خوانده می‌شوند (منبع واحد حقیقت).
+ *  - مجموع امتیاز از تکالیف و مسابقات فعال و مثبت‌های کلاس محاسبه می‌شود.
  *  - امتیاز هر تکلیف به ماه ارسال هنرجو تعلق می‌گیرد (monthKey روی StudentScore).
  *  - برای امتیازهای برابر: امتیاز بیشتر ← رسیدن زودتر به امتیاز (createdAt قدیمی‌تر) ← شناسه کوچک‌تر.
  */
+import type { Prisma } from "@prisma/client";
 import { cache } from "react";
 import { db } from "@/lib/db";
 import { notify, NOTIFICATION_TYPES } from "@/lib/notifications";
@@ -37,7 +38,9 @@ const rankingCache = new Map<string, RankingCacheEntry<unknown>>();
 const rankingInFlight = new Map<string, Promise<unknown>>();
 
 /** ابطال فوری کش‌های رتبه‌بندی — پس از هر تغییر در امتیازها فراخوانی می‌شود */
+let rankingVersion = 0;
 export function invalidateGamificationCaches(): void {
+  rankingVersion++;
   rankingCache.clear();
   rankingInFlight.clear();
 }
@@ -66,11 +69,11 @@ async function withRankingCache<T>(key: string, factory: () => Promise<T>): Prom
 
   const task = factory()
     .then((value) => {
-      writeRankingCache(key, value);
+      if (rankingInFlight.get(key) === task) writeRankingCache(key, value);
       return value;
     })
     .finally(() => {
-      rankingInFlight.delete(key);
+      if (rankingInFlight.get(key) === task) rankingInFlight.delete(key);
     });
   rankingInFlight.set(key, task);
   return task;
@@ -249,25 +252,39 @@ export interface RankedTotal {
   rank: number;
 }
 
-/**
- * مجموع امتیازهای مسابقات متصل به گیمیفیکیشن (آپدیت ۰۸).
- * فقط CompetitionScore با isActive=true خوانده می‌شود؛ مسابقاتی که اتصال
- * گیمیفیکیشن آن‌ها غیرفعال است هیچ رکورد فعالی ندارند.
- */
-async function competitionTotals(filter: {
+/** امتیازهای کلاسی جدا از تعداد، میانگین و درصد موفقیت تکالیف محاسبه می‌شوند. */
+async function positiveTotals(where: Prisma.AttendancePositiveWhereInput) {
+  const rows = await db.attendancePositive.groupBy({
+    by: ["studentId", "courseId", "groupId", "monthKey"],
+    where,
+    _sum: { score: true },
+    _min: { createdAt: true },
+  });
+  return rows.map(({ _sum, _min, ...scope }) => ({
+    ...scope,
+    score: _sum.score ?? 0,
+    createdAt: _min.createdAt!,
+  }));
+}
+
+async function extraTotals(filter: {
   courseId?: number | null;
   monthKey?: string;
   groupId?: number | null;
 } = {}): Promise<Map<number, { score: number; firstAt: Date }>> {
-  const rows = await db.competitionScore.findMany({
-    where: {
-      isActive: true,
+  const where = {
       ...(filter.courseId != null ? { courseId: filter.courseId } : {}),
       ...(filter.monthKey ? { monthKey: filter.monthKey } : {}),
       ...(filter.groupId != null ? { groupId: filter.groupId } : {}),
-    },
-    select: { studentId: true, score: true, createdAt: true },
-  });
+  };
+  const [competition, positives] = await Promise.all([
+    db.competitionScore.findMany({
+      where: { ...where, isActive: true },
+      select: { studentId: true, score: true, createdAt: true },
+    }),
+    positiveTotals(where),
+  ]);
+  const rows = [...competition, ...positives];
   const map = new Map<number, { score: number; firstAt: Date }>();
   for (const row of rows) {
     const current = map.get(row.studentId) ?? { score: 0, firstAt: row.createdAt };
@@ -319,7 +336,7 @@ async function computeOverallRankingUncached(): Promise<RankedTotal[]> {
       _sum: { score: true },
       _min: { createdAt: true },
     }),
-    competitionTotals(),
+    extraTotals(),
   ]);
   return mergeTotals(
     grouped.map((g) => ({
@@ -348,7 +365,7 @@ async function computeCourseRankingsUncached(
   const result = new Map<number, RankedTotal[]>();
   if (unique.length === 0) return result;
 
-  const [grouped, competitionRows] = await Promise.all([
+  const [grouped, competitionRows, positives] = await Promise.all([
     db.studentScore.groupBy({
       by: ["courseId", "studentId"],
       where: { isActive: true, courseId: { in: unique } },
@@ -359,6 +376,7 @@ async function computeCourseRankingsUncached(
       where: { isActive: true, courseId: { in: unique } },
       select: { courseId: true, studentId: true, score: true, createdAt: true },
     }),
+    positiveTotals({ courseId: { in: unique } }),
   ]);
 
   const perCourse = new Map<number, Map<number, { studentId: number; score: number; firstAt: Date }>>();
@@ -373,7 +391,7 @@ async function computeCourseRankingsUncached(
       firstAt: row._min.createdAt ?? new Date(0),
     });
   }
-  for (const row of competitionRows) {
+  for (const row of [...competitionRows, ...positives]) {
     if (row.courseId === null) continue;
     const bucket = perCourse.get(row.courseId);
     if (!bucket) continue;
@@ -411,10 +429,11 @@ export async function computeCourseRankings(
   }
 
   if (missing.length > 0) {
+    const version = rankingVersion;
     const computed = await computeCourseRankingsUncached(missing);
     for (const courseId of missing) {
       const ranking = computed.get(courseId) ?? [];
-      writeRankingCache(rankingCacheKey("course", courseId), ranking);
+      if (version === rankingVersion) writeRankingCache(rankingCacheKey("course", courseId), ranking);
       result.set(courseId, ranking);
     }
   }
@@ -433,7 +452,7 @@ async function computeGroupRankingsUncached(
   if (unique.length === 0) return result;
 
   // آپدیت ۲۶ — امتیاز مسابقات هم منبع رتبه گروهی است؛ هر ردیف به گروه خودش
-  const [grouped, competitionRows] = await Promise.all([
+  const [grouped, competitionRows, positives] = await Promise.all([
     db.studentScore.groupBy({
       by: ["groupId", "studentId"],
       where: { isActive: true, groupId: { in: unique } },
@@ -444,6 +463,7 @@ async function computeGroupRankingsUncached(
       where: { isActive: true, groupId: { in: unique } },
       select: { groupId: true, studentId: true, score: true, createdAt: true },
     }),
+    positiveTotals({ groupId: { in: unique } }),
   ]);
 
   const perGroup = new Map<number, Map<number, { studentId: number; score: number; firstAt: Date }>>();
@@ -460,7 +480,7 @@ async function computeGroupRankingsUncached(
     });
   }
 
-  for (const row of competitionRows) {
+  for (const row of [...competitionRows, ...positives]) {
     if (row.groupId === null) continue;
     const bucket = perGroup.get(row.groupId);
     if (!bucket) continue;
@@ -498,10 +518,11 @@ export async function computeGroupRankings(
   }
 
   if (missing.length > 0) {
+    const version = rankingVersion;
     const computed = await computeGroupRankingsUncached(missing);
     for (const groupId of missing) {
       const ranking = computed.get(groupId) ?? [];
-      writeRankingCache(rankingCacheKey("group", groupId), ranking);
+      if (version === rankingVersion) writeRankingCache(rankingCacheKey("group", groupId), ranking);
       result.set(groupId, ranking);
     }
   }
@@ -545,7 +566,7 @@ export async function computeCourseRanking(courseId: number): Promise<RankedTota
 }
 
 export async function getStudentTotalScore(studentId: number): Promise<number> {
-  const [agg, competition] = await Promise.all([
+  const [agg, competition, positives] = await Promise.all([
     db.studentScore.aggregate({
       where: { studentId, isActive: true },
       _sum: { score: true },
@@ -554,8 +575,9 @@ export async function getStudentTotalScore(studentId: number): Promise<number> {
       where: { studentId, isActive: true },
       _sum: { score: true },
     }),
+    db.attendancePositive.aggregate({ where: { studentId }, _sum: { score: true } }),
   ]);
-  return (agg._sum.score ?? 0) + (competition._sum.score ?? 0);
+  return (agg._sum.score ?? 0) + (competition._sum.score ?? 0) + (positives._sum.score ?? 0);
 }
 
 export interface MonthlyTotal {
@@ -582,7 +604,7 @@ async function computeMonthlyRankingCore(
         _sum: { score: true },
         _min: { createdAt: true },
       }),
-      competitionTotals({ monthKey, courseId: courseId ?? null }),
+      extraTotals({ monthKey, courseId: courseId ?? null }),
     ]);
     return mergeTotals(
       grouped.map((g) => ({
@@ -806,7 +828,7 @@ async function computeMonthlyGroupRankingCore(
         _min: { createdAt: true },
       }),
       // آپدیت ۲۶ — امتیاز مسابقات همان گروه در همان ماه
-      competitionTotals({ monthKey, groupId }),
+      extraTotals({ monthKey, groupId }),
     ]);
     return mergeTotals(
       grouped.map((g) => ({
@@ -870,7 +892,7 @@ export async function rebuildMonthlyLeaderboards(monthKey: string): Promise<void
   // snapshot باید از دادهٔ تازهٔ همین لحظه ساخته شود، نه از کش قبلی
   invalidateGamificationCaches();
   try {
-    const [globalRanking, perCourse, competitionRows] = await Promise.all([
+    const [globalRanking, perCourse, competitionRows, positives] = await Promise.all([
       computeMonthlyRankingCore(monthKey),
       db.studentScore.groupBy({
         by: ["courseId", "studentId"],
@@ -882,6 +904,7 @@ export async function rebuildMonthlyLeaderboards(monthKey: string): Promise<void
         where: { isActive: true, monthKey, courseId: { not: null } },
         select: { courseId: true, studentId: true, score: true, createdAt: true },
       }),
+      positiveTotals({ monthKey }),
     ]);
 
     const globalTop = globalRanking.slice(0, 10);
@@ -910,7 +933,7 @@ export async function rebuildMonthlyLeaderboards(monthKey: string): Promise<void
         row._min.createdAt ?? new Date(0)
       );
     }
-    for (const row of competitionRows) {
+    for (const row of [...competitionRows, ...positives]) {
       if (row.courseId === null) continue;
       addCourseRow(row.courseId, row.studentId, row.score, row.createdAt);
     }
@@ -1236,6 +1259,7 @@ export async function getStudentOverview(studentId: number): Promise<StudentOver
     badges,
     monthlyRanking,
     competitionScores,
+    positives,
     enrollmentGroups,
   ] =
     await Promise.all([
@@ -1277,6 +1301,7 @@ export async function getStudentOverview(studentId: number): Promise<StudentOver
           competition: { select: { title: true } },
         },
       }),
+      positiveTotals({ studentId }),
       // آپدیت ۲۶ — گروه فعال هنرجو در هر دوره برای رتبه‌بندی گروهی کارت‌ها
       db.courseEnrollment.findMany({
         where: { studentId },
@@ -1290,27 +1315,28 @@ export async function getStudentOverview(studentId: number): Promise<StudentOver
       .map((row) => [row.courseId, { groupId: row.groupId!, code: row.group?.code ?? null }])
   );
 
-  const competitionCourseIds = Array.from(
+  const extras = [...competitionScores, ...positives];
+  const extraCourseIds = Array.from(
     new Set(
-      competitionScores
+      extras
         .map((c) => c.courseId)
         .filter((value): value is number => value !== null)
     )
   );
-  const competitionCourseTitles =
-    competitionCourseIds.length > 0
+  const extraCourseTitles =
+    extraCourseIds.length > 0
       ? await db.course.findMany({
-          where: { id: { in: competitionCourseIds } },
+          where: { id: { in: extraCourseIds } },
           select: { id: true, title: true },
         })
       : [];
-  const competitionCourseTitleById = new Map(
-    competitionCourseTitles.map((c) => [c.id, c.title])
+  const extraCourseTitleById = new Map(
+    extraCourseTitles.map((c) => [c.id, c.title])
   );
 
   const totalScore =
     scores.reduce((sum, s) => sum + s.score, 0) +
-    competitionScores.reduce((sum, s) => sum + s.score, 0);
+    extras.reduce((sum, s) => sum + s.score, 0);
   const progress = rankProgress(ranks, totalScore);
 
   const allScoreRows = [...scores, ...competitionScores];
@@ -1332,10 +1358,10 @@ export async function getStudentOverview(studentId: number): Promise<StudentOver
     perCourse.set(score.courseId, current);
   }
   // امتیاز مسابقات دوره‌ای نیز در پیشرفت همان دوره نمایش داده می‌شود
-  for (const score of competitionScores) {
+  for (const score of extras) {
     if (score.courseId === null) continue;
     const current = perCourse.get(score.courseId) ?? {
-      title: competitionCourseTitleById.get(score.courseId) ?? "دوره",
+      title: extraCourseTitleById.get(score.courseId) ?? "دوره",
       score: 0,
     };
     current.score += score.score;
@@ -1383,7 +1409,7 @@ export async function getStudentOverview(studentId: number): Promise<StudentOver
 
   // روند ماهانه امتیاز (۶ ماه آخر)
   const monthSums = new Map<string, number>();
-  for (const score of allScoreRows) {
+  for (const score of [...allScoreRows, ...positives]) {
     monthSums.set(score.monthKey, (monthSums.get(score.monthKey) ?? 0) + score.score);
   }
   const months = Array.from(monthSums.entries())

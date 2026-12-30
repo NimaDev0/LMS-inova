@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
+import { PositiveButton } from "./positive-button";
 import { Check, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/inputs";
@@ -16,6 +17,8 @@ import { formatJalaliDateTime } from "@/lib/utils";
 export interface RosterStudent {
   id: number;
   fullName: string;
+  positiveCount?: number;
+  canReceive?: boolean;
   status: string;
   source: string | null;
   recordedAtISO: string | null;
@@ -36,13 +39,24 @@ export function AttendanceRoster({
   students,
   locked,
   lockedReason,
+  positiveDeadline,
 }: {
   sessionId: number;
   students: RosterStudent[];
   locked: boolean;
   lockedReason?: string;
+  positiveDeadline?: number;
 }) {
   const router = useRouter();
+  const [expired, setExpired] = React.useState(false);
+  React.useEffect(() => {
+    if (!positiveDeadline) return;
+    const remaining = positiveDeadline - Date.now();
+    setExpired(remaining <= 0);
+    if (remaining <= 0) return;
+    const timer = window.setTimeout(() => setExpired(true), remaining);
+    return () => window.clearTimeout(timer);
+  }, [positiveDeadline]);
   const [drafts, setDrafts] = React.useState<Record<number, string>>({});
   const [pendingId, setPendingId] = React.useState<number | null>(null);
   const [error, setError] = React.useState<string | null>(null);
@@ -108,10 +122,22 @@ export function AttendanceRoster({
                 key={student.id}
                 className="flex flex-col gap-3 px-3 py-3 transition-colors hover:bg-violet-50/30 sm:flex-row sm:flex-wrap sm:items-center sm:px-4"
               >
-                <div className="min-w-0 flex-1">
-                  <p className="break-words text-sm font-bold leading-snug text-slate-800">
-                    {student.fullName}
-                  </p>
+                <div className={positiveDeadline === undefined ? "min-w-0 flex-1" : "min-w-0 flex-1 sm:basis-52"}>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="break-words text-sm font-bold leading-snug text-slate-800">
+                      {student.fullName}
+                    </p>
+                    {positiveDeadline !== undefined && (
+                      <PositiveButton
+                        key={sessionId}
+                        sessionId={sessionId}
+                        studentId={student.id}
+                        name={student.fullName}
+                        initialCount={student.positiveCount ?? 0}
+                        disabled={locked || !positiveDeadline || expired || !student.canReceive}
+                      />
+                    )}
+                  </div>
                   <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-slate-400">
                     <AttendanceStatusBadge status={student.status} />
                     {student.source ? (

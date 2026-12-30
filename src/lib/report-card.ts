@@ -199,7 +199,7 @@ export async function getReportCard(
     },
   });
 
-  const [badges, competitionSum, ranks] = await Promise.all([
+  const [badges, competitionSum, positiveSum, ranks] = await Promise.all([
     // دستاوردها — مستقل از نمرات درسی
     db.studentBadge.findMany({
       where: { studentId },
@@ -216,6 +216,7 @@ export async function getReportCard(
       where: { studentId, isActive: true },
       _sum: { score: true },
     }),
+    db.attendancePositive.aggregate({ where: { studentId }, _sum: { score: true } }),
     getRanks(),
   ]);
 
@@ -451,7 +452,7 @@ export async function getReportCard(
 
   const gamificationScore =
     scores.filter((row) => row.isActive).reduce((sum, row) => sum + row.score, 0) +
-    (competitionSum._sum.score ?? 0);
+    (competitionSum._sum.score ?? 0) + (positiveSum._sum.score ?? 0);
   const rank = rankForScore(ranks, gamificationScore);
 
   return {

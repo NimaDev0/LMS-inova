@@ -59,6 +59,8 @@ model User {
   notifications       Notification[]
   auditLogs           AuditLog[]
   // ---------- آپدیت ۰۴: حضور و غیاب ----------
+  positivesReceived AttendancePositive[] @relation("PositiveStudent")
+  positivesGiven AttendancePositive[] @relation("PositiveTeacher")
   attendanceRecords   AttendanceRecord[]  @relation("AttendanceRecordStudent")
   attendanceRecorded  AttendanceRecord[]  @relation("AttendanceRecordRecorder")
   attendanceStarted   AttendanceSession[] @relation("AttendanceSessionStarter")
@@ -733,6 +735,7 @@ model AttendanceSession {
   group     CourseGroup?         @relation(fields: [groupId], references: [id], onDelete: Cascade)
   startedBy User?                @relation("AttendanceSessionStarter", fields: [startedById], references: [id], onDelete: SetNull)
   endedBy   User?                @relation("AttendanceSessionEnder", fields: [endedById], references: [id], onDelete: SetNull)
+  positives AttendancePositive[]
   records   AttendanceRecord[]
   qrTokens  AttendanceQrToken[]
   auditLogs AttendanceAuditLog[]
@@ -740,6 +743,29 @@ model AttendanceSession {
   @@index([courseId, status])
   @@index([groupId, status])
   @@index([status, expiresAt])
+}
+
+model AttendancePositive {
+  id                  Int      @id @default(autoincrement())
+  attendanceSessionId Int
+  studentId           Int
+  teacherId           Int?
+  courseId            Int
+  groupId             Int
+  requestId           String   @unique
+  monthKey            String
+  score               Int      @default(50)
+  createdAt           DateTime @default(now())
+
+  attendanceSession AttendanceSession @relation(fields: [attendanceSessionId], references: [id], onDelete: Cascade)
+  student User @relation("PositiveStudent", fields: [studentId], references: [id], onDelete: Cascade)
+  teacher User? @relation("PositiveTeacher", fields: [teacherId], references: [id], onDelete: SetNull)
+
+  @@index([attendanceSessionId, studentId])
+  @@index([studentId, monthKey])
+  @@index([groupId, studentId])
+  @@index([courseId, studentId])
+  @@index([monthKey, studentId])
 }
 
 // ---------- وضعیت حضور هر دانشجو در هر جلسه (یکتا برای هر دانشجو/جلسه) ----------
