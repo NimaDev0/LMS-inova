@@ -8,12 +8,24 @@
  * درخواست بدون Origin (مثل curl بدون کوکی) تهدید CSRF ندارد و مجاز است.
  */
 export function isSameOrigin(request: Request): boolean {
-  const origin = request.headers.get("origin");
+  return isSameOriginHeaders(
+    request.headers.get("origin"),
+    request.headers.get("host")
+  );
+}
+
+/**
+ * نسخه خالص بررسی هم‌مبدا بودن — قابل استفاده در Server Actionها (از طریق headers())
+ * و قابل تست بدون ساخت Request.
+ */
+export function isSameOriginHeaders(
+  origin: string | null,
+  host: string | null
+): boolean {
   if (!origin) return true;
+  if (!host) return false;
   try {
-    const parsed = new URL(origin);
-    const host = request.headers.get("host");
-    return host !== null && parsed.host === host;
+    return new URL(origin).host === host;
   } catch {
     return false;
   }

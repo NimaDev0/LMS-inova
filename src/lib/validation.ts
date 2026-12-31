@@ -1269,3 +1269,44 @@ export const competitionScheduleChangeSchema = z.object({
     .min(3, "علت تغییر زمان مسابقه را وارد کنید (حداقل ۳ کاراکتر)")
     .max(500, "علت حداکثر ۵۰۰ کاراکتر است"),
 });
+
+// ===============================================================
+// مدیریت ادمین‌ها (فقط ADMIN)
+// نقش هرگز از ورودی خوانده نمی‌شود؛ در Backend ثابت ADMIN است.
+// ===============================================================
+
+const adminFullNameSchema = z
+  .string()
+  .trim()
+  .min(2, "نام و نام خانوادگی حداقل ۲ کاراکتر است")
+  .max(100, "نام و نام خانوادگی حداکثر ۱۰۰ کاراکتر است");
+
+const adminUsernameSchema = z
+  .string()
+  .trim()
+  .min(3, "نام کاربری حداقل ۳ کاراکتر است")
+  .max(50, "نام کاربری حداکثر ۵۰ کاراکتر است")
+  .regex(usernameRegex, "نام کاربری فقط می‌تواند شامل حروف لاتین، عدد، نقطه، خط تیره و زیرخط باشد");
+
+const adminPasswordSchema = z
+  .string()
+  .min(8, "رمز عبور باید حداقل ۸ کاراکتر باشد")
+  .max(200, "رمز عبور حداکثر ۲۰۰ کاراکتر است");
+
+export const adminCreateSchema = z.object({
+  fullName: adminFullNameSchema,
+  username: adminUsernameSchema,
+  password: adminPasswordSchema,
+  isActive: z.boolean(),
+});
+
+export const adminUpdateSchema = z.object({
+  fullName: adminFullNameSchema,
+  username: adminUsernameSchema,
+  isActive: z.boolean(),
+});
+
+export const adminIdSchema = z
+  .number({ invalid_type_error: "شناسه ادمین نامعتبر است" })
+  .int("شناسه ادمین نامعتبر است")
+  .positive("شناسه ادمین نامعتبر است");

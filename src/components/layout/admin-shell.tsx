@@ -16,6 +16,7 @@ import {
   GraduationCap,
   IdCard,
   Laptop,
+  ShieldCheck,
 } from "lucide-react";
 import {
   DashboardShell,
@@ -95,6 +96,11 @@ const NAV_ITEMS: ShellNavItem[] = [
   },
   {
     group: "حساب و امنیت",
+    href: "/admin/admins",
+    label: "مدیریت ادمین‌ها",
+    icon: ShieldCheck,
+  },
+  {
     href: "/admin/account",
     label: "حساب کاربری",
     icon: IdCard,
