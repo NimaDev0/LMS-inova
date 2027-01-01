@@ -138,11 +138,15 @@ export default async function AdminAttendanceSessionPage({
     <div className="admin-page admin-attendance">
       <header className="admin-heading space-y-2">
         <Link
-          href={`/admin/attendance/course/${attendance.courseId}`}
-          className="inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground hover:text-violet-700"
+          href={
+            attendance.groupId
+              ? `/admin/attendance/course/${attendance.courseId}/group/${attendance.groupId}`
+              : `/admin/attendance/course/${attendance.courseId}`
+          }
+          className="inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground hover:text-primary"
         >
           <ArrowRight className="size-3.5" />
-          بازگشت به جلسات دوره
+          {attendance.groupId ? "بازگشت به جلسات گروه" : "بازگشت به گروه‌های دوره"}
         </Link>
         <div className="flex flex-wrap items-center gap-3">
           <h1>
