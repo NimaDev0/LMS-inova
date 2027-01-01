@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { BookOpen, ChevronLeft, Layers, Loader2, Pencil, Search, Trash2, Users } from "lucide-react";
+import { GripVertical, BookOpen, ChevronLeft, Layers, Loader2, Pencil, Search, Trash2, Users } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { CourseCover } from "@/components/course/course-cover";
 import { Button } from "@/components/ui/button";
@@ -16,6 +16,7 @@ import { toggleCourseActiveAction, deleteCourseAction } from "@/actions/courses"
 import { loadAdminCoursesAction } from "@/actions/course-listing";
 import type { CourseChunk, CourseListRow } from "@/lib/course-listing-types";
 import { faNumber, excerpt } from "@/lib/utils";
+import { useCourseOrder } from "./use-course-order";
 import { EditCourseDialog } from "./course-dialogs";
 
 /**
@@ -35,6 +36,8 @@ export function AdminCoursesGrid({ initial }: { initial: CourseChunk<CourseListR
   const [error, setError] = React.useState<string | null>(null);
   const [searching, setSearching] = React.useState(false);
   const [loadingMore, startLoadMore] = React.useTransition();
+  const filtered = Boolean(query.trim() || appliedQuery);
+  const order = useCourseOrder(rows, setRows, filtered || searching || loadingMore);
   const requestRef = React.useRef(0);
 
   // پس از هر تغییر سمت سرور (ایجاد/ویرایش/حذف + router.refresh) فهرست تازه می‌شود
@@ -88,7 +91,7 @@ export function AdminCoursesGrid({ initial }: { initial: CourseChunk<CourseListR
 
   /** فقط ۶ دوره بعدی خوانده و اضافه می‌شود؛ دوره‌های قبلی دوباره دریافت نمی‌شوند */
   function loadMore() {
-    if (nextOffset === null || loadingMore || searching) return;
+    if (order.saving || nextOffset === null || loadingMore || searching) return;
     setError(null);
     startLoadMore(async () => {
       const chunk = await loadAdminCoursesAction({ q: appliedQuery, offset: nextOffset });
@@ -112,6 +115,7 @@ export function AdminCoursesGrid({ initial }: { initial: CourseChunk<CourseListR
         <div className="relative w-full sm:max-w-sm">
           <Search className="absolute start-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
           <Input
+            disabled={order.saving}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="جست‌وجوی عنوان یا توضیح دوره…"
@@ -151,11 +155,23 @@ export function AdminCoursesGrid({ initial }: { initial: CourseChunk<CourseListR
           />
         )
       ) : (
-        <div className="admin-catalog">
+        <>
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+          <p id="sort-help">{filtered ? "برای مرتب‌سازی، جست‌وجو را پاک کنید." :
+            "دستگیره را بکشید یا روی آن از کلیدهای جهت‌دار استفاده کنید."}</p>
+          <span role="status" className={order.notice.error ? "text-destructive" : "text-primary"}>
+            {order.saving && <Loader2 className="me-1 inline size-4 animate-spin" />}
+            {order.notice.text}
+          </span>
+        </div>
+        <div className="admin-catalog" ref={order.grid} aria-busy={order.saving}>
           {rows.map((course, index) => (
             <Card
               key={course.id}
-              className="group admin-course card-lift"
+              data-course={course.id}
+              data-index={index}
+              className={`group admin-course card-lift ${order.preview?.from === index ? "opacity-60" :
+                order.preview?.to === index ? "ring-2 ring-primary ring-offset-2 ring-offset-background" : ""}`}
             >
               {/* هدر کارت — کاور مشترک 16:9 */}
               <CourseCover
@@ -164,6 +180,16 @@ export function AdminCoursesGrid({ initial }: { initial: CourseChunk<CourseListR
                 alt={`کاور دوره ${course.title}`}
                 priority={index < 3}
               >
+                <button
+                  type="button"
+                  {...order.handle(index)}
+                  aria-label={`جابه‌جایی ${course.title}، جایگاه ${faNumber(index + 1)}`}
+                  aria-describedby="sort-help"
+                  title="جابه‌جایی دوره"
+                  className="absolute end-2 top-2 z-10 grid size-11 touch-none select-none place-items-center rounded-xl border border-border bg-card/95 text-foreground shadow-sm cursor-grab hover:text-primary active:cursor-grabbing focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <GripVertical className="size-5" aria-hidden="true" />
+                </button>
                 {!course.isActive ? (
                   <span className="absolute start-3 top-3 rounded-full bg-black/60 px-2.5 py-0.5 text-[11px] font-bold text-white backdrop-blur">
                     غیرفعال
@@ -264,13 +290,14 @@ export function AdminCoursesGrid({ initial }: { initial: CourseChunk<CourseListR
             </Card>
           ))}
         </div>
+        </>
       )}
 
       {nextOffset !== null ? (
         <LoadMoreButton
           loaded={rows.length}
           total={total}
-          loading={loadingMore}
+          loading={loadingMore || order.saving}
           onClick={loadMore}
           error={error}
           label="بارگذاری دوره‌های بیشتر"

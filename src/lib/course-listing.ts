@@ -3,7 +3,7 @@
  *
  * - بار اول و هر درخواست بعدی فقط ۶ دوره با `skip/take` می‌خواند؛ رکوردهای قبلی
  *   هرگز دوباره دریافت نمی‌شوند.
- * - ترتیب پایدار `[{createdAt:"desc"},{id:"desc"}]` است تا در صفحه‌بندی skip/take
+ * - ترتیب دستی فقط برای ادمین است. تاریخ و شناسه ترتیب را پایدار نگه می‌دارند تا در صفحه‌بندی
  *   هیچ رکوردی تکرار یا جا نیفتد.
  * - تعداد کل با یک `count` موازی خوانده می‌شود و شمارش جلسه/هنرجوی هر دوره در
  *   همان کوئری با `_count` می‌آید (بدون N+1 و بدون `include` کامل مدل).
@@ -92,6 +92,12 @@ function courseSearchWhere(query: string): Prisma.CourseWhereInput {
   return { OR: [{ title: { contains: query } }, { description: { contains: query } }] };
 }
 
+export const adminCourseOrder: Prisma.CourseOrderByWithRelationInput[] = [
+  { adminPosition: { sort: "asc", nulls: "last" } },
+  { createdAt: "desc" },
+  { id: "desc" },
+];
+
 async function loadCourseRows(input: {
   where: Prisma.CourseWhereInput;
   offset: number;
@@ -104,7 +110,7 @@ async function loadCourseRows(input: {
     db.course.count({ where: input.where }),
     db.course.findMany({
       where: input.where,
-      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      orderBy: input.teacherId === undefined ? adminCourseOrder : [{ createdAt: "desc" }, { id: "desc" }],
       skip: offset,
       take: COURSE_PAGE_SIZE,
       select: courseSelect(input.teacherId),

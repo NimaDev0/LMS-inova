@@ -88,6 +88,7 @@ model User {
 // ---------- دوره‌های آموزشی ----------
 
 model Course {
+  adminPosition Int?
   id          Int                @id @default(autoincrement())
   title       String
   description String             @default("")

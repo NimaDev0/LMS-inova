@@ -7,14 +7,17 @@
  * از کلاینت گرفته نمی‌شود. کلاینت فقط شماره شروع (و برای ادمین عبارت جست‌وجو)
  * می‌فرستد و هیچ‌گاه کل فهرست را دریافت نمی‌کند.
  */
+import { db } from "@/lib/db";
 import { requireAdminApi, requireTeacherApi, requireUserApi } from "@/lib/guards";
 import {
+  adminCourseOrder,
   loadAdminCoursesChunk,
   loadCourseStudentsChunk,
   loadStudentCoursesChunk,
   loadTeacherCoursesChunk,
 } from "@/lib/course-listing";
 import {
+  COURSE_PAGE_SIZE,
   COURSE_MAX_OFFSET,
   normalizeCourseOffset,
   normalizeCourseQuery,
@@ -125,4 +128,38 @@ export async function loadCourseStudentsAction(input: {
     q: normalizeCourseQuery(input?.q),
     offset: normalizeCourseOffset(offset),
   });
+}
+
+/** Only the visible, unfiltered prefix may be reordered. */
+export async function reorderAdminCoursesAction(ids: number[], from: number, to: number) {
+  if (!(await requireAdminApi())) return { error: "دسترسی غیرمجاز است." };
+  if (
+    !Array.isArray(ids) || ids.length < 2 || ids.length > COURSE_MAX_OFFSET + COURSE_PAGE_SIZE ||
+    !ids.every(id => Number.isSafeInteger(id) && id > 0) ||
+    new Set(ids).size !== ids.length ||
+    ![from, to].every(i => Number.isInteger(i) && i >= 0 && i < ids.length) ||
+    from === to
+  ) return { error: "ترتیب دوره‌ها نامعتبر است." };
+
+  try {
+    return await db.$transaction(async tx => {
+      const current = await tx.course.findMany({
+        orderBy: adminCourseOrder, take: ids.length, select: { id: true },
+      });
+      if (current.length !== ids.length || current.some((row, i) => row.id !== ids[i])) {
+        return { error: "فهرست دوره‌ها تغییر کرده است. صفحه را تازه کنید." };
+      }
+      const ordered = [...ids];
+      ordered.splice(to, 0, ...ordered.splice(from, 1));
+      // SQLite: one parameter, one write. Leave updatedAt and all other fields intact.
+      await tx.$executeRaw`
+        UPDATE "Course" AS c SET "adminPosition" = p.key
+        FROM json_each(${JSON.stringify(ordered)}) AS p
+        WHERE c.id = p.value AND c."adminPosition" IS NOT p.key
+      `;
+      return { error: null };
+    });
+  } catch {
+    return { error: "ذخیره ترتیب انجام نشد. دوباره تلاش کنید." };
+  }
 }
