@@ -154,9 +154,6 @@ export default async function AdminAttendanceCoursePage({
                 <Link
                   href={`${BASE_PATH}/course/${courseId}/group/${group.id}`}
                   className="group/card block h-full min-w-0 rounded-2xl"
-                  aria-label={`گروه ${group.code} — ${faNumber(group.studentCount)} هنرجو، ${faNumber(
-                    group.sessionCount
-                  )} جلسه`}
                 >
                   <Card
                     interactive
@@ -205,6 +202,8 @@ export default async function AdminAttendanceCoursePage({
                       </div>
                     </dl>
 
+                    <SessionProgress id={group.id} total={group.totalSessions} completed={group.completedSessions} />
+
                     <div className="mt-auto flex items-center justify-between border-t border-border/70 pt-3 text-xs font-bold text-primary">
                       <span>مشاهده جلسات</span>
                       <ChevronLeft
@@ -234,6 +233,67 @@ export default async function AdminAttendanceCoursePage({
           </Card>
         ) : null}
       </section>
+    </div>
+  );
+}
+
+function SessionProgress({ id, total, completed }: {
+  id: number;
+  total: number | null;
+  completed: number;
+}) {
+  const remaining = total === null ? null : Math.max(0, total - completed);
+  const extra = total === null ? 0 : Math.max(0, completed - total);
+
+  // Repeat a single SVG tile instead of allocating a DOM node for every session.
+  const columns = 12;
+  const step = 18;
+  const width = columns * step;
+  const height = Math.ceil((total ?? 0) / columns) * step;
+  function tiles(count: number, done: boolean) {
+    const pattern = `sessions-${id}-${done ? "done" : "open"}`;
+    const fullHeight = Math.floor(count / columns) * step;
+    const tail = (count % columns) * step;
+    return (
+      <g className={done ? "text-primary" : "text-muted-foreground"}>
+        <defs>
+          <pattern id={pattern} patternUnits="userSpaceOnUse" width={step} height={step}>
+            <rect x="3" y="3" width="12" height="12" rx="2.5" stroke="currentColor"
+              strokeWidth="1.4" fill="currentColor" fillOpacity={done ? 0.2 : 0.04} />
+            {done && <path d="M4.5 13.5L13.5 4.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />}
+          </pattern>
+        </defs>
+        <rect width={width} height={fullHeight} fill={`url(#${pattern})`} />
+        <rect x={width - tail} y={fullHeight} width={tail} height={step} fill={`url(#${pattern})`} />
+      </g>
+    );
+  }
+
+  return (
+    <div className="min-w-0 space-y-2 text-xs font-semibold tabular-nums">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-primary">{faNumber(completed)} برگزارشده</span>
+        {remaining !== null && <span>{faNumber(remaining)} باقی‌مانده</span>}
+      </div>
+      {total === null ? (
+        <p className="text-muted-foreground">تعداد جلسات تعیین نشده</p>
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="max-h-36 max-w-full overflow-y-auto">
+            <svg aria-hidden="true" width={width} height={height} viewBox={`0 0 ${width} ${height}`}
+              className="block h-auto max-w-full">
+              {tiles(total, false)}
+              {tiles(Math.min(total, completed), true)}
+            </svg>
+          </div>
+          <span className="text-muted-foreground">{faNumber(total)} جلسه در برنامه</span>
+        </div>
+      )}
+      {extra > 0 && (
+        <span className="inline-block rounded-lg bg-amber-500/10 px-2 py-1 text-amber-800 dark:text-amber-300">
+          {faNumber(extra)} جلسه اضافه‌برنامه
+        </span>
+      )}
     </div>
   );
 }

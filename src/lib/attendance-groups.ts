@@ -30,7 +30,10 @@ export interface AttendanceGroupRow {
 }
 
 export interface AttendanceGroupListResult {
-  items: AttendanceGroupRow[];
+  items: Array<Omit<AttendanceGroupRow, "letter" | "term"> & {
+    totalSessions: number | null;
+    completedSessions: number;
+  }>;
   total: number;
   totalPages: number;
   page: number;
@@ -66,10 +69,15 @@ export async function listCourseAttendanceGroups(input: {
     select: {
       id: true,
       code: true,
-      letter: true,
-      term: true,
+      totalSessions: true,
       isActive: true,
-      _count: { select: { sessions: true, enrollments: true } },
+      _count: {
+        select: {
+          sessions: true,
+          enrollments: true,
+          attendanceSessions: { where: { courseId: input.courseId, status: "COMPLETED" } },
+        },
+      },
     },
   });
 
@@ -80,8 +88,8 @@ export async function listCourseAttendanceGroups(input: {
     items: rows.map((group) => ({
       id: group.id,
       code: group.code,
-      letter: group.letter,
-      term: group.term,
+      totalSessions: group.totalSessions,
+      completedSessions: group._count.attendanceSessions,
       isActive: group.isActive,
       studentCount: group._count.enrollments,
       sessionCount: group._count.sessions,
