@@ -1,64 +1,28 @@
-import { cn } from "@/lib/utils";
-
-/**
- * نشان اینوا — لوگوی رسمی سامانه (آپدیت ۱۷)
- *
- * تصویر از یک منبع مشترک و بهینه (`/images/inova-logo.webp`، ۲۵۶px، شفاف)
- * خوانده می‌شود؛ نسبت تصویر با `object-contain` و عرض/ارتفاع ثابت حفظ شده و
- * هرگز کشیده یا بریده نمی‌شود. همه جایگاه‌های لوگو (سایدبار، هدر، کشوی موبایل،
- * صفحه ورود و حساب غیرفعال) از همین کامپوننت استفاده می‌کنند.
- */
-export function InovaMark({ className }: { className?: string }) {
-  return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src="/images/inova-logo.webp?v=d11e85d6"
-      alt=""
-      width={256}
-      height={256}
-      decoding="async"
-      draggable={false}
-      aria-hidden="true"
-      className={cn("size-10 shrink-0 object-contain", className)}
-    />
-  );
-}
-
-/** لوگوی کامل: نشان + اسم برند */
-export function InovaLogo({
-  className,
-  markClassName,
-  subtitle = true,
-  light = false,
-}: {
+type LogoProps = {
   className?: string;
   markClassName?: string;
   subtitle?: boolean;
   light?: boolean;
-}) {
+};
+
+// The supplied bilingual artwork already includes the wordmark.
+export function InovaLogo({ className, markClassName, subtitle = true, light }: LogoProps) {
+  const width = light ? "clamp(9rem, 48vw, 13rem)" : subtitle
+    ? "clamp(7rem, 30vw, 10.5rem)"
+    : "clamp(6rem, 27vw, 8.5rem)";
   return (
-    <div className={cn("flex shrink-0 items-center gap-3", className)}>
-      <InovaMark className={markClassName} />
-      <div className="min-w-0 leading-tight">
-        <div
-          className={cn(
-            "text-lg font-black",
-            light ? "text-white" : "text-foreground"
-          )}
-        >
-          اینوا
-        </div>
-        {subtitle ? (
-          <div
-            className={cn(
-              "inova-subtitle hidden text-[11px] font-medium sm:flex lg:hidden",
-              light ? "text-violet-200/90" : "text-muted-foreground"
-            )}
-          >
-            مرکز هوش مصنوعی
-          </div>
-        ) : null}
-      </div>
+    <div className={`flex min-w-0 max-w-full items-center ${className ?? ""}`} style={{ width }}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="/images/inova-logo.webp?v=89da8474"
+        alt="مرکز هوش مصنوعی اینوا"
+        width={1040}
+        height={247}
+        style={{ width: "100%" }}
+        className={`${markClassName ?? "size-10"} block min-w-0 rounded-lg object-contain dark:bg-transparent dark:p-1 ${light ? "bg-white p-1" : ""}`}
+        decoding="async"
+        draggable={false}
+      />
     </div>
   );
 }

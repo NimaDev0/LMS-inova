@@ -23,7 +23,8 @@ export const metadata: Metadata = {
   description:
     "سامانه آموزشی اختصاصی مرکز هوش مصنوعی اینوا — دسترسی هنرجویان به دوره‌ها، جلسات و جزوه‌های آموزشی",
   icons: {
-    icon: [{ url: "/icon.png?v=d11e85d6", type: "image/png" }],
+    icon: [{ url: "/icon.png?v=89da8474-transparent", type: "image/png" }],
+    apple: [{ url: "/apple-touch-icon.png?v=89da8474", sizes: "180x180", type: "image/png" }],
   },
 };
 

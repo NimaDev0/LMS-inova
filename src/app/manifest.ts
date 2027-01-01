@@ -28,7 +28,10 @@ export default function manifest(): MetadataRoute.Manifest {
 
     icons: [
       {
-        src: '/icon.png?v=d11e85d6',
+        src: '/pwa-192.png?v=89da8474', sizes: '192x192', type: 'image/png', purpose: 'any',
+      },
+      {
+        src: '/pwa-512.png?v=89da8474', sizes: '512x512',
         type: 'image/png',
         purpose: 'any',
       }

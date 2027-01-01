@@ -18,8 +18,8 @@ export default async function LoginPage() {
         <ThemeToggle />
       </div>
       <div className="access-login rise">
-        <section className="access-brand">
-          <InovaLogo light markClassName="size-10 md:size-12" />
+        <section className="access-brand max-md:flex-col max-md:pt-3">
+          <InovaLogo light className="relative mx-auto" markClassName="size-10 md:size-12 bg-transparent!" />
           <div className="access-scene" aria-hidden="true">
             <div className="access-orbit" />
             <span className="access-star top-1/3 left-2" />
