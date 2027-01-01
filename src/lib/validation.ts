@@ -245,7 +245,15 @@ export const courseSchema = z.object({
 // حرف A-Z الزامی است و ترم اختیاری؛ code از ترکیب آن‌ها ساخته می‌شود (A، A1، B2).
 export const GROUP_LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
 
+const planInteger = (message: string, min: number, max: number) =>
+  z.string().trim().regex(/^[0-9۰-۹٠-٩]+$/, message)
+    .transform(value => Number(normalizeDigits(value)))
+    .refine(value => Number.isInteger(value) && value >= min && value <= max, message);
+
 export const courseGroupSchema = z.object({
+  sessionMinutes: planInteger("مدت جلسه باید عدد صحیح بین ۵ و ۶۰۰ دقیقه باشد.", 5, 600),
+  totalSessions: z.union([z.literal("").transform(() => null),
+    planInteger("تعداد جلسات باید عدد صحیح مثبت و معتبر باشد.", 1, 2147483647)]),
   letter: z
     .string()
     .trim()

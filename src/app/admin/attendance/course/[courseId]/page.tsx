@@ -104,7 +104,7 @@ export default async function AdminAttendanceCoursePage({
         <Button asChild variant="outline" className="w-full sm:w-auto">
           <Link href={`${BASE_PATH}/course/${courseId}/settings`}>
             <Settings2 />
-            تنظیمات و سوابق دوره
+            سوابق دوره
           </Link>
         </Button>
       </header>

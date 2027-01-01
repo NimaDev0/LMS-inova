@@ -45,6 +45,11 @@ export default async function TeacherAttendanceSessionPage({
   if (!Number.isInteger(sessionId) || sessionId <= 0) notFound();
 
   await sweepExpiredSessions();
+  const assigned = await db.session.findFirst({
+    where: { id: sessionId, group: { teacherCourses: { some: { teacherId: teacher.id } } } },
+    select: { groupId: true },
+  });
+  if (!assigned?.groupId) notFound();
   await ensureAttendanceSession(sessionId);
 
   const attendance = await db.attendanceSession.findUnique({
@@ -52,23 +57,14 @@ export default async function TeacherAttendanceSessionPage({
     select: {
       id: true, courseId: true, groupId: true, durationMinutes: true, status: true,
       startedAt: true, endedAt: true, endMode: true, expiresAt: true,
-      group: { select: { isActive: true } },
+      group: { select: { sessionMinutes: true, isActive: true } },
       session: { select: { title: true, sortOrder: true } },
       course: { select: { title: true, isActive: true } },
     },
   });
-  if (!attendance) notFound();
+  if (!attendance || attendance.groupId !== assigned.groupId) notFound();
 
-  // کنترل دسترسی سرور: مدرس فقط گروه تخصیص‌یافته (و برای داده قدیمی بدون گروه، سطح دوره)
-  const assigned = await db.teacherCourse.findFirst({
-    where: {
-      teacherId: teacher.id,
-      courseId: attendance.courseId,
-      ...(attendance.groupId ? { groupId: attendance.groupId } : {}),
-    },
-    select: { id: true },
-  });
-  if (!assigned) notFound();
+
 
   if (attendance.status !== "SCHEDULED") {
     await ensureAttendanceRecords(attendance.id);
@@ -92,7 +88,7 @@ export default async function TeacherAttendanceSessionPage({
       orderBy: { student: { fullName: "asc" } },
       select: { student: { select: { id: true, fullName: true, isActive: true, role: true } } },
     }),
-    getDefaultDurationMinutes(),
+    attendance.group?.sessionMinutes ?? getDefaultDurationMinutes(),
     db.attendancePositive.groupBy({
       by: ["studentId"],
       where: { attendanceSessionId: attendance.id },
@@ -184,7 +180,6 @@ export default async function TeacherAttendanceSessionPage({
         sessionId={sessionId}
         status={attendance.status}
         effectiveDuration={effectiveDuration}
-        defaultDuration={defaultDuration}
         expiresAtISO={attendance.expiresAt ? attendance.expiresAt.toISOString() : null}
         isAdmin={false}
       />

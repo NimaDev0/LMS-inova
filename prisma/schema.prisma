@@ -121,6 +121,8 @@ model Course {
 // code = letter + term اختیاری (A، A1، B2، ...) و در هر دوره یکتاست.
 
 model CourseGroup {
+  sessionMinutes Int @default(90)
+  totalSessions Int?
   id        Int      @id @default(autoincrement())
   courseId  Int
   letter    String
@@ -723,7 +725,7 @@ model AttendanceSession {
   startedAt       DateTime?
   endedAt         DateTime?
   endMode         String? // MANUAL | AUTOMATIC
-  durationMinutes Int? // مدت اختصاصی مدرس؛ در صورت خالی بودن، پیش‌فرض ادمین
+  durationMinutes Int? // مقدار ثابت هنگام شروع جلسه
   expiresAt       DateTime? // زمان انقضای خودکار؛ مبنای بسته‌شدن سرورمحور
   startedById     Int?
   endedById       Int?

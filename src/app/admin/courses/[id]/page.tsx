@@ -121,28 +121,28 @@ export default async function AdminCourseDetailPage({
         </div>
       </header>
 
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-sm">
+            <Layers className="size-4 text-violet-500" />
+            گروه‌ها و برنامه جلسات
+          </CardTitle>
+          <CardDescription>
+            برای تغییر مدت و تعداد جلسات، گروه موردنظر را ویرایش کنید.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <CourseGroupsManager
+            courseId={course.id}
+            groups={groups}
+            teachers={teachers}
+          />
+        </CardContent>
+      </Card>
+
       <div className="grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-3">
         {/* ستون تنظیمات */}
         <div className="space-y-5">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-sm">
-                <Layers className="size-4 text-violet-500" />
-                گروه‌ها و ترم‌ها
-              </CardTitle>
-              <CardDescription>
-                عنوان دوره مشترک است؛ هر گروه داده‌های مستقل خود را دارد
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <CourseGroupsManager
-                courseId={course.id}
-                groups={groups}
-                teachers={teachers}
-              />
-            </CardContent>
-          </Card>
-
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-sm">

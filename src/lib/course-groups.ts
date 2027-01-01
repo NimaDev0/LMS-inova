@@ -50,6 +50,8 @@ export interface CourseGroupRow {
   letter: string;
   term: number | null;
   code: string;
+  sessionMinutes: number;
+  totalSessions: number | null;
   isActive: boolean;
   enrollmentCount: number;
   sessionCount: number;
@@ -73,6 +75,8 @@ export async function loadCourseGroups(courseId: number): Promise<CourseGroupRow
         letter: true,
         term: true,
         code: true,
+        sessionMinutes: true,
+        totalSessions: true,
         isActive: true,
         _count: {
           select: { enrollments: true, sessions: true, assignments: true },
@@ -102,6 +106,8 @@ export async function loadCourseGroups(courseId: number): Promise<CourseGroupRow
       letter: group.letter,
       term: group.term,
       code: group.code,
+      sessionMinutes: group.sessionMinutes,
+      totalSessions: group.totalSessions,
       isActive: group.isActive,
       enrollmentCount: group._count.enrollments,
       sessionCount: group._count.sessions,

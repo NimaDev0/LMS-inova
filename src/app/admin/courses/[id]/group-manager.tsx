@@ -71,12 +71,17 @@ function GroupFields({
           placeholder="بدون ترم"
         />
       </div>
+      <label className="space-y-2 text-sm">مدت هر جلسه (دقیقه)
+        <Input name="sessionMinutes" inputMode="numeric" defaultValue={group?.sessionMinutes ?? 90} />
+      </label>
+      <label className="space-y-2 text-sm">تعداد کل جلسات
+        <Input name="totalSessions" inputMode="numeric" placeholder="تعیین نشده" defaultValue={group?.totalSessions ?? ""} />
+      </label>
     </div>
   );
 }
 
 function CreateGroupDialog({ courseId }: { courseId: number }) {
-  const router = useRouter();
   const [open, setOpen] = React.useState(false);
   const [formKey, setFormKey] = React.useState(0);
   const [state, formAction, pending] = useActionState<ActionState | null, FormData>(
@@ -88,9 +93,8 @@ function CreateGroupDialog({ courseId }: { courseId: number }) {
     if (state?.success) {
       setOpen(false);
       setFormKey((key) => key + 1);
-      router.refresh();
     }
-  }, [state, router]);
+  }, [state]);
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -98,7 +102,8 @@ function CreateGroupDialog({ courseId }: { courseId: number }) {
         <PlusCircle />
         گروه جدید
       </Button>
-      <DialogContent>
+      {state?.success && !open && <span role="status" className="text-xs text-emerald-600 dark:text-emerald-400">ذخیره شد</span>}
+      <DialogContent className="max-h-[90dvh] overflow-y-auto">
         <form key={formKey} action={formAction} className="space-y-5">
           <input type="hidden" name="courseId" value={courseId} />
           <DialogHeader>
@@ -121,7 +126,6 @@ function CreateGroupDialog({ courseId }: { courseId: number }) {
 }
 
 function EditGroupDialog({ group }: { group: CourseGroupRow }) {
-  const router = useRouter();
   const [open, setOpen] = React.useState(false);
   const [state, formAction, pending] = useActionState<ActionState | null, FormData>(
     updateCourseGroupAction,
@@ -131,9 +135,8 @@ function EditGroupDialog({ group }: { group: CourseGroupRow }) {
   React.useEffect(() => {
     if (state?.success) {
       setOpen(false);
-      router.refresh();
     }
-  }, [state, router]);
+  }, [state]);
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -142,7 +145,8 @@ function EditGroupDialog({ group }: { group: CourseGroupRow }) {
           <Pencil />
         </Button>
       </DialogTrigger>
-      <DialogContent>
+      {state?.success && !open && <span role="status" className="text-xs text-emerald-600 dark:text-emerald-400">ذخیره شد</span>}
+      <DialogContent className="max-h-[90dvh] overflow-y-auto">
         <form action={formAction} className="space-y-5">
           <input type="hidden" name="id" value={group.id} />
           <DialogHeader>
@@ -175,7 +179,7 @@ function GroupTeacherSelect({
 
   return (
     <div className="flex items-center gap-2">
-      <UserRound className="size-3.5 text-slate-400" />
+      <UserRound className="size-3.5 text-muted-foreground" />
       <NativeSelect
         aria-label={`مدرس گروه ${group.code}`}
         className="h-8 max-w-44 text-xs"
@@ -236,7 +240,7 @@ export function CourseGroupsManager({
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-xs font-semibold text-slate-500">
+        <p className="text-xs font-semibold text-muted-foreground">
           {groups.length === 0
             ? "این دوره هنوز گروهی ندارد."
             : `${faNumber(groups.length)} گروه (ترم) برای این دوره`}
@@ -244,12 +248,13 @@ export function CourseGroupsManager({
         <CreateGroupDialog courseId={courseId} />
       </div>
 
+      <div className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
       {groups.map((group) => (
         <div
           key={group.id}
           className={cn(
             "rounded-xl border p-3 transition-colors",
-            group.isActive ? "border-border bg-card" : "border-slate-200 bg-slate-50/70"
+            group.isActive ? "border-border bg-card" : "border-border bg-muted/50"
           )}
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -259,23 +264,23 @@ export function CourseGroupsManager({
                   "flex size-9 items-center justify-center rounded-lg text-sm font-extrabold",
                   group.isActive
                     ? "bg-brand-gradient text-white"
-                    : "bg-slate-200 text-slate-500"
+                    : "bg-muted text-muted-foreground"
                 )}
               >
                 {group.code}
               </span>
               <div className="leading-tight">
-                <div className="flex items-center gap-2 text-xs font-bold text-slate-700">
+                <div className="flex items-center gap-2 text-xs font-bold text-foreground">
                   گروه {group.code}
                   {!group.isActive ? (
-                    <span className="rounded-full bg-slate-200 px-1.5 py-0.5 text-[10px] text-slate-500">
+                    <span className="rounded-full bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
                       غیرفعال
                     </span>
                   ) : null}
                 </div>
-                <div className="mt-0.5 flex flex-wrap gap-2 text-[11px] text-slate-400">
+                <div className="mt-0.5 flex flex-wrap gap-2 text-[11px] text-muted-foreground">
                   <span>{faNumber(group.enrollmentCount)} هنرجو</span>
-                  <span>{faNumber(group.sessionCount)} جلسه</span>
+                  <span>{faNumber(group.sessionCount)} جلسه در سامانه</span>
                   <span>{faNumber(group.assignmentCount)} تکلیف</span>
                 </div>
               </div>
@@ -306,13 +311,18 @@ export function CourseGroupsManager({
               </ConfirmActionButton>
             </div>
           </div>
+          <div className="mt-3 grid grid-cols-2 gap-3 rounded-lg bg-primary/5 p-3 text-xs">
+            <div>مدت هر جلسه <strong className="block pt-1 text-sm">{faNumber(group.sessionMinutes)} دقیقه</strong></div>
+            <div>تعداد کل جلسات <strong className="block pt-1 text-sm">{group.totalSessions === null ? "تعیین نشده" : faNumber(group.totalSessions)}</strong></div>
+          </div>
 
           <div className="mt-2 border-t border-border/60 pt-2">
             <GroupTeacherSelect group={group} teachers={teachers} />
           </div>
         </div>
       ))}
-      <p className="flex items-center gap-1.5 text-[11px] text-slate-400">
+      </div>
+      <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
         <Layers className="size-3.5" />
         داده‌های هر گروه جداست؛ حذف یا غیرفعال‌سازی یک گروه روی گروه‌های دیگر اثر ندارد.
       </p>

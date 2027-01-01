@@ -43,7 +43,10 @@ export default async function TeacherCourseDetailPage({
       groups: {
         where: { id: { in: teacherGroupIds } },
         orderBy: [{ letter: "asc" }, { term: "asc" }],
-        select: { id: true, code: true, isActive: true },
+        select: {
+          id: true, code: true, isActive: true, sessionMinutes: true, totalSessions: true,
+          _count: { select: { attendanceSessions: { where: { status: "COMPLETED" } } } },
+        },
       },
       sessions: {
         where: { groupId: { in: teacherGroupIds } },
@@ -90,15 +93,6 @@ export default async function TeacherCourseDetailPage({
         <div className="space-y-1.5">
           <div className="flex flex-wrap items-center gap-3">
             <h1>{course.title}</h1>
-            {course.groups.map((group) => (
-              <span
-                key={group.id}
-                className="rounded-full bg-blue-50 px-2.5 py-1 text-[11px] font-bold text-blue-700"
-              >
-                {group.code}
-                {group.isActive ? "" : " (غیرفعال)"}
-              </span>
-            ))}
             <ActiveBadge isActive={course.isActive} />
           </div>
           {course.description ? (
@@ -122,6 +116,29 @@ export default async function TeacherCourseDetailPage({
           </Button>
         </div>
       </header>
+
+      <section aria-label="برنامه جلسات گروه‌ها" className="grid gap-3 lg:grid-cols-2">
+        {course.groups.map(group => {
+          const held = group._count.attendanceSessions;
+          const total = group.totalSessions;
+          return (
+            <Card key={group.id} className="p-4">
+              <h2 className="mb-3 font-bold">گروه {group.code}{group.isActive ? "" : " (غیرفعال)"}</h2>
+              <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
+                {[
+                  ["کل جلسات", total === null ? "تعیین نشده" : faNumber(total)],
+                  ["برگزارشده", faNumber(held)],
+                  ["باقی‌مانده", total === null ? "تعیین نشده" : faNumber(Math.max(0, total - held))],
+                  ["هر جلسه", faNumber(group.sessionMinutes) + " دقیقه"],
+                ].map(([label, value]) => (
+                  <div key={label}><dt className="text-xs text-muted-foreground">{label}</dt>
+                    <dd className="mt-1 font-bold">{value}</dd></div>
+                ))}
+              </dl>
+            </Card>
+          );
+        })}
+      </section>
 
       <div className="grid min-w-0 gap-5 xl:grid-cols-3">
         {/* آمار دوره */}

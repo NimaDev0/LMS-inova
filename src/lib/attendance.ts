@@ -58,40 +58,9 @@ export async function getDefaultDurationMinutes(): Promise<number> {
   return DEFAULT_ATTENDANCE_DURATION_MINUTES;
 }
 
-export async function setDefaultDurationMinutes(
-  minutes: number,
-  actor: CurrentUser
-): Promise<AttendanceActionResult> {
-  if (
-    !Number.isInteger(minutes) ||
-    minutes < ATTENDANCE_MIN_DURATION ||
-    minutes > ATTENDANCE_MAX_DURATION
-  ) {
-    return {
-      error: `مدت جلسه باید بین ${faNumber(ATTENDANCE_MIN_DURATION)} و ${faNumber(
-        ATTENDANCE_MAX_DURATION
-      )} دقیقه باشد.`,
-    };
-  }
-
-  const previous = await db.appSetting.findUnique({
-    where: { key: SETTING_DEFAULT_DURATION },
-    select: { value: true },
-  });
-
-  await db.appSetting.upsert({
-    where: { key: SETTING_DEFAULT_DURATION },
-    update: { value: String(minutes) },
-    create: { key: SETTING_DEFAULT_DURATION, value: String(minutes) },
-  });
-
-  await writeAttendanceAudit({
-    actor,
-    action: "SETTINGS_CHANGED",
-    details: `مدت پیش‌فرض جلسه از ${previous?.value ?? "—"} به ${minutes} دقیقه تغییر کرد`,
-  });
-
-  return { success: "مدت پیش‌فرض جلسه ذخیره شد." };
+function canManageAttendance(user: CurrentUser, courseId: number, groupId: number | null) {
+  if (!groupId && user.role !== "ADMIN") return false;
+  return canManageCourse(user, courseId, groupId);
 }
 
 // ---------- ساخت/واکشی جلسه حضور ----------
@@ -274,19 +243,21 @@ async function courseStudentIds(courseId: number, groupId: number | null): Promi
 export async function startAttendanceSession(
   user: CurrentUser,
   sessionId: number,
-  durationMinutes: number | null
+  durationMinutes?: number | null
 ): Promise<AttendanceActionResult> {
+  if (durationMinutes != null) return { error: "مدت جلسه فقط از تنظیمات گروه خوانده می‌شود." };
   await sweepExpiredSessions().catch(() => undefined);
 
   const session = await db.session.findUnique({
     where: { id: sessionId },
-    include: {
-      course: { select: { id: true, title: true, isActive: true } },
-      group: { select: { id: true, code: true } },
+    select: {
+      courseId: true, groupId: true, title: true,
+      course: { select: { title: true } },
+      group: { select: { sessionMinutes: true } },
     },
   });
   if (!session) return { error: "جلسه موردنظر پیدا نشد." };
-  if (!(await canManageCourse(user, session.courseId, session.groupId))) {
+  if (!(await canManageAttendance(user, session.courseId, session.groupId))) {
     return { error: "شما اجازه مدیریت حضور و غیاب این دوره را ندارید." };
   }
 
@@ -300,16 +271,7 @@ export async function startAttendanceSession(
     return { error: "این جلسه قبلاً پایان یافته و امکان شروع دوباره ندارد." };
   }
 
-  if (
-    durationMinutes !== null &&
-    (!Number.isInteger(durationMinutes) ||
-      durationMinutes < ATTENDANCE_MIN_DURATION ||
-      durationMinutes > ATTENDANCE_MAX_DURATION)
-  ) {
-    return { error: "مدت جلسه معتبر نیست." };
-  }
-
-  const effectiveDuration = durationMinutes ?? (await getDefaultDurationMinutes());
+  const effectiveDuration = session.group?.sessionMinutes ?? (await getDefaultDurationMinutes());
   const now = new Date();
   const expiresAt = new Date(now.getTime() + effectiveDuration * 60_000);
 
@@ -319,7 +281,7 @@ export async function startAttendanceSession(
       status: "ACTIVE",
       startedAt: now,
       expiresAt,
-      durationMinutes: durationMinutes,
+      durationMinutes: effectiveDuration,
       startedById: user.id,
       endedAt: null,
       endMode: null,
@@ -460,7 +422,7 @@ export async function endAttendanceSession(
     select: { id: true, courseId: true, groupId: true, status: true },
   });
   if (!attendance) return { error: "جلسه موردنظر پیدا نشد." };
-  if (!(await canManageCourse(user, attendance.courseId, attendance.groupId))) {
+  if (!(await canManageAttendance(user, attendance.courseId, attendance.groupId))) {
     return { error: "شما اجازه مدیریت این جلسه را ندارید." };
   }
   if (attendance.status !== "ACTIVE") {
@@ -540,7 +502,7 @@ export async function rotateAttendanceQr(
     select: { id: true, courseId: true, groupId: true, status: true, expiresAt: true },
   });
   if (!attendance) return { error: "جلسه موردنظر پیدا نشد." };
-  if (!(await canManageCourse(user, attendance.courseId, attendance.groupId))) {
+  if (!(await canManageAttendance(user, attendance.courseId, attendance.groupId))) {
     return { error: "شما اجازه مدیریت این جلسه را ندارید." };
   }
   if (attendance.status !== "ACTIVE" || !attendance.expiresAt) {
@@ -593,7 +555,7 @@ export async function setAttendanceStatus(input: {
   });
   if (!attendance) return { error: "جلسه موردنظر پیدا نشد." };
 
-  if (!(await canManageCourse(input.user, attendance.courseId, attendance.groupId))) {
+  if (!(await canManageAttendance(input.user, attendance.courseId, attendance.groupId))) {
     return { error: "شما اجازه ثبت وضعیت این دوره را ندارید." };
   }
 

@@ -55,6 +55,7 @@ export default async function AdminAttendanceSessionPage({
   const attendance = await db.attendanceSession.findUnique({
     where: { sessionId },
     include: {
+      group: { select: { sessionMinutes: true } },
       session: { select: { id: true, title: true, sortOrder: true } },
       course: { select: { id: true, title: true } },
     },
@@ -83,7 +84,7 @@ export default async function AdminAttendanceSessionPage({
       orderBy: { student: { fullName: "asc" } },
       select: { student: { select: { id: true, fullName: true } } },
     }),
-    getDefaultDurationMinutes(),
+    attendance.group?.sessionMinutes ?? getDefaultDurationMinutes(),
     db.attendanceAuditLog.findMany({
       where: { attendanceSessionId: attendance.id },
       orderBy: { createdAt: "desc" },
@@ -174,7 +175,6 @@ export default async function AdminAttendanceSessionPage({
         sessionId={sessionId}
         status={attendance.status}
         effectiveDuration={effectiveDuration}
-        defaultDuration={defaultDuration}
         expiresAtISO={attendance.expiresAt ? attendance.expiresAt.toISOString() : null}
         isAdmin
       />

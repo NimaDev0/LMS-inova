@@ -7,7 +7,6 @@ import {
   endAttendanceSession,
   rotateAttendanceQr,
   setAttendanceStatus,
-  setDefaultDurationMinutes,
   startAttendanceSession,
   sweepExpiredSessions,
   type AttendanceActionResult,
@@ -24,10 +23,9 @@ function refreshAttendance(sessionId?: number) {
   }
 }
 
-/** شروع جلسه توسط مدرس/ادمین (مدت اختیاری مدرس، در غیر این صورت پیش‌فرض ادمین) */
 export async function startAttendanceAction(
   sessionId: number,
-  durationMinutes: number | null
+  durationMinutes?: number | null
 ): Promise<AttendanceActionResult> {
   const user = await requireUserApi();
   if (!user) return { error: "دسترسی غیرمجاز است." };
@@ -110,21 +108,6 @@ export async function setAttendanceStatusAction(
   });
   if (result.success) refreshAttendance(sessionId);
   return result;
-}
-
-/** تنظیم مدت پیش‌فرض جلسه — فقط ادمین */
-export async function setAttendanceDefaultDurationAction(
-  minutes: number
-): Promise<ActionState> {
-  const admin = await requireAdminApi();
-  if (!admin) return { error: "دسترسی غیرمجاز است." };
-
-  const result = await setDefaultDurationMinutes(minutes, admin);
-  if (result.success) {
-    revalidatePath("/admin/attendance");
-    return { success: result.success };
-  }
-  return { error: result.error };
 }
 
 /** اجرای دستی بررسی جلسه‌های منقضی (برای ادمین) */

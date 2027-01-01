@@ -4,7 +4,7 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Play, Square, RefreshCw, Clock, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input, Label, FieldError } from "@/components/ui/inputs";
+import { FieldError } from "@/components/ui/inputs";
 import { ConfirmActionButton } from "@/components/shared/confirm-action";
 import {
   endAttendanceAction,
@@ -21,19 +21,16 @@ export function SessionControls({
   sessionId,
   status,
   effectiveDuration,
-  defaultDuration,
   expiresAtISO,
   isAdmin,
 }: {
   sessionId: number;
   status: string;
   effectiveDuration: number;
-  defaultDuration: number;
   expiresAtISO: string | null;
   isAdmin: boolean;
 }) {
   const router = useRouter();
-  const [duration, setDuration] = React.useState(String(effectiveDuration || defaultDuration));
   const [busy, setBusy] = React.useState<null | "start" | "rotate">(null);
   const [error, setError] = React.useState<string | null>(null);
   const [success, setSuccess] = React.useState<string | null>(null);
@@ -41,14 +38,9 @@ export function SessionControls({
   async function handleStart() {
     setError(null);
     setSuccess(null);
-    const minutes = duration.trim() === "" ? null : Number(duration);
-    if (minutes !== null && (!Number.isInteger(minutes) || minutes < 5 || minutes > 600)) {
-      setError("مدت جلسه باید بین ۵ تا ۶۰۰ دقیقه باشد.");
-      return;
-    }
     setBusy("start");
     try {
-      const result = await startAttendanceAction(sessionId, minutes);
+      const result = await startAttendanceAction(sessionId);
       if (result.error) setError(result.error);
       else {
         setSuccess(result.success ?? "جلسه آغاز شد.");
@@ -80,20 +72,8 @@ export function SessionControls({
   return (
     <div className="space-y-4">
       {status === "SCHEDULED" ? (
-        <div className="flex flex-col gap-3 rounded-xl border border-violet-100 bg-violet-50/50 p-4 sm:flex-row sm:items-end">
-          <div className="w-full space-y-1.5 sm:max-w-48">
-            <Label htmlFor="session-duration">مدت جلسه (دقیقه)</Label>
-            <Input
-              id="session-duration"
-              inputMode="numeric"
-              value={duration}
-              onChange={(event) => setDuration(event.target.value)}
-              dir="ltr"
-            />
-            <p className="text-[11px] text-slate-500">
-              پیش‌فرض سامانه: {defaultDuration} دقیقه
-            </p>
-          </div>
+        <div className="flex flex-col gap-3 rounded-xl border border-border bg-muted/50 p-4 sm:flex-row sm:items-end">
+          <p className="text-sm">مدت جلسه {effectiveDuration.toLocaleString("fa-IR")} دقیقه</p>
           <Button type="button" variant="gradient" onClick={handleStart} loading={busy === "start"}>
             <Play />
             شروع جلسه

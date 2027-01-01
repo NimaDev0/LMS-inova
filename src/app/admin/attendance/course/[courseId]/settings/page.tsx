@@ -6,13 +6,11 @@ import {
   ChevronLeft,
   History,
   Search,
-  Settings2,
   UserSearch,
 } from "lucide-react";
 import { requireAdmin } from "@/lib/guards";
 import { db } from "@/lib/db";
-import { getDefaultDurationMinutes, sweepExpiredSessions } from "@/lib/attendance";
-import { DefaultDurationForm } from "@/components/attendance/default-duration-form";
+import { sweepExpiredSessions } from "@/lib/attendance";
 import { AttendanceAuditLogPanel } from "@/components/attendance/audit-log-panel";
 import {
   listAttendanceAuditLog,
@@ -37,14 +35,13 @@ import { Input, NativeSelect } from "@/components/ui/inputs";
 import { faNumber, formatJalaliDateTime } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "تنظیمات و سوابق دوره" };
+export const metadata: Metadata = { title: "سوابق دوره" };
 
 const BASE_PATH = "/admin/attendance";
 
 /**
- * تنظیمات و سوابق دوره — حفظ قابلیت‌های پیشین بدون شلوغ‌کردن مسیر
+ * سوابق دوره — حفظ قابلیت‌های پیشین بدون شلوغ‌کردن مسیر
  * «انتخاب گروه ← جلسات»:
- * - مدت پیش‌فرض جلسه (فقط ادمین)
  * - جست‌وجوی سوابق هنرجویان دوره، با فیلتر گروه‌های همین دوره
  * - Audit Log تغییرات همین دوره با جست‌وجو و صفحه‌بندی سمت سرور
  * همه داده‌ها با `courseId` محدود شده‌اند و هیچ داده‌ای از دوره دیگر خوانده
@@ -91,7 +88,7 @@ export default async function AdminAttendanceCourseSettingsPage({
     : null;
   const groupIds = selectedGroupId ? [selectedGroupId] : undefined;
 
-  const [records, defaultDuration, auditLog] = await Promise.all([
+  const [records, auditLog] = await Promise.all([
     listCourseRecords({
       courseId,
       groupIds,
@@ -99,7 +96,6 @@ export default async function AdminAttendanceCourseSettingsPage({
       status: recordStatus,
       page: parseServerPage(query.page),
     }),
-    getDefaultDurationMinutes(),
     listAttendanceAuditLog({
       q: aq,
       courseId,
@@ -122,15 +118,15 @@ export default async function AdminAttendanceCourseSettingsPage({
         </Link>
         <span aria-current="page">
           <ChevronLeft aria-hidden="true" />
-          تنظیمات و سوابق
+          سوابق
         </span>
       </nav>
 
       <header className="admin-heading admin-heading-row">
         <div className="min-w-0 space-y-1">
           <h1>
-            <Settings2 aria-hidden="true" />
-            تنظیمات و سوابق دوره
+            <History aria-hidden="true" />
+            سوابق دوره
           </h1>
           <p className="break-words text-sm font-semibold text-secondary-foreground">
             {course.title}
@@ -143,23 +139,6 @@ export default async function AdminAttendanceCourseSettingsPage({
           </Link>
         </Button>
       </header>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-sm">
-            <Settings2 className="size-4 text-primary" aria-hidden="true" />
-            مدت پیش‌فرض جلسه
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <DefaultDurationForm defaultMinutes={defaultDuration} />
-          <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
-            اگر مدرس هنگام شروع جلسه مدت اختصاصی تعیین نکند، این مقدار استفاده می‌شود. پس از پایان
-            مدت، جلسه به‌صورت خودکار و سرورمحور بسته می‌شود.
-          </p>
-        </CardContent>
-      </Card>
-
       <Card>
         <CardHeader>
           <CardTitle className="flex flex-wrap items-center gap-2 text-sm">

@@ -20,6 +20,8 @@ function refreshCourse(courseId: number) {
 
 async function parseGroupForm(formData: FormData) {
   return courseGroupSchema.safeParse({
+    sessionMinutes: fdString(formData, "sessionMinutes"),
+    totalSessions: formData.get("totalSessions"),
     letter: fdString(formData, "letter"),
     term: parseTermInput(formData.get("term")),
   });
@@ -57,8 +59,7 @@ export async function createCourseGroupAction(
   const group = await db.courseGroup.create({
     data: {
       courseId,
-      letter: parsed.data.letter,
-      term: parsed.data.term,
+      ...parsed.data,
       code,
     },
   });
@@ -106,7 +107,7 @@ export async function updateCourseGroupAction(
 
   await db.courseGroup.update({
     where: { id },
-    data: { letter: parsed.data.letter, term: parsed.data.term, code },
+    data: { ...parsed.data, code },
   });
 
   await writeAudit({

@@ -55,7 +55,7 @@ function parseZipEntry(buffer: Buffer, index = 0): { name: string; data: Buffer 
 }
 
 async function main() {
-  process.env.DATABASE_URL = `file:${path.resolve("prisma/dev.db").replace(/\\/g, "/")}`;
+  process.env.DATABASE_URL ??= `file:${path.resolve("prisma/dev.db").replace(/\\/g, "/")}`;
   process.env.STORAGE_DIR = process.env.STORAGE_DIR ?? "./storage";
 
   const db = new PrismaClient();
@@ -158,17 +158,23 @@ async function main() {
     });
     otherCourseId = otherCourse.id;
 
-    await db.teacherCourse.create({ data: { teacherId: teacher.id, courseId: course.id } });
+    const group = await db.courseGroup.create({
+      data: { courseId: course.id, code: "A", letter: "A", sessionMinutes: 45, totalSessions: 4 },
+    });
+    const second = await db.courseGroup.create({
+      data: { courseId: course.id, code: "B", letter: "B", sessionMinutes: 60, totalSessions: 8 },
+    });
+    await db.teacherCourse.create({ data: { teacherId: teacher.id, courseId: course.id, groupId: group.id } });
     for (const student of [studentA, studentB, studentD]) {
       await db.courseEnrollment.create({
-        data: { studentId: student.id, courseId: course.id },
+        data: { studentId: student.id, courseId: course.id, groupId: group.id },
       });
     }
 
     const sessions = [] as number[];
     for (let i = 0; i < 4; i += 1) {
       const created = await db.session.create({
-        data: { courseId: course.id, title: `جلسه تست ${i + 1}`, sortOrder: i, createdById: teacher.id },
+        data: { courseId: course.id, groupId: group.id, title: `جلسه تست ${i + 1}`, sortOrder: i, createdById: teacher.id },
       });
       sessions.push(created.id);
     }
@@ -190,7 +196,12 @@ async function main() {
     const studentAUser = asUser(studentA);
 
     // ---------- ۱) شروع جلسه ----------
-    const started = await attendance.startAttendanceSession(teacherUser, s1, 45);
+    check("رد مدت ارسالی مدرس", !!(await attendance.startAttendanceSession(teacherUser, s1, 120)).error);
+    const foreign = await db.session.create({
+      data: { courseId: course.id, groupId: second.id, title: "جلسه گروه دیگر" },
+    });
+    check("رد دسترسی به گروه دیگر", !!(await attendance.startAttendanceSession(teacherUser, foreign.id)).error);
+    const started = await attendance.startAttendanceSession(teacherUser, s1);
     check("شروع جلسه توسط مدرس دوره", Boolean(started.success), started);
 
     let s1Row = await db.attendanceSession.findUnique({ where: { sessionId: s1 } });
@@ -385,7 +396,12 @@ async function main() {
     );
 
     // ---------- ۹) پایان خودکار ----------
-    const startS2 = await attendance.startAttendanceSession(teacherUser, s2, 5);
+    await db.courseGroup.update({ where: { id: group.id }, data: { sessionMinutes: 5, totalSessions: 6 } });
+    const other = await db.courseGroup.findUniqueOrThrow({ where: { id: second.id } });
+    check("استقلال برنامه گروه‌ها", other.sessionMinutes === 60 && other.totalSessions === 8);
+    const past = await db.attendanceSession.findUniqueOrThrow({ where: { sessionId: s1 } });
+    check("حفظ مدت جلسه گذشته", past.durationMinutes === 45 && past.status === "COMPLETED");
+    const startS2 = await attendance.startAttendanceSession(teacherUser, s2);
     check("شروع جلسه دوم با مدت اختصاصی ۵ دقیقه", Boolean(startS2.success), startS2);
     const s2Row = await db.attendanceSession.findUnique({ where: { sessionId: s2 } });
     await db.attendanceSession.update({
@@ -424,7 +440,7 @@ async function main() {
     );
 
     // ---------- ۱۰) بازیابی پس از Restart: جلسه منقضی توسط فرایند سرور بسته می‌شود ----------
-    const startS3 = await attendance.startAttendanceSession(teacherUser, s3, 5);
+    const startS3 = await attendance.startAttendanceSession(teacherUser, s3);
     check("شروع جلسه سوم برای تست Restart", Boolean(startS3.success), startS3);
     const s3Row = await db.attendanceSession.findUnique({ where: { sessionId: s3 } });
     await db.attendanceSession.update({
@@ -433,7 +449,7 @@ async function main() {
     });
 
     // ---------- ۱۱) جلسه فعال برای تست API ----------
-    const startS4 = await attendance.startAttendanceSession(teacherUser, s4, 60);
+    const startS4 = await attendance.startAttendanceSession(teacherUser, s4);
     check("شروع جلسه چهارم برای تست API اسکن", Boolean(startS4.success), startS4);
     const s4Row = await db.attendanceSession.findUnique({ where: { sessionId: s4 } });
     const s4Qr = await attendance.getActiveQrToken(s4Row!.id);
@@ -507,6 +523,12 @@ async function main() {
     );
 
     // ---------- HTTP: کنترل دسترسی صفحات ----------
+    const coursePage = await fetch(BASE + "/teacher/courses/" + tempCourseId, { headers: { Cookie: cookieTeacher } });
+    const markup = await coursePage.text();
+    check("برنامه گروه مدرس بدون ورودی ویرایش", coursePage.ok && markup.includes("باقی‌مانده") &&
+      !markup.includes('name="sessionMinutes"') && !markup.includes('name="totalSessions"'));
+    const stats = markup.match(/<dl[^>]*>(.*?)<\/dl>/s)?.[1]?.replace(/<[^>]*>/g, "").replace(/\s/g, "");
+    check("۶ جلسه، ۳ تکمیل‌شده، ۳ باقی‌مانده و مدت ۵ دقیقه", stats === "کلجلسات۶برگزارشده۳باقی‌مانده۳هرجلسه۵دقیقه", stats);
     const teacherPage = await fetch(`${BASE}/teacher/attendance`, {
       headers: { Cookie: cookieTeacher },
       redirect: "manual",
@@ -560,12 +582,12 @@ async function main() {
       studentNotifications.status === 200 && notifHtml.includes("حذف همه")
     );
 
-    const adminAttendancePage = await fetch(`${BASE}/admin/attendance`, {
+    const adminAttendancePage = await fetch(`${BASE}/admin/attendance/course/${tempCourseId}/settings`, {
       headers: { Cookie: cookieAdmin },
     });
     const adminHtml = await adminAttendancePage.text();
     check("صفحه مدیریت حضور و غیاب ادمین → 200", adminAttendancePage.status === 200, adminAttendancePage.status);
-    check("تنظیم مدت پیش‌فرض در پنل ادمین موجود است", adminHtml.includes("مدت پیش‌فرض"));
+    check("سوابق بدون تنظیمات مدت", adminHtml.includes("سوابق دوره") && !adminHtml.includes("مدت پیش‌فرض"));
     check("Audit Log در پنل ادمین نمایش داده می‌شود", adminHtml.includes("Audit Log"));
 
     const s3AfterServer = await db.attendanceSession.findUnique({ where: { sessionId: s3 } });
@@ -576,7 +598,7 @@ async function main() {
     );
 
     const teacherExportForbidden = await fetch(
-      `${BASE}/api/attendance/export?courseId=${otherCourseId}`,
+      `${BASE}/api/attendance/export?courseId=${otherCourseId}&groupId=${second.id}`,
       { headers: { Cookie: cookieTeacher } }
     );
     check(
