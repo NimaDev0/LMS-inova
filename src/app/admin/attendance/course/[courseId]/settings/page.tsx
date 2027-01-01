@@ -56,7 +56,7 @@ export default async function AdminAttendanceCourseSettingsPage({
     page?: string;
     q?: string;
     rstatus?: string;
-    groupId?: string;
+    groupId?: string | string[];
     aq?: string;
     auditPage?: string;
   }>;
@@ -75,7 +75,10 @@ export default async function AdminAttendanceCourseSettingsPage({
   const q = (query.q ?? "").trim();
   const aq = (query.aq ?? "").trim();
   const recordStatus = parseRecordStatusFilter(query.rstatus);
-  const requestedGroupId = parsePositiveInt(query.groupId);
+  const selectedGroupId = parsePositiveInt(query.groupId);
+  if (query.groupId !== undefined && (Array.isArray(query.groupId) || !selectedGroupId)) {
+    notFound();
+  }
 
   const groups = await db.courseGroup.findMany({
     where: { courseId },
@@ -83,9 +86,9 @@ export default async function AdminAttendanceCourseSettingsPage({
     select: { id: true, code: true, isActive: true },
   });
 
-  const selectedGroupId = requestedGroupId
-    ? groups.find((group) => group.id === requestedGroupId)?.id ?? null
-    : null;
+  if (selectedGroupId !== null && !groups.some((group) => group.id === selectedGroupId)) {
+    notFound();
+  }
   const groupIds = selectedGroupId ? [selectedGroupId] : undefined;
 
   const [records, auditLog] = await Promise.all([
@@ -179,7 +182,8 @@ export default async function AdminAttendanceCourseSettingsPage({
               className="min-h-10"
               aria-label="فیلتر گروه"
             >
-              <option value="">همه گروه‌های دوره</option>
+              {/* A disabled default keeps groupId out of unfiltered GET requests. */}
+              <option value="" disabled>همه گروه‌های دوره</option>
               {groups.map((group) => (
                 <option key={group.id} value={group.id}>
                   {group.code}
@@ -192,6 +196,11 @@ export default async function AdminAttendanceCourseSettingsPage({
                 <Search />
                 جست‌وجوی سوابق
               </Button>
+              {selectedGroupId !== null && (
+                <Link className="text-xs" href={{ pathname: settingsPath, query: { q, rstatus: recordStatus ?? "" } }}>
+                  همه گروه‌ها
+                </Link>
+              )}
               <Button asChild variant="ghost" size="sm" className="min-h-10">
                 <Link href={settingsPath}>حذف</Link>
               </Button>
@@ -255,7 +264,7 @@ export default async function AdminAttendanceCourseSettingsPage({
             params={{
               q,
               rstatus: recordStatus ?? "",
-              groupId: selectedGroupId ? String(selectedGroupId) : "",
+              ...(selectedGroupId !== null ? { groupId: String(selectedGroupId) } : {}),
             }}
             page={records.page}
             totalPages={records.totalPages}
